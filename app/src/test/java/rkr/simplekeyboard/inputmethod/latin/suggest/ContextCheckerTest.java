@@ -1,0 +1,180 @@
+package rkr.simplekeyboard.inputmethod.latin.suggest;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.channels.FileChannel;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Locale;
+import java.util.zip.GZIPInputStream;
+
+/** The real models and dictionaries: does the look-back catch slips and leave good text alone? */
+public class ContextCheckerTest {
+    private Suggester mSuggester;
+    private ContextChecker mChecker;
+
+    private void load(final String lang) throws IOException {
+        try (InputStream in = new GZIPInputStream(new FileInputStream("src/main/assets/dicts/" + lang + ".dict.gz"));
+                FileChannel ch = FileChannel.open(Paths.get("src/main/assets/context/" + lang + ".ctx"))) {
+            mSuggester = new Suggester(lang, TrieDictionary.read(in), new UserDictionary(null, new Locale(lang)));
+            mChecker = new ContextChecker(mSuggester,
+                    new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())));
+        }
+    }
+
+    private String hints(final String text) {
+        final StringBuilder sb = new StringBuilder();
+        for (ContextChecker.Hint h : mChecker.checkAll(text)) {
+            assertEquals(h.typed, text.substring(h.start, h.end));
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(h.typed).append('→').append(h.suggestion);
+        }
+        return sb.toString();
+    }
+
+    private String autoCorrect(final String before, final String typed) {
+        return mSuggester.suggest(typed, 3, mChecker.contextAfter(before)).autoCorrection;
+    }
+
+    @Test
+    public void english() throws IOException {
+        load("en");
+        assertEquals("if→of", hints("This is one if the best things. "));
+        assertEquals("form→from", hints("I got a message form my brother. "));
+        assertEquals("your→you're", hints("I hope your having fun. "));
+        assertEquals("", hints("Let me know if the meeting works for you. "));
+        assertEquals("", hints("Most of the time it's fine, but I don't know if it helps. "));
+        // still being typed: no opinion yet
+        assertEquals("", hints("one if"));
+        // names, addresses and acronyms are left alone
+        assertEquals("", hints("Look at if.example.com or IF you like. "));
+    }
+
+    @Test
+    public void polish() throws IOException {
+        load("pl");
+        assertEquals("ze→że", hints("Wiem, ze to prawda. "));
+        assertEquals("", hints("Wiem, że to prawda. "));
+        assertEquals("", hints("Wracam ze szkoły do domu. "));
+        // caught as soon as the next word is there
+        assertEquals("ze→że", hints("wiem, ze to "));
+        assertEquals("pomoc→pomóc", hints("Czy możesz mi pomoc? "));
+        assertEquals("", hints("Dziękuję za pomoc i do zobaczenia. "));
+        assertEquals("", hints("Mam dla ciebie prezent, ale nie wiem, czy ci się spodoba. "));
+    }
+
+    @Test
+    public void ukrainian() throws IOException {
+        load("uk");
+        assertEquals("пас→час", hints("Не обговорюйте роботу під пас вечері. "));
+        assertEquals("", hints("Я прийшов у школу і побачив друзів. "));
+        assertEquals("", hints("Він живе в Україні й працює вдома. "));
+        // right next to the most common word of all
+        assertEquals("яки→які", hints("Я не люблю дівчат, яки ходять на високих підборах. "));
+        // equally right, it's a matter of taste
+        assertEquals("", hints("Я маю навчитись ходити. Він такого же зросту. Я не знаю шо робити. "));
+    }
+
+    @Test
+    public void ukrainianAutocorrect() throws IOException {
+        load("uk");
+        assertEquals("роботу", autoCorrect("Мені треба йти на ", "роботц"));
+        assertEquals("хочу", autoCorrect("Я ", "хочц"));
+        assertEquals("роботу", autoCorrect("Мені треба йти на ", "робото"));
+        assertEquals("п'ятницю", autoCorrect("Ходімо в кіно у ", "пятницю"));
+        assertEquals("дякую", autoCorrect("Щиро ", "дякцю"));
+        assertEquals("м'ясо", autoCorrect("Я купив ", "мясо"));
+        assertEquals("завтра", autoCorrect("Побачимось ", "завтоа"));
+        assertNull(autoCorrect("Ну ", "шо"));
+    }
+
+    /** One missing everyday word silences the check around it: "я" once wasn't in the list. */
+    @Test
+    public void everydayWordsAreKnown() throws IOException {
+        final String[][] words = {
+            {"en", "i a the of if to in on at is it you we he she they me my your and or but not no yes ok"},
+            {"pl", "ja ty on ona my wy oni i a o u w z za ze że do na po nie tak to się jest są być mi ci mu go czy ok"},
+            {"uk", "я ти ви ми він вона воно вони і й та а але чи що це є був була у в з із зі за на до по не ні так ж же "
+                    + "б би о від для мене мені тебе тобі його її їх їй йому нам вам шо ок прийом небудь"},
+        };
+        for (String[] w : words) {
+            load(w[0]);
+            for (String x : w[1].split(" ")) assertTrue(w[0] + ": " + x, mSuggester.isKnown(x));
+        }
+    }
+
+    @Test
+    public void otherLanguagesAreNotUkrainian() throws IOException {
+        load("uk");
+        for (String x : "что как если нужно спасибо хорошо магазине находится ребенку сейчас".split(" ")) {
+            assertTrue(x, !mSuggester.isKnown(x));
+        }
+    }
+
+    /** Words the strict spelling dictionary leaves out, and forms that no text has. */
+    @Test
+    public void ukrainianIsBig() throws IOException {
+        load("uk");
+        for (String x : ("доставка парковку клятву поліцейського зйомок комп'ютер прильоти шахедів ппо зсу Приватбанк "
+                + "кринж відосик залогінилась чатик крупний вражаючою південно снідання блиснули похилила карбованця "
+                + "програмістці сонцезахисними перечитуватимемо зовуться найзатишнішого").split(" ")) {
+            assertTrue(x, mSuggester.isKnown(x));
+        }
+        // rare but right: nothing to fix, nothing to ask, even if a common word is one key away
+        assertNull(autoCorrect("Вони ", "блиснули"));
+        assertNull(autoCorrect("Вона ", "похилила"));
+        assertNull(autoCorrect("Гості зайшли у ", "сіни"));
+        assertNull(autoCorrect("Вона ледь ", "дише"));
+        assertEquals("", hints("Вона похилила голову. Очі блиснули. "));
+        // a surname hardly anybody has is one only with a capital letter
+        assertTrue(mSuggester.isKnown("Лавринчуку"));
+        assertTrue(!mSuggester.isKnown("лавринчуку"));
+        // swear words are left alone, but never put into your mouth
+        assertNull(autoCorrect("Яка ", "срака"));
+        assertNotEquals("жопа", autoCorrect("Яка ", "жола"));
+    }
+
+    @Test
+    public void galician() throws IOException {
+        load("uk");
+        for (String x : ("файна кобіта зупу шклянку гербати філіжанки ровером мешти маринарку шпацеруємо шуфляді знимки "
+                + "цьоця вуйкові газда бюрко матуру трускавки пляцком моцно барзо завше ниньки йой сервус").split(" ")) {
+            assertTrue(x, mSuggester.isKnown(x));
+        }
+        final String text = "Файна кобіта їде на ровері. Вуйко п'є гербату з філіжанки. Знимка лежить у шуфляді. "
+                + "Йой, най буде. Ходімо на шпацер. Купи бульби і трускавок. Він завше ходить у кнайпу. ";
+        assertEquals("", hints(text));
+        assertEquals("ровер", autoCorrect("Я купив новий ", "ровнр"));
+        assertEquals("файно", autoCorrect("Нам було дуже ", "фпйно"));
+        // and standard Ukrainian doesn't turn into Galician by itself
+        assertNull(autoCorrect("Я випив ", "чашку"));
+        assertNotEquals("зупу", autoCorrect("Він лікує ", "зубв"));
+    }
+
+    @Test
+    public void autocorrectUsesTheWordsBefore() throws IOException {
+        load("en");
+        assertEquals("the", autoCorrect("one of ", "teh"));
+        assertEquals("of", autoCorrect("a cup ", "og"));
+        assertEquals("to", autoCorrect("I want ", "tp"));
+        // possessives aren't typos
+        assertNull(autoCorrect("it is the ", "user's"));
+        assertNull(mSuggester.suggest("user's", 3).autoCorrection);
+        assertTrue(mSuggester.isKnown("user's"));
+    }
+
+    @Test
+    public void hintsStayPolite() throws IOException {
+        load("en");
+        final List<ContextChecker.Hint> h = mChecker.checkAll("What the duck is this? ");
+        for (ContextChecker.Hint x : h) assertTrue(!Rude.isRude(x.suggestion, "en"));
+    }
+}

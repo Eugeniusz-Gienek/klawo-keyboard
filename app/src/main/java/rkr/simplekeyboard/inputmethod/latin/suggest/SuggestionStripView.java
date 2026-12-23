@@ -1,0 +1,216 @@
+/*
+ * Copyright (C) 2026 Eugeniusz Gienek
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package rkr.simplekeyboard.inputmethod.latin.suggest;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.text.TextUtils;
+import android.util.AttributeSet;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.List;
+
+import rkr.simplekeyboard.inputmethod.R;
+import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
+
+/**
+ * The bar above the keys: [typed word] [best suggestion] [second suggestion].
+ * The middle one is bold when pressing space would apply it (autocorrect). A coloured
+ * "if → of" is a hint: a real word that doesn't fit the sentence, one tap to change it.
+ */
+public final class SuggestionStripView extends LinearLayout {
+
+    public interface Listener {
+        /** A suggestion (or, with {@code isTypedWord}, the word exactly as typed) was tapped. */
+        void onSuggestionPicked(String word, boolean isTypedWord);
+
+        void onAddWordRequested(String word);
+    }
+
+    /** Something the keyboard offers to do, in colour: [✓ if] [if → of], [✓ Polski] [→ English]. */
+    public static final class Offer {
+        final String text;
+        final String shortText;
+        final String keepText;
+        final Runnable onAccept;
+        final Runnable onKeep;
+
+        /**
+         * @param shortText for a third of the bar, while you're typing
+         * @param keepText  "no, thanks", or null if there's nothing to refuse
+         */
+        Offer(final String text, final String shortText, final Runnable onAccept, final String keepText,
+                final Runnable onKeep) {
+            this.text = text;
+            this.shortText = shortText;
+            this.keepText = keepText;
+            this.onAccept = onAccept;
+            this.onKeep = onKeep;
+        }
+    }
+
+    private static final int SLOTS = 3;
+    private final TextView[] mSlots = new TextView[SLOTS];
+    private final View[] mDividers = new View[SLOTS - 1];
+    private Listener mListener;
+    private int mTextColor = Color.WHITE;
+    private int mHintColor = Color.WHITE;
+
+    public SuggestionStripView(final Context context, final AttributeSet attrs) {
+        super(context, attrs);
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER_VERTICAL);
+        final float density = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < SLOTS; i++) {
+            final TextView tv = new TextView(context);
+            tv.setGravity(Gravity.CENTER);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            final int pad = (int) (6 * density);
+            tv.setPadding(pad, 0, pad, 0);
+            final TypedValue bg = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, bg, true)
+                    && bg.resourceId != 0) {
+                tv.setBackgroundResource(bg.resourceId);
+            }
+            mSlots[i] = tv;
+            addView(tv, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+            if (i < SLOTS - 1) {
+                final View divider = new View(context);
+                mDividers[i] = divider;
+                final LayoutParams lp = new LayoutParams((int) Math.max(1, density), (int) (20 * density));
+                addView(divider, lp);
+            }
+        }
+        clear();
+    }
+
+    public void setListener(final Listener listener) {
+        mListener = listener;
+    }
+
+    public void setColors(final int background, final int text) {
+        setBackgroundColor(background);
+        mTextColor = text;
+        // amber, dark enough or light enough to read on this background
+        mHintColor = ResourceUtils.isBrightColor(background) ? 0xFF9A4B00 : 0xFFFFB74D;
+        for (TextView tv : mSlots) tv.setTextColor(text);
+        final int dividerColor = Color.argb(60, Color.red(text), Color.green(text), Color.blue(text));
+        for (View d : mDividers) d.setBackgroundColor(dividerColor);
+    }
+
+    private void setSlot(final int i, final String text, final boolean bold, final View.OnClickListener click) {
+        final TextView tv = mSlots[i];
+        tv.setText(text == null ? "" : text);
+        tv.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
+        tv.setTextColor(mTextColor);
+        tv.setOnClickListener(click);
+        tv.setClickable(click != null);
+    }
+
+    private void setDividersVisible(final boolean visible) {
+        for (View d : mDividers) d.setVisibility(visible ? VISIBLE : INVISIBLE);
+    }
+
+    /** Wide mode: only the middle slot, spanning the whole bar. */
+    private void setWide(final boolean wide) {
+        mSlots[0].setVisibility(wide ? GONE : VISIBLE);
+        mSlots[2].setVisibility(wide ? GONE : VISIBLE);
+        for (View d : mDividers) d.setVisibility(wide ? GONE : INVISIBLE);
+    }
+
+    public void clear() {
+        setWide(false);
+        for (int i = 0; i < SLOTS; i++) setSlot(i, null, false, null);
+        setDividersVisible(false);
+    }
+
+    /**
+     * @param typed       the word as typed (left)
+     * @param suggestions alternatives, best first (middle, right)
+     * @param autoCorrect the word space would turn {@code typed} into, or null
+     * @param offer       takes the place of the second suggestion, or null
+     */
+    public void showSuggestions(final String typed, final List<String> suggestions, final String autoCorrect,
+            final Offer offer) {
+        setWide(false);
+        setSlot(0, typed, false, v -> pick(typed, true));
+        String middle = autoCorrect;
+        String right = null;
+        for (String s : suggestions) {
+            if (s.equals(typed) || s.equals(middle)) continue;
+            if (middle == null) {
+                middle = s;
+            } else if (right == null) {
+                right = s;
+            }
+        }
+        final String m = middle;
+        final String r = right;
+        setSlot(1, m, autoCorrect != null, m == null ? null : v -> pick(m, false));
+        if (offer != null) {
+            setOffer(2, offer.shortText, offer);
+        } else {
+            setSlot(2, r, false, r == null ? null : v -> pick(r, false));
+        }
+        setDividersVisible(true);
+    }
+
+    /** Between words: [✓ keep it] [if → of]. */
+    public void showOffer(final Offer offer) {
+        setWide(false);
+        if (offer.keepText == null) {
+            setWide(true);
+            setOffer(1, offer.text, offer);
+            return;
+        }
+        setSlot(0, offer.keepText, false, v -> offer.onKeep.run());
+        setOffer(1, offer.text, offer);
+        setSlot(2, null, false, null);
+        // the third slot is empty, so let long words use its room
+        mSlots[2].setVisibility(GONE);
+        mDividers[0].setVisibility(VISIBLE);
+    }
+
+    private void setOffer(final int slot, final String text, final Offer offer) {
+        setSlot(slot, text, true, v -> offer.onAccept.run());
+        mSlots[slot].setTextColor(mHintColor);
+    }
+
+    /** One wide button: "+ Add “word”". */
+    public void showAddPrompt(final String word) {
+        setWide(true);
+        setSlot(1, getContext().getString(R.string.klawo_add_word, word), false, v -> {
+            if (mListener != null) mListener.onAddWordRequested(word);
+        });
+    }
+
+    public void showMessage(final String message) {
+        setWide(true);
+        setSlot(1, message, false, null);
+    }
+
+    private void pick(final String word, final boolean isTypedWord) {
+        if (mListener != null) mListener.onSuggestionPicked(word, isTypedWord);
+    }
+}

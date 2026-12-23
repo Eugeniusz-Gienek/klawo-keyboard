@@ -1,0 +1,31 @@
+# Privacy
+
+Klawo Keyboard doesn't collect anything and doesn't send anything anywhere. It doesn't have the
+internet permission, so it couldn't even if it wanted to.
+
+What stays on your phone, inside the keyboard's own storage:
+
+- **Personal dictionary**: words you added yourself with "+ Add"
+- **Favourite words**: how often you used words the keyboard already knows, one list per language.
+  Just the word and a number. No sentences, no order, no times, no apps. You can switch this off or
+  delete it in Settings → Preferences ("Learn my favourite words", "Forget my favourite words")
+- Your settings
+- A crash report if the keyboard crashed. Only you see it, and it's gone once you've looked at it
+
+The word counts are in the folder Android leaves out of backups and phone transfers. Other apps
+can't read it, and after a restart it's encrypted until you unlock the phone for the first time.
+
+**Export** (Settings → Preferences → Export and import) puts all of the above except the crash report
+into one file, in a place you choose. That's the only way anything leaves the keyboard. The file is
+encrypted with your password (AES-256-GCM, the key comes from the password through PBKDF2 with 600,000
+rounds of HMAC-SHA256). Without the password it can't be opened, not by me either.
+
+What the keyboard doesn't look at:
+
+- Password, e-mail address, web address and "no suggestions" fields
+- Fields where an app asks keyboards not to learn, like private browser tabs: you get suggestions
+  there but nothing is counted
+- Words that autocorrect wrote and words you deleted or changed right away aren't counted either
+
+The only permission is `VIBRATE`, for the key press vibration. Uninstalling the keyboard removes
+everything above, except files you exported yourself.

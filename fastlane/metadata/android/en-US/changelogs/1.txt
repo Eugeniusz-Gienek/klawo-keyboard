@@ -1,0 +1,8 @@
+First public release.
+
+- Suggestions, autocorrect and a system spell checker, all offline
+- Context check for English, Polish and Ukrainian: "one if the" gets a small if → of on the bar, tap it or ignore it
+- Suggestions in 29 languages, accents optional: "manana" becomes "mañana"
+- Notices when you switched between English and Polish and offers the other layout
+- Learns which words you use a lot, on the phone only. Can be turned off and wiped
+- Encrypted export and import of your words and settings

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Klawo Keyboard: strings missing from Simple Keyboard's own translation. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="prefs_keyboard_height_settings">키보드 높이</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="klawo_language_detection_entries">
+        <item>@string/klawo_language_detection_off</item>
+        <item>@string/klawo_language_detection_ask</item>
+        <item>@string/klawo_language_detection_auto</item>
+    </string-array>
+    <string-array name="klawo_language_detection_values" translatable="false">
+        <item>off</item>
+        <item>ask</item>
+        <item>auto</item>
+    </string-array>
+</resources>

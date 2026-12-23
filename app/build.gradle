@@ -1,0 +1,70 @@
+apply plugin: 'com.android.application'
+
+// Bump both for every release (F-Droid and Android go by versionCode).
+def klawoVersionCode = 1
+def klawoVersionName = "1.0.0"
+
+// Release signing comes from the environment (GitHub secrets in CI, or your own shell).
+// Without it the release APK is simply unsigned.
+def keystorePath = System.getenv("SIGNING_KEYSTORE")
+def releaseKeystore = keystorePath && file(keystorePath).isFile() ? file(keystorePath) : null
+
+android {
+    // the code keeps Simple Keyboard's namespace, so that merging its updates stays easy
+    namespace 'rkr.simplekeyboard.inputmethod'
+
+    defaultConfig {
+        applicationId "io.github.eugeniusz_gienek.klawo"
+        compileSdk 37
+        minSdkVersion 24
+        targetSdkVersion 37
+        versionCode klawoVersionCode
+        versionName klawoVersionName
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            release {
+                storeFile releaseKeystore
+                storePassword System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseKeystore != null) signingConfig signingConfigs.release
+        }
+    }
+
+    androidResources {
+        // the context models are memory-mapped straight from the APK
+        noCompress 'ctx'
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                testLogging {
+                    events "passed", "failed"
+                    exceptionFormat "full"
+                }
+            }
+        }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

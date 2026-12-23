@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android puts the language's name into the label. The same list as in Languages.java. -->
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/klawo_spell_checker_name">
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="bg"
+        android:subtypeLocale="bg" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="ca"
+        android:subtypeLocale="ca" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="cs"
+        android:subtypeLocale="cs" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="da"
+        android:subtypeLocale="da" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="de"
+        android:subtypeLocale="de" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="el"
+        android:subtypeLocale="el" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="en"
+        android:subtypeLocale="en" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="es"
+        android:subtypeLocale="es" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="et"
+        android:subtypeLocale="et" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="fi"
+        android:subtypeLocale="fi" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="fr"
+        android:subtypeLocale="fr" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="gl"
+        android:subtypeLocale="gl" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="hr"
+        android:subtypeLocale="hr" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="hu"
+        android:subtypeLocale="hu" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="is"
+        android:subtypeLocale="is" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="it"
+        android:subtypeLocale="it" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="lt"
+        android:subtypeLocale="lt" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="lv"
+        android:subtypeLocale="lv" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="nb"
+        android:subtypeLocale="nb" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="nl"
+        android:subtypeLocale="nl" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="pl"
+        android:subtypeLocale="pl" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="pt"
+        android:subtypeLocale="pt" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="ro"
+        android:subtypeLocale="ro" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="sk"
+        android:subtypeLocale="sk" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="sl"
+        android:subtypeLocale="sl" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="sr"
+        android:subtypeLocale="sr" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="sv"
+        android:subtypeLocale="sv" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="tr"
+        android:subtypeLocale="tr" />
+    <subtype
+        android:label="@string/klawo_language_name"
+        android:languageTag="uk"
+        android:subtypeLocale="uk" />
+</spell-checker>

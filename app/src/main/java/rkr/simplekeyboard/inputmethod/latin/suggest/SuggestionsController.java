@@ -1,0 +1,674 @@
+/*
+ * Copyright (C) 2026 Eugeniusz Gienek
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package rkr.simplekeyboard.inputmethod.latin.suggest;
+
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import rkr.simplekeyboard.inputmethod.R;
+import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
+import rkr.simplekeyboard.inputmethod.latin.InputAttributes;
+import rkr.simplekeyboard.inputmethod.latin.LatinIME;
+import rkr.simplekeyboard.inputmethod.latin.RichInputConnection;
+import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
+import rkr.simplekeyboard.inputmethod.latin.Subtype;
+import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
+import rkr.simplekeyboard.inputmethod.latin.settings.SettingsValues;
+import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
+
+/**
+ * Glue between the keyboard and the suggestion engine: works out the word being typed,
+ * fills the strip, applies autocorrect on separators and undoes it on backspace. After every
+ * finished word it also looks back a little for words that don't fit the sentence and offers
+ * to change them ("if → of"), but never does that by itself. When the last words are in another
+ * of your languages it offers to switch, or switches, if you want that.
+ *
+ * Privacy: what you type is never stored. New words reach the personal dictionary only when you
+ * tap "Add". Words the keyboard knows are counted (see {@link WordCounts}), unless you turn that
+ * off. In password, e-mail, URL and "no suggestions" fields the strip is hidden and nothing is
+ * looked at; where an app asks keyboards not to learn (private tabs), nothing is counted.
+ */
+public final class SuggestionsController implements SuggestionStripView.Listener {
+    private static final String CLOSING_PUNCTUATION = ".,!?:;)";
+    private static final String NOT_A_WORD_START = "@/\\._-#:";
+    // a hint stays on the bar while its word is one of the last few, then it goes away by itself
+    private static final int HINT_WORDS = 5;
+    private static final int HINT_TEXT = 240;
+    // longer hints don't fit in a third of the bar: show only what the word would become
+    private static final int MAX_FULL_HINT = 14;
+    // after switching the language by itself the keyboard offers the way back for this many words
+    private static final int WAY_BACK_WORDS = 4;
+    // a word counts once this many more followed: by then it's not going to be corrected
+    private static final int WORDS_BEFORE_COUNTING = 3;
+
+    private final LatinIME mIme;
+    private final RichInputConnection mConnection;
+    private SuggestionStripView mStrip;
+
+    private boolean mFieldAllowsSuggestions;
+    private boolean mFieldAllowsAutoCorrect;
+    private String mLang;
+    private Locale mLocale = Locale.ROOT;
+
+    // last autocorrection, so the next backspace can undo it
+    private String mUndoOriginal;
+    private String mUndoCorrected;
+    private String mUndoSeparator;
+    // words kept "as typed" in this field: never autocorrect them again
+    private final Set<String> mKeptAsTyped = new HashSet<>();
+    // we added a space after a picked suggestion; punctuation typed next replaces it
+    private boolean mSpaceFromPick;
+    // word currently offered for "Add to dictionary"
+    private String mOfferedWord;
+    // the hint on the bar and the finished text it was found in (its positions refer to that)
+    private boolean mHintsOn;
+    private ContextChecker.Hint mHint;
+    private String mHintText;
+    // "if→of" pairs you said no to in this field
+    private final Set<String> mDismissedHints = new HashSet<>();
+
+    // the language you seem to be typing in, if it's not the active one
+    private String mDetection = Settings.LANGUAGE_DETECTION_OFF;
+    private String mOtherLang;
+    private String mLanguageText;
+    // only what's typed since the last switch says something about the language (cursor position)
+    private int mLanguageSince;
+    private boolean mStayWithLanguage;
+    // we switched by ourselves: from which language, and for how many words to offer the way back
+    private boolean mSwitching;
+    private String mWayBack;
+    private int mWayBackWords;
+
+    /** A finished word that will be counted unless it changes soon. */
+    private static final class FinishedWord {
+        String text;
+        final String lang;
+        boolean yours; // typed or picked by you, and in the dictionary
+
+        FinishedWord(final String text, final String lang, final boolean yours) {
+            this.text = text;
+            this.lang = lang;
+            this.yours = yours;
+        }
+    }
+
+    private boolean mCounting;
+    private final Deque<FinishedWord> mFinishedWords = new ArrayDeque<>();
+
+    public SuggestionsController(final LatinIME ime, final RichInputConnection connection) {
+        mIme = ime;
+        mConnection = connection;
+    }
+
+    private DictionaryManager dictionaries() {
+        return DictionaryManager.getInstance(mIme);
+    }
+
+    public void setStrip(final SuggestionStripView strip) {
+        mStrip = strip;
+        if (strip == null) return;
+        strip.setListener(this);
+        applyColors();
+        refreshVisibility();
+    }
+
+    public View getStripView() {
+        return mStrip;
+    }
+
+    public void applyColors() {
+        if (mStrip == null) return;
+        final SharedPreferences prefs = PreferenceManagerCompat.getDeviceSharedPreferences(mIme);
+        int background = Settings.readKeyboardColor(prefs, mIme);
+        if (Color.alpha(background) == 0) background = Color.BLACK;
+        final int text = ResourceUtils.isBrightColor(background) ? 0xFF202124 : 0xFFE8EAED;
+        mStrip.setColors(background, text);
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    public void onStartInput(final SettingsValues settings, final Locale layoutLocale) {
+        final InputAttributes attrs = settings.mInputAttributes;
+        mFieldAllowsSuggestions = settings.mShowSuggestions && attrs != null && attrs.mShouldShowSuggestions;
+        mFieldAllowsAutoCorrect = mFieldAllowsSuggestions && settings.mAutoCorrect
+                && !attrs.mInputTypeNoAutoCorrect;
+        mHintsOn = mFieldAllowsSuggestions && settings.mContextHints;
+        mKeptAsTyped.clear();
+        mDismissedHints.clear();
+        clearHint();
+        mOfferedWord = null;
+        mSpaceFromPick = false;
+        clearUndo();
+        applyColors();
+        countFinishedWords(0);
+        mDetection = mFieldAllowsSuggestions ? settings.mLanguageDetection : Settings.LANGUAGE_DETECTION_OFF;
+        mStayWithLanguage = false;
+        mCounting = mFieldAllowsSuggestions && settings.mWordCounts && mayLearn();
+        dictionaries().setUseWordCounts(settings.mWordCounts);
+        dictionaries().setSwear(settings.mSwearWords);
+        setLanguage(layoutLocale);
+    }
+
+    /** Private tabs and the like ask keyboards not to learn from what's typed there. */
+    private boolean mayLearn() {
+        final EditorInfo field = mIme.getCurrentInputEditorInfo();
+        return field != null && (field.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    }
+
+    public void onFinishInput() {
+        countFinishedWords(0);
+        clearUndo();
+        clearHint();
+        mOtherLang = null;
+        mWayBack = null;
+        mOfferedWord = null;
+        mSpaceFromPick = false;
+        if (mStrip != null) mStrip.clear();
+    }
+
+    /** The active layout changed: suggestions follow its language only. */
+    public void setLanguage(final Locale locale) {
+        clearHint();
+        mLang = mFieldAllowsSuggestions ? Languages.of(locale.toString()) : null;
+        mLocale = mLang != null ? new Locale(mLang) : Locale.ROOT;
+        if (mLang != null && dictionaries().getIfLoaded(mLang) == null) {
+            dictionaries().load(mLang, this::update);
+        }
+        mOtherLang = null;
+        mLanguageText = null;
+        mLanguageSince = Math.max(0, mConnection.getExpectedSelectionStart());
+        if (!mSwitching) mWayBack = null;
+        for (String lang : otherLanguages()) {
+            if (dictionaries().getIfLoaded(lang) == null) dictionaries().load(lang, this::update);
+        }
+        refreshVisibility();
+        update();
+    }
+
+    private void refreshVisibility() {
+        if (mStrip != null) mStrip.setVisibility(mLang != null ? View.VISIBLE : View.GONE);
+    }
+
+    private Suggester suggester() {
+        return mLang == null ? null : dictionaries().getIfLoaded(mLang);
+    }
+
+    private ContextChecker checker() {
+        return mLang == null ? null : dictionaries().getContextIfLoaded(mLang);
+    }
+
+    /** Suggestions for the word before the cursor, preferring those that fit what's before it. */
+    private Suggester.Result suggest(final Suggester s, final String word) {
+        final ContextChecker c = checker();
+        if (c == null) return s.suggest(word, 3);
+        final String before = mConnection.getTextBeforeCursor();
+        final int end = before.length() - word.length();
+        return s.suggest(word, 3, c.contextAfter(before.substring(Math.max(0, end - HINT_TEXT), end)));
+    }
+
+    private String lower(final String s) {
+        return Suggester.normalizeApostrophes(s).toLowerCase(mLocale);
+    }
+
+    private void clearUndo() {
+        mUndoOriginal = null;
+        mUndoCorrected = null;
+        mUndoSeparator = null;
+    }
+
+    // ------------------------------------------------------------------ the word being typed
+
+    private static boolean isApostrophe(final char c) {
+        return c == '\'' || c == '’' || c == 'ʼ';
+    }
+
+    private static boolean isWordChar(final char c) {
+        return Character.isLetter(c) || isApostrophe(c) || Character.getType(c) == Character.NON_SPACING_MARK;
+    }
+
+    /** The word right before the cursor, or "" if the cursor isn't at the end of a word. */
+    private String currentWord() {
+        if (mConnection.hasSelection()) return "";
+        final String before = mConnection.getTextBeforeCursor();
+        final String after = mConnection.getTextAfterCursor();
+        if (after != null && !after.isEmpty() && isWordChar(after.charAt(0))) return "";
+        if (before == null || before.isEmpty()) return "";
+        int start = before.length();
+        while (start > 0 && isWordChar(before.charAt(start - 1))) start--;
+        while (start < before.length() && isApostrophe(before.charAt(start))) start++;
+        if (start > 0) {
+            final char prev = before.charAt(start - 1);
+            // part of an address, a number, a path or a hashtag: leave it alone
+            if (Character.isDigit(prev) || NOT_A_WORD_START.indexOf(prev) >= 0) return "";
+        }
+        return before.substring(start);
+    }
+
+    /** The word at the end of this text, whatever it's part of; "" if it doesn't end with one. */
+    private static String lastWord(final String text) {
+        if (text == null) return "";
+        int start = text.length();
+        while (start > 0 && isWordChar(text.charAt(start - 1))) start--;
+        while (start < text.length() && isApostrophe(text.charAt(start))) start++;
+        return text.substring(start);
+    }
+
+    /** Capitalised in the middle of a sentence: probably a name, so don't autocorrect it. */
+    private boolean looksLikeName(final String word) {
+        if (!Character.isUpperCase(word.charAt(0))) return false;
+        final String before = mConnection.getTextBeforeCursor();
+        int i = before.length() - word.length() - 1;
+        while (i >= 0 && Character.isWhitespace(before.charAt(i))) i--;
+        if (i < 0) return false; // start of the text
+        final char c = before.charAt(i);
+        return c != '.' && c != '!' && c != '?' && c != '\n';
+    }
+
+    private static boolean isAllUpper(final String s) {
+        for (int i = 0; i < s.length(); i++) {
+            final char c = s.charAt(i);
+            if (Character.isLetter(c) && !Character.isUpperCase(c)) return false;
+        }
+        return true;
+    }
+
+    /** iPhone, GitHub, LaTeX: capitals inside a word are there on purpose ("THe" is a slip). */
+    private static boolean hasInnerCapital(final String s) {
+        for (int i = 1; i < s.length(); i++) {
+            if (Character.isUpperCase(s.charAt(i)) && (i > 1 || !Character.isUpperCase(s.charAt(0)))) return true;
+        }
+        return false;
+    }
+
+    /** Recomputes the strip for the word before the cursor. */
+    public void update() {
+        if (mStrip == null || mLang == null) return;
+        final Suggester s = suggester();
+        final String word = s == null ? "" : currentWord();
+        checkFinishedWords();
+        findHint();
+        findLanguage();
+        final SuggestionStripView.Offer offer = offer();
+        if (word.isEmpty()) {
+            if (mOfferedWord != null) return;
+            if (offer != null) {
+                mStrip.showOffer(offer);
+            } else {
+                mStrip.clear();
+            }
+            return;
+        }
+        mOfferedWord = null;
+        final Suggester.Result r = suggest(s, word);
+        final boolean autoAllowed = mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word))
+                && !isAllUpper(word) && !hasInnerCapital(word) && !looksLikeName(word);
+        mStrip.showSuggestions(word, r.suggestions,
+                autoAllowed && !isForeignWord(word, r.autoCorrection) ? r.autoCorrection : null, offer);
+    }
+
+    /** What the bar should offer right now, the most useful thing first; null for nothing. */
+    private SuggestionStripView.Offer offer() {
+        if (mOtherLang != null) {
+            final String to = "→ " + Languages.nameOf(mOtherLang);
+            return new SuggestionStripView.Offer(to, to, () -> switchLanguage(mOtherLang, false),
+                    "✓ " + Languages.nameOf(mLang), this::stayWithLanguage);
+        }
+        if (mWayBack != null) {
+            final String back = "↩ " + Languages.nameOf(mWayBack);
+            return new SuggestionStripView.Offer(back, back, () -> {
+                mStayWithLanguage = true;
+                switchLanguage(mWayBack, false);
+            }, null, null);
+        }
+        if (mHint != null) {
+            final String full = mHint.typed + " → " + mHint.suggestion;
+            return new SuggestionStripView.Offer(full,
+                    full.length() <= MAX_FULL_HINT ? full : "→ " + mHint.suggestion, this::onHintAccepted,
+                    "✓ " + mHint.typed, this::onHintDismissed);
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ which language is this?
+
+    /** Your other languages that are typed with the same letters. */
+    private List<String> otherLanguages() {
+        final List<String> out = new ArrayList<>();
+        if (mLang == null || Settings.LANGUAGE_DETECTION_OFF.equals(mDetection)) return out;
+        for (Subtype s : RichInputMethodManager.getInstance().getEnabledSubtypes(true)) {
+            final String lang = Languages.of(s.getLocale());
+            if (lang != null && !lang.equals(mLang) && !out.contains(lang)
+                    && Languages.shareAlphabet(lang, mLang)) {
+                out.add(lang);
+            }
+        }
+        return out;
+    }
+
+    /** The part of the text before the cursor that was typed since the language last changed. */
+    private String sinceSwitch(final String before) {
+        final int cursor = mConnection.getExpectedSelectionStart();
+        if (cursor < mLanguageSince) mLanguageSince = Math.max(0, cursor); // sent or deleted: start afresh
+        final int from = !mConnection.hasCursorPosition() ? 0
+                : Math.max(0, mLanguageSince - (cursor - mConnection.getTextBeforeCursor().length()));
+        return before.substring(Math.min(before.length(), Math.max(from, before.length() - HINT_TEXT)));
+    }
+
+    /** Looks whether the last words were in another of your languages. */
+    private void findLanguage() {
+        final ContextChecker active = checker();
+        final String after = mConnection.getTextAfterCursor();
+        if (active == null || Settings.LANGUAGE_DETECTION_OFF.equals(mDetection) || mConnection.hasSelection()
+                || (after != null && !after.isEmpty() && after.charAt(0) != '\n')) {
+            mOtherLang = null;
+            mLanguageText = null;
+            return;
+        }
+        final String finished = finishedText();
+        if (finished.trim().isEmpty()) mStayWithLanguage = false; // a new message
+        final String text = sinceSwitch(finished);
+        if (text.equals(mLanguageText)) return;
+        if (mWayBack != null && mLanguageText != null && --mWayBackWords <= 0) mWayBack = null;
+        mLanguageText = text;
+        mOtherLang = null;
+        if (mStayWithLanguage) return;
+        final boolean auto = Settings.LANGUAGE_DETECTION_AUTO.equals(mDetection);
+        for (String lang : otherLanguages()) {
+            final ContextChecker other = dictionaries().getContextIfLoaded(lang);
+            if (other == null) continue;
+            if (auto && LanguageDetector.isVerySure(active, other, text)) {
+                // not in the middle of handling a key press
+                final String from = mLang;
+                mIme.mHandler.post(() -> {
+                    if (from.equals(mLang)) switchLanguage(lang, true);
+                });
+                return;
+            }
+            if (!auto && LanguageDetector.isSure(active, other, text)) {
+                mOtherLang = lang;
+                return;
+            }
+        }
+    }
+
+    private void switchLanguage(final String lang, final boolean byItself) {
+        final String from = mLang;
+        final RichInputMethodManager imm = RichInputMethodManager.getInstance();
+        for (Subtype s : imm.getEnabledSubtypes(true)) {
+            if (!lang.equals(Languages.of(s.getLocale()))) continue;
+            mSwitching = byItself;
+            mWayBack = byItself ? from : null;
+            mWayBackWords = WAY_BACK_WORDS;
+            imm.setCurrentSubtype(s.getLocaleObject()); // calls setLanguage()
+            mSwitching = false;
+            break;
+        }
+        update();
+    }
+
+    private void stayWithLanguage() {
+        mStayWithLanguage = true;
+        mOtherLang = null;
+        update();
+    }
+
+    /** "this" typed on the Polish layout isn't a typo of "his". */
+    private boolean isForeignWord(final String word, final String fix) {
+        final ContextChecker active = checker();
+        if (fix == null || active == null) return false;
+        String before = null;
+        for (String lang : otherLanguages()) {
+            final ContextChecker other = dictionaries().getContextIfLoaded(lang);
+            if (other == null) continue;
+            if (before == null) {
+                final String text = mConnection.getTextBeforeCursor();
+                before = sinceSwitch(text.substring(0, text.length() - word.length()));
+            }
+            if (LanguageDetector.isForeignWord(active, other, before, word, fix)) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ counting your words
+
+    private void finished(final String word, final boolean yours) {
+        if (!mCounting || word.isEmpty()) return;
+        final Suggester s = suggester();
+        mFinishedWords.addLast(new FinishedWord(word, mLang, yours && word.length() > 1 && s != null && s.isKnown(word)));
+        countFinishedWords(WORDS_BEFORE_COUNTING);
+    }
+
+    /** Counts all but the last {@code keep} finished words. */
+    private void countFinishedWords(final int keep) {
+        String changed = null;
+        while (mFinishedWords.size() > keep) {
+            final FinishedWord w = mFinishedWords.removeFirst();
+            if (!w.yours) continue;
+            final WordCounts counts = dictionaries().getWordCounts(w.lang);
+            if (counts == null) continue;
+            counts.add(Suggester.normalizeApostrophes(w.text).toLowerCase(new Locale(w.lang)));
+            changed = w.lang;
+        }
+        if (keep == 0 && changed != null) dictionaries().saveWordCounts(changed);
+    }
+
+    /** Words that got deleted or changed again don't count; a text that's suddenly gone was sent. */
+    private void checkFinishedWords() {
+        if (mFinishedWords.isEmpty()) return;
+        final String text = finishedText();
+        if (text.trim().isEmpty()) {
+            countFinishedWords(0);
+            return;
+        }
+        int end = text.length();
+        while (end > 0 && !isWordChar(text.charAt(end - 1))) end--;
+        final String last = lastWord(text.substring(0, end));
+        while (!mFinishedWords.isEmpty() && !mFinishedWords.getLast().text.equals(last)) mFinishedWords.removeLast();
+    }
+
+    // ------------------------------------------------------------------ words that don't fit
+
+    private void clearHint() {
+        mHint = null;
+        mHintText = null;
+    }
+
+    /** The text before the cursor up to the end of the last finished word and what follows it. */
+    private String finishedText() {
+        final String before = mConnection.getTextBeforeCursor();
+        if (before == null) return "";
+        int end = before.length();
+        while (end > 0 && isWordChar(before.charAt(end - 1))) end--;
+        return before.substring(0, end);
+    }
+
+    /** Looks at the last few finished words, but only when they changed since the last time. */
+    private void findHint() {
+        final ContextChecker c = mHintsOn && !mConnection.hasSelection() ? checker() : null;
+        final String after = mConnection.getTextAfterCursor();
+        // in the middle of a text the right-hand neighbour is on the other side of the cursor
+        if (c == null || (after != null && !after.isEmpty() && after.charAt(0) != '\n')) {
+            clearHint();
+            return;
+        }
+        final String finished = finishedText();
+        final String text = finished.substring(Math.max(0, finished.length() - HINT_TEXT));
+        if (text.equals(mHintText)) return;
+        mHintText = text;
+        mHint = null;
+        for (ContextChecker.Hint h : c.checkLast(text, HINT_WORDS)) {
+            if (mDismissedHints.contains(hintKey(h)) || mKeptAsTyped.contains(lower(h.typed))) continue;
+            if (mHint == null || h.score > mHint.score) mHint = h;
+        }
+    }
+
+    private String hintKey(final ContextChecker.Hint h) {
+        return lower(h.typed) + '→' + lower(h.suggestion);
+    }
+
+    private void onHintAccepted() {
+        final ContextChecker.Hint h = mHint;
+        final String text = mHintText;
+        clearHint();
+        final String before = mConnection.getTextBeforeCursor();
+        final String finished = finishedText();
+        // only if everything is still where it was when the hint came up
+        if (h != null && !mConnection.hasSelection() && finished.endsWith(text)) {
+            final int start = finished.length() - text.length() + h.start;
+            final int end = start + h.typed.length();
+            final String rest = before.substring(end);
+            mConnection.beginBatchEdit();
+            mConnection.deleteTextBeforeCursor(before.length() - start);
+            mConnection.commitText(h.suggestion + rest, 1);
+            mConnection.endBatchEdit();
+            for (FinishedWord w : mFinishedWords) {
+                if (w.text.equals(h.typed)) {
+                    w.text = h.suggestion;
+                    w.yours = true;
+                }
+            }
+            clearUndo();
+        }
+        update();
+    }
+
+    private void onHintDismissed() {
+        if (mHint != null) mDismissedHints.add(hintKey(mHint));
+        clearHint();
+        update();
+    }
+
+    // ------------------------------------------------------------------ hooks from InputLogic
+
+    /** A letter or other non-separator was typed. */
+    public void onCharacterTyped() {
+        clearUndo();
+        mSpaceFromPick = false;
+    }
+
+    /** Called before a separator (space, punctuation, enter) is inserted. */
+    public void onBeforeSeparator(final int codePoint) {
+        clearUndo();
+        if (mSpaceFromPick) {
+            mSpaceFromPick = false;
+            final String before = mConnection.getTextBeforeCursor();
+            if (CLOSING_PUNCTUATION.indexOf(codePoint) >= 0 && before != null && before.endsWith(" ")) {
+                mConnection.deleteTextBeforeCursor(1); // "word ." → "word."
+            }
+            return; // a picked word is never autocorrected
+        }
+        if (codePoint < Character.MAX_VALUE && isApostrophe((char) codePoint)) return; // still the same word
+        final String typed = lastWord(mConnection.getTextBeforeCursor());
+        final boolean plain = !typed.isEmpty() && typed.equals(currentWord()); // not a piece of an address
+        final String fix = autoCorrect(codePoint);
+        finished(fix == null ? typed : fix, fix == null && plain);
+    }
+
+    /** Autocorrects the word before the cursor if it needs it; returns what it became, or null. */
+    private String autoCorrect(final int codePoint) {
+        if (!mFieldAllowsAutoCorrect || codePoint == '-') return null;
+        final Suggester s = suggester();
+        if (s == null) return null;
+        final String word = currentWord();
+        if (word.length() < 2 || mKeptAsTyped.contains(lower(word)) || isAllUpper(word) || hasInnerCapital(word)
+                || looksLikeName(word)) {
+            return null;
+        }
+        final Suggester.Result r = suggest(s, word);
+        if (r.autoCorrection == null || r.autoCorrection.equals(word) || isForeignWord(word, r.autoCorrection)) return null;
+        mConnection.beginBatchEdit();
+        mConnection.deleteTextBeforeCursor(word.length());
+        mConnection.commitText(r.autoCorrection, 1);
+        mConnection.endBatchEdit();
+        mUndoOriginal = word;
+        mUndoCorrected = r.autoCorrection;
+        mUndoSeparator = new String(Character.toChars(codePoint));
+        return r.autoCorrection;
+    }
+
+    /** Called on backspace (no selection, not a key repeat). True if it undid an autocorrection. */
+    public boolean onBackspace() {
+        mSpaceFromPick = false;
+        if (mUndoCorrected == null) return false;
+        final String original = mUndoOriginal;
+        final String separator = mUndoSeparator;
+        final String expected = mUndoCorrected + separator;
+        clearUndo();
+        final String before = mConnection.getTextBeforeCursor();
+        if (before == null || !before.endsWith(expected)) return false;
+        mConnection.beginBatchEdit();
+        mConnection.deleteTextBeforeCursor(expected.length());
+        mConnection.commitText(original + separator, 1);
+        mConnection.endBatchEdit();
+        mKeptAsTyped.add(lower(original));
+        // the way you want it after all
+        if (!mFinishedWords.isEmpty()) mFinishedWords.removeLast();
+        finished(original, true);
+        offerToAdd(original);
+        return true;
+    }
+
+    private void offerToAdd(final String word) {
+        final Suggester s = suggester();
+        if (mStrip == null || s == null || s.isKnown(word)) return;
+        mOfferedWord = word;
+        mStrip.showAddPrompt(word);
+    }
+
+    // ------------------------------------------------------------------ strip callbacks
+
+    @Override
+    public void onSuggestionPicked(final String word, final boolean isTypedWord) {
+        final String current = currentWord();
+        final String after = mConnection.getTextAfterCursor();
+        final boolean addSpace = after == null || after.isEmpty() || !Character.isWhitespace(after.charAt(0));
+        mConnection.beginBatchEdit();
+        if (!current.isEmpty()) mConnection.deleteTextBeforeCursor(current.length());
+        mConnection.commitText(addSpace ? word + " " : word, 1);
+        mConnection.endBatchEdit();
+        mSpaceFromPick = addSpace;
+        clearUndo();
+        if (addSpace) finished(word, true);
+        if (isTypedWord) {
+            mKeptAsTyped.add(lower(word));
+            offerToAdd(word);
+            if (mOfferedWord == null && mStrip != null) mStrip.clear();
+        } else if (mStrip != null) {
+            mOfferedWord = null;
+            mStrip.clear();
+        }
+        mIme.mHandler.postUpdateShiftState();
+    }
+
+    @Override
+    public void onAddWordRequested(final String word) {
+        final Suggester s = suggester();
+        if (s != null) s.getUserDictionary().add(word);
+        mOfferedWord = null;
+        if (mStrip != null) mStrip.showMessage(mIme.getString(R.string.klawo_word_added, word));
+    }
+}

@@ -1,0 +1,141 @@
+[![Build](https://github.com/Eugeniusz-Gienek/klawo-keyboard/actions/workflows/build.yml/badge.svg)](https://github.com/Eugeniusz-Gienek/klawo-keyboard/actions/workflows/build.yml)
+
+# Klawo Keyboard
+
+<img src="fastlane/metadata/android/en-US/images/icon.png" width="96" align="right" alt="icon">
+
+A small Android keyboard with no internet permission, and still with proper suggestions, autocorrect
+and a spell checker. "Klawo" is Polish slang for "great", and a key is "klawisz". So, yeah.
+
+It's a fork of [Simple Keyboard](https://github.com/rkkr/simple-keyboard), which I was using before and
+liked because it's just a keyboard. What I missed was the spelling part. And I have this habit of not
+noticing a typo when it happens to be a real word: you type "if" instead of "of", it looks fine, you
+send it. So this one looks back at the last few words and shows a small `if → of`. Tap it, or just
+keep typing. It never changes such words by itself.
+
+No ads, no account, no tracking.
+
+<!-- screenshots -->
+
+## What's in it
+
+- Suggestion bar above the keys: what you typed, the best guess, the second best. When the middle one
+  is bold, space will apply it. Backspace right after brings your own word back
+- Autocorrect only when it's fairly sure. In doubt the typo stays, because it's easier to notice than a
+  wrong word that looks fine. Names in the middle of a sentence and ALL-CAPS are left alone
+- Context check (English, Polish, Ukrainian): finds real words that don't fit the sentence, `one if
+  the` → `of`. Tap the hint to fix it, tap the ✓ to keep your word, or ignore it and it goes away
+- Suggestions and spell checking in 29 languages: English, German, French, Spanish, Portuguese,
+  Italian, Dutch, Polish, Czech, Ukrainian, Turkish, Finnish and so on. The layouts of Simple Keyboard
+  for other languages are there too, just without suggestions
+- Type without accents if you're lazy: `prilis` → `příliš`, `manana` → `mañana`, `cest` → `c'est`,
+  `schoen` → `schön`, `zolw` → `żółw`
+- Notices when you're typing in another of your languages and offers `→ English`. It can also switch by
+  itself, or not at all (Settings → Preferences → Language detection). For now between English and
+  Polish, the two that share their letters and have a context check
+- Words you use a lot come first. It counts them on the phone only, see [Privacy](#privacy)
+- Personal dictionary: tap the word you typed, then "+ Add". Nothing gets in there by itself
+- System spell checker, so other apps get their red underlines from the same dictionaries. Turn it on in
+  Android's settings → Spell checker → Klawo Keyboard
+- The Ukrainian dictionary is a big one: 3.4 million word forms, with everyday words that the strict
+  dictionaries don't like (`парковка`), IT slang (`задеплоїв`, `запушила`) and Galician words
+  (`файна кобіта`, `ровер`, `філіжанка`) because those are words too
+- Swear words can be typed like any other word, but they are suggested only if you turn that on
+- Export and import of your words and settings, encrypted with your password
+- And what Simple Keyboard had: number row, height, your own colours, swipe on space to move the
+  cursor, swipe on delete to delete more
+
+Not in it: emoji, GIFs, voice typing, swipe typing.
+
+## How good is it
+
+Tested on everyday sentences it hadn't seen, with made-up typos (a neighbouring key, a missing letter or
+one too many), so real life will differ a bit:
+
+| | English | Polish | Ukrainian |
+|---|---|---|---|
+| real words typed by mistake (neighbouring key) that got the right hint | 79% | 79% | 82% |
+| hints on words that were fine, per 1000 words | 0.2 | 1.3 | 1.0 |
+| typos autocorrect fixes right / makes worse | 80% / 5% | 79% / 4% | 73% / 4% |
+
+The other languages have no context check, so autocorrect sees just one word at a time. There it fixes
+between a half (Latvian, Galician) and three quarters (Greek, Dutch, Portuguese) of the typos and makes
+2 to 7% worse. The right word is on the bar for more than 90% of them. More numbers and how it all works:
+[docs/how-it-works.md](docs/how-it-works.md).
+
+I can judge only a few of these languages myself. If something is off in yours, please open an
+[issue](https://github.com/Eugeniusz-Gienek/klawo-keyboard/issues).
+
+## Download
+
+APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/klawo-keyboard/releases).
+Android 7 or newer. [Obtainium](https://github.com/ImranR98/Obtainium) can follow the releases for you
+so you don't have to check that page:
+
+[<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Eugeniusz-Gienek/klawo-keyboard)
+[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72">](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=@FDROID)
+
+There's also an F-Droid repository with the same APKs, for F-Droid and the other apps that read
+F-Droid repos. [Open it on your phone](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=@FDROID),
+or add it in the app under Settings → Repositories:
+
+```
+https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=@FDROID
+```
+
+After installing: Android's settings → on-screen keyboard → turn on Klawo Keyboard, then pick it with the
+keyboard switch button. Android will warn you that it may collect everything you type. It says that
+about every keyboard. This one has nowhere to send it to.
+
+The APK is about 80 MB. That's the words: 29 dictionaries and three context models.
+
+The **Development build** pre-release is whatever is on `main` right now, just for trying things out.
+Same signing key as the releases, so you can switch between them without losing your words.
+
+## Checking the APK
+
+To check it with [AppVerifier](https://github.com/soupslurpr/AppVerifier), copy this:
+
+```
+io.github.eugeniusz_gienek.klawo
+@CERTCOLON
+```
+
+Or on a computer: `apksigner verify --print-certs klawo-keyboard-*.apk` should show the SHA-256 digest
+`@CERT`.
+
+## Building
+
+JDK 21 and the Android SDK (`ANDROID_HOME` set):
+
+```sh
+./gradlew testDebugUnitTest   # tests, in a simulated Android
+./gradlew assembleRelease     # unsigned release APK
+```
+
+Release signing comes from environment variables (`SIGNING_KEYSTORE`, `SIGNING_STORE_PASSWORD`,
+`SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`). Without them you just get an unsigned APK. CI reads them
+from repository secrets; the key itself never goes in the repo.
+
+To release: bump `klawoVersionCode` / `klawoVersionName` in `app/build.gradle`, add
+`fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, then tag `v<versionName>` and push the
+tag (or publish a release with that tag on the Releases page; CI attaches the APK).
+
+The dictionaries and context models are in the repo ready to use. How to rebuild them is described in
+[docs/how-it-works.md](docs/how-it-works.md).
+
+## Privacy
+
+Nothing is collected or sent anywhere, the keyboard has no internet access at all. It doesn't look for
+suggestions in password, e-mail and web address fields either. Details, also about what it stores on
+the phone: [PRIVACY.md](PRIVACY.md).
+
+## Licence
+
+Apache License 2.0, see [LICENSE](LICENSE). Based on Simple Keyboard by Raimondas Rimkus and
+contributors, which is based on the AOSP LatinIME keyboard.
+
+The word lists and context models are data from many other projects and keep their own licences (GPL,
+LGPL, MPL, Creative Commons, BSD and so on). Thanks to all the people who made those dictionaries, some of them
+for more than twenty years! Who made what, with the licences:
+[WORDLISTS.md](app/src/main/assets/licences/WORDLISTS.md).

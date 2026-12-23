@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Klawo Keyboard additions. -->
+<resources>
+    <string name="klawo_add_word">+ Add “%1$s” to dictionary</string>
+    <string name="klawo_word_added">“%1$s” added</string>
+    <string name="klawo_pref_show_suggestions">Word suggestions</string>
+    <string name="klawo_pref_show_suggestions_summary">Show suggestions above the keys</string>
+    <string name="klawo_pref_auto_correct">Autocorrect</string>
+    <string name="klawo_pref_auto_correct_summary">Fix obvious typos when you press space. Backspace right after brings your word back.</string>
+    <string name="klawo_pref_context_hints">Context check</string>
+    <string name="klawo_pref_context_hints_summary">Points out real words that don\'t fit the sentence (“one if the” → of). Tap the coloured hint to fix it. Nothing changes by itself.</string>
+    <string name="klawo_so_far">So far for: %1$s</string>
+    <string name="klawo_pref_language_detection">Language detection</string>
+    <string name="klawo_language_detection_off">Off</string>
+    <string name="klawo_language_detection_ask">Ask: offer to switch, like “→ English”</string>
+    <string name="klawo_language_detection_auto">Switch by itself</string>
+    <string name="klawo_pref_word_counts">Learn my favourite words</string>
+    <string name="klawo_pref_word_counts_summary">Counts how often you use words the keyboard already knows, and suggests your favourites first. The counts stay on this phone. New words are never added by themselves.</string>
+    <string name="klawo_pref_forget_word_counts">Forget my favourite words</string>
+    <string name="klawo_forget_word_counts_summary">Words counted so far: %1$d</string>
+    <string name="klawo_forget_word_counts_question">Forget how often you used which word? Your personal dictionary stays as it is.</string>
+    <string name="klawo_forget">Forget</string>
+    <string name="klawo_pref_swear_words">Suggest swear words</string>
+    <string name="klawo_pref_swear_words_summary">Off: you can still type them, the keyboard just never offers them</string>
+    <string name="klawo_swear_words_warning">The keyboard will then offer swear words in all languages, and may turn a typo into one. That can happen when you least expect it, say in a message to your boss. Hateful names for people are never offered.</string>
+    <string name="klawo_turn_on">Turn on</string>
+    <string name="klawo_personal_dictionary">Personal dictionary</string>
+    <string name="klawo_personal_dictionary_summary">Words you added. Nothing is ever added automatically.</string>
+    <string name="klawo_backup">Export and import</string>
+    <string name="klawo_backup_summary">Your words and settings in one encrypted file</string>
+    <string name="klawo_backup_about">Puts your personal dictionary, your favourite words and the settings into one file, encrypted with a password you choose. Nobody can open the file without that password, so keep it somewhere safe: it can\'t be recovered.</string>
+    <string name="klawo_export">Export</string>
+    <string name="klawo_import">Import</string>
+    <string name="klawo_password">Password</string>
+    <string name="klawo_password_again">Password again</string>
+    <string name="klawo_password_short">At least %1$d characters, please</string>
+    <string name="klawo_password_mismatch">The two passwords aren\'t the same</string>
+    <string name="klawo_backup_saved">Saved</string>
+    <string name="klawo_backup_failed">That didn\'t work. Nothing was changed.</string>
+    <string name="klawo_backup_wrong_password">Wrong password, or the file is damaged</string>
+    <string name="klawo_backup_not_one">That\'s not an export from this keyboard</string>
+    <string name="klawo_import_words">Personal dictionary (%1$d)</string>
+    <string name="klawo_import_counts">Favourite words (%1$d)</string>
+    <string name="klawo_import_settings">Settings</string>
+    <string name="klawo_import_done">Imported</string>
+    <string name="klawo_spell_checker_settings">Spell checker (red underlines)</string>
+    <string name="klawo_spell_checker_settings_summary">In Android keyboard settings open “Spell checker” and choose Klawo Keyboard</string>
+    <string name="klawo_user_words_empty">No words yet.\n\nWhen the suggestion bar shows a word you typed that isn\'t known, tap it, then tap “Add”. Or add one below.</string>
+    <string name="klawo_user_words_remove">Remove “%1$s”?</string>
+    <string name="klawo_user_words_add_hint">New word</string>
+    <string name="klawo_user_words_add">Add</string>
+    <string name="klawo_remove">Remove</string>
+    <string name="klawo_cancel">Cancel</string>
+    <string name="klawo_app_language">App language</string>
+    <string name="klawo_app_language_summary">Language of these settings, separate from the phone\'s</string>
+    <string name="klawo_crash_title">Klawo Keyboard crashed last time</string>
+    <string name="klawo_crash_copy">Copy &amp; continue</string>
+    <string name="klawo_crash_dismiss">Dismiss</string>
+    <string name="klawo_crash_copied">Crash report copied</string>
+    <string name="klawo_spell_checker_name" translatable="false">Klawo Keyboard</string>
+    <string name="klawo_language_name" translatable="false">%s</string>
+</resources>

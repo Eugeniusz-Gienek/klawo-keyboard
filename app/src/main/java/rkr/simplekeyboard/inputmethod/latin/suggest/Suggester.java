@@ -1,0 +1,485 @@
+/*
+ * Copyright (C) 2026 Eugeniusz Gienek
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package rkr.simplekeyboard.inputmethod.latin.suggest;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Turns a typed word into suggestions and, when it's confident, an autocorrection.
+ * One instance per language. Pure Java so it can be tested off-device.
+ */
+public final class Suggester {
+
+    public static final class Result {
+        public static final Result EMPTY = new Result("", false, Collections.<String>emptyList(), null);
+
+        /** The word as typed. */
+        public final String typed;
+        /** In the dictionary or in your personal words. */
+        public final boolean typedKnown;
+        /** Best alternatives first, already capitalised like the typed word; never the typed word itself. */
+        public final List<String> suggestions;
+        /** What pressing space would turn the word into, or null to leave it alone. */
+        public final String autoCorrection;
+
+        Result(final String typed, final boolean typedKnown, final List<String> suggestions,
+                final String autoCorrection) {
+            this.typed = typed;
+            this.typedKnown = typedKnown;
+            this.suggestions = suggestions;
+            this.autoCorrection = autoCorrection;
+        }
+    }
+
+    // Scores are frequency buckets (1..127) minus penalties.
+    private static final float COST_PENALTY = 35f;
+    private static final float COMPLETION_PENALTY = 15f;
+    private static final float COMPLETION_LENGTH_PENALTY = 1f;
+    private static final int PERSONAL_FREQ = 100;
+    // Autocorrect only to reasonably common words (short words need even more common ones)...
+    private static final int MIN_AUTOCORRECT_FREQ = 30;
+    private static final int MIN_AUTOCORRECT_FREQ_SHORT = 55;
+    // ...and change a word that IS in the dictionary only if it's uncommon and the fix is tiny
+    // and lands on a much more common word ("im" → "I'm", "cant" → "can't"; "ill" stays).
+    private static final int RARE_FREQ = 20;
+    // Correct, but in none of the texts the dictionary was made from: a rare form of a word, a village.
+    private static final int OBSCURE_FREQ = 1;
+    private static final int KNOWN_WORD_MAX_FREQ = 70;
+    // With context, the best word must beat the second best by this much (17 points = 10 times
+    // likelier). Ukrainian has more look-alike endings, so be a bit more careful there.
+    private static final float CONTEXT_MARGIN = 12f;
+    private static final float CONTEXT_MARGIN_UK = 15f;
+    private static final int KNOWN_WORD_MARGIN = 30;
+    // Ukrainian words have so many real neighbours (сіни/сини, дише/лише) that silently turning one
+    // into another takes overwhelming evidence. Anything less is left to ContextChecker's hint.
+    private static final float REAL_WORD_MARGIN_UK = 70f;
+    private static final float REAL_WORD_SCORE_UK = 60f;
+    private static final int MIN_USES = 2;
+    private static final float WITHOUT_ACCENTS = 25f;
+    // more than fit on the bar, because some may be left out
+    private static final int COMPLETIONS = 16;
+    // compounds: how many parts, how long and how common they have to be
+    private static final int MAX_PARTS = 3;
+    private static final int MIN_PART = 4;
+    private static final int MIN_PART_FREQ = 30;
+    private static final int MAX_PART_FREQ = 100;
+    private static final float KNOWN_WORD_MAX_COST = 0.5f;
+
+    /** How much better (or worse) a word fits after the words already typed, in score points. */
+    interface Context {
+        float boost(String lowerWord);
+    }
+
+    private final String mLang;
+    private final Locale mLocale;
+    private final TrieDictionary mDict;
+    private final CostModel mCosts;
+    private final UserDictionary mUser;
+    private volatile WordCounts mCounts;
+    private volatile boolean mSwear;
+
+    public Suggester(final String lang, final TrieDictionary dict, final UserDictionary user) {
+        mLang = lang;
+        mLocale = new Locale(lang);
+        mDict = dict;
+        mCosts = CostModel.forLanguage(lang, dict.mAlphabet);
+        mUser = user;
+    }
+
+    public String getLanguage() {
+        return mLang;
+    }
+
+    public UserDictionary getUserDictionary() {
+        return mUser;
+    }
+
+    /** Your favourite words get a small head start; null for none. */
+    void setWordCounts(final WordCounts counts) {
+        mCounts = counts;
+    }
+
+    /** May the keyboard offer swear words? Typing them is always fine. */
+    void setSwear(final boolean swear) {
+        mSwear = swear;
+    }
+
+    /** A word that's never offered, unless you added it yourself. */
+    private boolean isUnwelcome(final String lower) {
+        return ((!mSwear && Rude.isRude(lower, mLang)) || Rude.isHateful(lower, mLang)) && !mUser.containsLower(lower);
+    }
+
+    public static String normalizeApostrophes(final String s) {
+        return s.replace('’', '\'').replace('ʼ', '\'');
+    }
+
+    private String lower(final String word) {
+        return normalizeApostrophes(word).toLowerCase(mLocale);
+    }
+
+    /** Can this language's alphabet write the word at all? (Cyrillic words aren't Polish...) */
+    public boolean canSpell(final String word) {
+        return mDict.canSpell(lower(word));
+    }
+
+    /** Is this word spelled correctly (dictionary or personal words)? Case doesn't matter. */
+    public boolean isKnown(final String word) {
+        final String lower = lower(word);
+        if (mUser.containsLower(lower) || frequency(word, lower) > 0) return true;
+        final int cut = Languages.elision(mLang, lower);
+        return cut > 0 && isKnown(word.substring(cut));
+    }
+
+    /** The word list has no English possessives ("user's"): they're as good as the word itself. */
+    private int frequency(final String typed, final String lower) {
+        final int f = mDict.frequency(lower);
+        // a village or a surname nobody writes about, and not even a capital letter: a typo
+        if (f == OBSCURE_FREQ && mDict.isCapitalized(lower) && typed.equals(lower)) return 0;
+        if (f == 0 && "en".equals(mLang) && lower.endsWith("'s")
+                && mDict.frequency(lower.substring(0, lower.length() - 2)) > 0) {
+            return KNOWN_WORD_MAX_FREQ;
+        }
+        return f == 0 && lastPart(lower, MAX_PARTS) > 0 ? OBSCURE_FREQ : f;
+    }
+
+    /**
+     * Where the last part of a compound begins (Kinder|garten|tasche → 12), or 0 if it isn't one:
+     * all parts have to be words, but not the little ones every sentence is full of.
+     */
+    private int lastPart(final String lower, final int parts) {
+        final String[] links = Languages.linksOf(mLang);
+        if (links == null || parts < 2) return 0;
+        for (int i = MIN_PART; i <= lower.length() - MIN_PART; i++) {
+            boolean head = false;
+            for (String link : links) {
+                final int end = i - link.length();
+                if (end >= MIN_PART && lower.startsWith(link, end) && isPart(lower.substring(0, end))) {
+                    head = true;
+                    break;
+                }
+            }
+            if (!head) continue;
+            final String rest = lower.substring(i);
+            if (isPart(rest)) return i;
+            final int last = lastPart(rest, parts - 1);
+            if (last > 0) return i + last;
+        }
+        return 0;
+    }
+
+    private boolean isPart(final String lower) {
+        final int f = mDict.frequency(lower);
+        return f >= MIN_PART_FREQ && f <= MAX_PART_FREQ;
+    }
+
+    /** Written with a capital letter: London, and in German Haus and Kindergartentasche. */
+    private boolean isCapitalised(final String lower) {
+        if (mDict.frequency(lower) > 0) return mDict.isCapitalized(lower);
+        final int last = lastPart(lower, MAX_PARTS);
+        return last > 0 && mDict.isCapitalized(lower.substring(last));
+    }
+
+    // ------------------------------------------------------------------ for ContextChecker
+
+    /** Is it a word the texts had, too, so that there are statistics about it? */
+    boolean isInUse(final String lower) {
+        return mDict.frequency(lower) > OBSCURE_FREQ;
+    }
+
+    boolean isPersonal(final String lower) {
+        return mUser.containsLower(lower);
+    }
+
+    /** Words in use within {@code maxCost} of this one, itself included. */
+    void slips(final String lower, final float maxCost, final TrieDictionary.Collector out) {
+        if (!mDict.canSpell(lower)) return;
+        mDict.fuzzy(lower, maxCost, mCosts, (w, f, cost) -> {
+            if (f > OBSCURE_FREQ) out.add(w, f, cost);
+        });
+    }
+
+    float slipCost(final String typed, final String word) {
+        return mCosts.distance(word, typed, 3f);
+    }
+
+    /** Hints never propose names, and don't put a swear word in your mouth. */
+    boolean canBeHinted(final String lower) {
+        if (mDict.isCapitalized(lower) && !lower.startsWith("i'")) return false;
+        return !isUnwelcome(lower);
+    }
+
+    private static float maxCostFor(final int length) {
+        if (length <= 1) return 0f;
+        if (length <= 3) return 1f;
+        if (length <= 6) return 1.5f;
+        return 2f;
+    }
+
+    private float autoCorrectMaxCost(final int length) {
+        if ("uk".equals(mLang)) {
+            // The Ukrainian word list is thinner, so only fix obvious slips there.
+            return length <= 6 ? 0.6f : 1f;
+        }
+        // short words: a neighbouring key, swapped letters (teh → the), a doubled letter
+        if (length <= 5) return 0.75f;
+        // longer words: one real mistake plus a small one
+        return 1.3f;
+    }
+
+    public Result suggest(final String typed, final int maxSuggestions) {
+        return suggest(typed, maxSuggestions, null);
+    }
+
+    /** @param context prefers words that fit what's already written, or null to judge the word alone */
+    Result suggest(final String typed, final int maxSuggestions, final Context context) {
+        return suggest(typed, maxSuggestions, context, false);
+    }
+
+    /** @param leaning there's a l' or d' before it, so it can only start with a vowel or an h */
+    private Result suggest(final String typed, final int maxSuggestions, final Context context, final boolean leaning) {
+        if (typed == null || typed.isEmpty() || typed.length() > TrieDictionary.MAX_WORD) return Result.EMPTY;
+        final String lower = lower(typed);
+        final boolean personal = mUser.containsLower(lower);
+        final int cut = personal || mDict.frequency(lower) > 0 ? 0 : Languages.elision(mLang, lower);
+        if (cut > 0) { // l'hmme: the l' is fine, look at the rest
+            final String little = typed.substring(0, cut);
+            final Result r = suggest(typed.substring(cut), maxSuggestions, context, true);
+            final List<String> whole = new ArrayList<>();
+            for (String s : r.suggestions) whole.add(little + s);
+            return new Result(typed, r.typedKnown, whole, r.autoCorrection == null ? null : little + r.autoCorrection);
+        }
+        final WordCounts counts = mCounts;
+        int freq = personal ? PERSONAL_FREQ : frequency(typed, lower);
+        // a word you've used before isn't a typo, however rare it is
+        if (freq > 0 && counts != null && counts.count(lower) >= MIN_USES) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
+        // and nobody swears by accident
+        if (freq > 0 && Rude.isRude(lower, mLang)) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
+        final int typedFreq = freq;
+
+        final Map<String, Float> scores = new HashMap<>();
+        final Map<String, Float> correctionCost = new HashMap<>();
+        final Map<String, Integer> correctionFreq = new HashMap<>();
+        final float maxCost = maxCostFor(lower.length());
+
+        if (mDict.canSpell(lower)) {
+            if (maxCost > 0f) {
+                mDict.fuzzy(lower, maxCost, mCosts, (w, f, cost) -> {
+                    if (w.equals(lower)) return;
+                    offer(scores, w, f - COST_PENALTY * cost + boost(context, w) + favour(counts, w, f));
+                    final Float old = correctionCost.get(w);
+                    if (old == null || cost < old) {
+                        correctionCost.put(w, cost);
+                        correctionFreq.put(w, f);
+                    }
+                });
+            }
+            mDict.completions(lower, COMPLETIONS, (w, f, cost) -> {
+                if (w.equals(lower)) return;
+                offer(scores, w, f - COMPLETION_PENALTY - COMPLETION_LENGTH_PENALTY * (w.length() - lower.length())
+                        + boost(context, w) + favour(counts, w, f));
+            });
+            if (counts != null) {
+                for (String w : counts.startingWith(lower)) {
+                    final int f = mDict.frequency(w);
+                    if (f > 0) {
+                        offer(scores, w, f - COMPLETION_PENALTY - COMPLETION_LENGTH_PENALTY * (w.length() - lower.length())
+                                + boost(context, w) + favour(counts, w, f));
+                    }
+                }
+            }
+        }
+
+        if (typedFreq == 0) {
+            for (String w : Languages.notSpelledOut(mLang, lower)) {
+                final int f = mDict.frequency(w);
+                if (f == 0) continue;
+                offer(scores, w, f + WITHOUT_ACCENTS + boost(context, w) + favour(counts, w, f));
+                correctionCost.put(w, 0f);
+                correctionFreq.put(w, f);
+            }
+        }
+
+        for (String u : mUser.lowercaseWords()) {
+            if (u.equals(lower)) continue;
+            if (u.startsWith(lower)) {
+                offer(scores, u, PERSONAL_FREQ - COMPLETION_PENALTY);
+            } else if (maxCost > 0f) {
+                final float c = mCosts.distance(u, lower, maxCost);
+                if (c <= maxCost) {
+                    offer(scores, u, PERSONAL_FREQ - COST_PENALTY * c);
+                    correctionCost.put(u, c);
+                    correctionFreq.put(u, PERSONAL_FREQ);
+                }
+            }
+        }
+
+        if (leaning) {
+            scores.keySet().removeIf(w -> !Languages.canLean(w));
+            correctionCost.keySet().retainAll(scores.keySet());
+        }
+
+        final List<Map.Entry<String, Float>> ranked = new ArrayList<>(scores.entrySet());
+        Collections.sort(ranked, (a, b) -> {
+            final int byScore = Float.compare(b.getValue(), a.getValue());
+            return byScore != 0 ? byScore : a.getKey().compareTo(b.getKey());
+        });
+        final List<String> out = new ArrayList<>();
+        for (int i = 0; i < ranked.size() && out.size() < maxSuggestions; i++) {
+            if (!isUnwelcome(ranked.get(i).getKey())) out.add(display(typed, ranked.get(i).getKey()));
+        }
+
+        String auto = null;
+        if (!personal && lower.length() >= 2) {
+            final String best;
+            if (typedFreq == 0) {
+                best = pickClearWinner(lower, 0f, scores, correctionCost, correctionFreq);
+            } else if (typedFreq > 0 && context != null && "uk".equals(mLang)) {
+                best = typedFreq >= KNOWN_WORD_MAX_FREQ ? null : pickClearWinner(lower,
+                        Math.max(REAL_WORD_SCORE_UK, typedFreq + context.boost(lower) + REAL_WORD_MARGIN_UK),
+                        scores, correctionCost, correctionFreq);
+            } else {
+                best = typedFreq == OBSCURE_FREQ ? null
+                        : pickForKnownWord(lower, typedFreq, scores, correctionCost, correctionFreq);
+            }
+            // If it was meant to be a swear word, leave it as it is: any other word would be wrong.
+            if (best != null && !isUnwelcome(best)) auto = display(typed, best);
+        }
+        if (auto == null && typedFreq > 0 && typed.equals(lower) && isCapitalised(lower)
+                && (lower.length() >= ("de".equals(mLang) ? 3 : 4) || ("en".equals(mLang) && (lower.equals("i") || lower.startsWith("i'"))))) {
+            // a name typed in lowercase: london → London
+            auto = display(typed, lower);
+            out.remove(auto);
+            out.add(0, auto);
+            if (out.size() > maxSuggestions) out.remove(out.size() - 1);
+        }
+        return new Result(typed, typedFreq > 0, out, auto);
+    }
+
+    /** For a word that exists but is uncommon, without a context model to say more about it. */
+    private String pickForKnownWord(final String lower, final int typedFreq, final Map<String, Float> scores,
+            final Map<String, Float> correctionCost, final Map<String, Integer> correctionFreq) {
+        String best = null;
+        float bestScore = -Float.MAX_VALUE;
+        for (Map.Entry<String, Float> e : correctionCost.entrySet()) {
+            final String w = e.getKey();
+            final float cost = e.getValue();
+            final int f = correctionFreq.get(w);
+            final int minFreq = lower.length() <= 3 ? MIN_AUTOCORRECT_FREQ_SHORT : MIN_AUTOCORRECT_FREQ;
+            final boolean ok;
+            if (typedFreq < RARE_FREQ) {
+                ok = cost <= autoCorrectMaxCost(lower.length()) && f >= minFreq
+                        && f >= typedFreq + KNOWN_WORD_MARGIN;
+            } else if (typedFreq < KNOWN_WORD_MAX_FREQ) {
+                ok = cost <= KNOWN_WORD_MAX_COST && f >= minFreq && f >= typedFreq + KNOWN_WORD_MARGIN;
+            } else {
+                ok = false;
+            }
+            final float s = scores.get(w);
+            if (ok && s > bestScore) {
+                best = w;
+                bestScore = s;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * For a typo: the word it's most likely meant to be, but only when that one clearly wins. In
+     * doubt the typo stays: it's easier to notice than a wrong word that looks fine. The words
+     * before it, if there's a context model, make for more and better fixes.
+     */
+    private String pickClearWinner(final String lower, final float minScore, final Map<String, Float> scores,
+            final Map<String, Float> correctionCost, final Map<String, Integer> correctionFreq) {
+        final float maxCost = lower.length() <= 5 ? 1f : 1.3f;
+        String best = null;
+        float bestScore = -Float.MAX_VALUE;
+        float secondScore = -Float.MAX_VALUE;
+        for (Map.Entry<String, Float> e : correctionCost.entrySet()) {
+            final String w = e.getKey();
+            if (e.getValue() > maxCost || correctionFreq.get(w) < MIN_AUTOCORRECT_FREQ) continue;
+            // just the accents are missing (prilis → příliš): that's no slip, that's how people type
+            final float s = scores.get(w) + (isWithoutAccents(lower, w) ? WITHOUT_ACCENTS : 0f);
+            if (s > bestScore) {
+                secondScore = bestScore;
+                bestScore = s;
+                best = w;
+            } else if (s > secondScore) {
+                secondScore = s;
+            }
+        }
+        final float margin = "uk".equals(mLang) ? CONTEXT_MARGIN_UK : CONTEXT_MARGIN;
+        return bestScore >= minScore && bestScore - secondScore >= margin ? best : null;
+    }
+
+    /** The word without its accents and apostrophes? (prilis, cest, dont) */
+    private static boolean isWithoutAccents(final String typed, final String word) {
+        int i = 0;
+        for (int k = 0; k < word.length(); k++) {
+            final char c = word.charAt(k);
+            if (i < typed.length() && (typed.charAt(i) == c || typed.charAt(i) == CostModel.plain(c))) {
+                i++;
+            } else if (c != '\'') {
+                return false;
+            }
+        }
+        return i == typed.length();
+    }
+
+    private static float boost(final Context context, final String w) {
+        return context == null ? 0f : context.boost(w);
+    }
+
+    private static float favour(final WordCounts counts, final String w, final int frequency) {
+        return counts == null ? 0f : counts.boost(w, frequency);
+    }
+
+    private static void offer(final Map<String, Float> scores, final String w, final float score) {
+        final Float old = scores.get(w);
+        if (old == null || score > old) scores.put(w, score);
+    }
+
+    /** Lowercase dictionary word → what to show, following the typed word's capitalisation. */
+    String display(final String typed, final String lowerWord) {
+        final String original = mUser.originalOf(lowerWord);
+        String base = original != null ? original : lowerWord;
+        if (original == null && isCapitalised(lowerWord)) {
+            base = base.substring(0, 1).toUpperCase(mLocale) + base.substring(1);
+        }
+        if (typed.length() > 1 && isAllUpper(typed)) return base.toUpperCase(mLocale);
+        if (Character.isUpperCase(typed.codePointAt(0))) {
+            return base.substring(0, 1).toUpperCase(mLocale) + base.substring(1);
+        }
+        return base;
+    }
+
+    private static boolean isAllUpper(final String s) {
+        boolean sawLetter = false;
+        for (int i = 0; i < s.length(); i++) {
+            final char c = s.charAt(i);
+            if (Character.isLetter(c)) {
+                sawLetter = true;
+                if (!Character.isUpperCase(c)) return false;
+            }
+        }
+        return sawLetter;
+    }
+}

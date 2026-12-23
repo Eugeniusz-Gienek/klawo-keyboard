@@ -1,0 +1,23 @@
+A small keyboard without the internet permission, and still with proper suggestions, autocorrect and a spell checker.
+
+It's a fork of Simple Keyboard, which I was using before and liked because it's just a keyboard. What I missed was the spelling part. And I have this habit of not noticing a typo when it happens to be a real word: you type "if" instead of "of", it looks fine, you send it. So this one looks back at the last few words and shows a small "if → of". Tap it or just keep typing, it never changes such words by itself.
+
+<b>What it does</b>
+
+<ul>
+<li>Suggestion bar and autocorrect on space. Backspace right after brings your own word back</li>
+<li>Context check for English, Polish and Ukrainian (see above)</li>
+<li>Suggestions and spell checking in 29 languages, type without accents and it adds them: "manana" → "mañana", "zolw" → "żółw", "schoen" → "schön"</li>
+<li>Notices when you switched between English and Polish and offers the other layout. Or changes it by itself, or leaves you alone, your choice</li>
+<li>Words you use often come first. It counts them on your phone only, and you can switch that off or wipe it</li>
+<li>Personal dictionary. Words get in there only when you add them</li>
+<li>System spell checker, so other apps get their red underlines from the same dictionaries</li>
+<li>Export and import of your words and settings, encrypted with your password</li>
+<li>Everything Simple Keyboard has: number row, adjustable height, your own colours, swipe on space to move the cursor, swipe on delete</li>
+</ul>
+
+<b>What it doesn't have</b>
+
+Emoji, GIFs, voice typing, swipe typing, ads, an account, tracking. And no internet access, so what you type stays with you. In password, e-mail and web address fields it doesn't even look for suggestions.
+
+It takes more space than Simple Keyboard, all those words have to live somewhere.

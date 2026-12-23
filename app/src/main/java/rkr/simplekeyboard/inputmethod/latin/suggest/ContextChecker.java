@@ -1,0 +1,459 @@
+/*
+ * Copyright (C) 2026 Eugeniusz Gienek
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package rkr.simplekeyboard.inputmethod.latin.suggest;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Finds words that are spelled correctly but don't fit their neighbours ("one if the" → "one of
+ * the"). For every word it tries the real words that are one small slip away (a neighbouring key,
+ * a missing diacritic or apostrophe, one letter too many or too few) and asks the
+ * {@link ContextModel} whether one of them fits this spot MUCH better than what was typed.
+ *
+ * It only ever suggests: most words are typed right, so changing them silently would do more
+ * harm than good. Pure Java, unit tested.
+ */
+public final class ContextChecker {
+
+    /** "typed", found at start..end of the checked text, was probably meant to be "suggestion". */
+    public static final class Hint {
+        public final String typed;
+        public final String suggestion;
+        public final int start;
+        public final int end;
+        /** How far over the threshold it is (log10 of how many times likelier than what was typed). */
+        public final float score;
+
+        Hint(final String typed, final String suggestion, final int start, final int end, final float score) {
+            this.typed = typed;
+            this.suggestion = suggestion;
+            this.start = start;
+            this.end = end;
+            this.score = score;
+        }
+    }
+
+    // The other word has to be this much likelier (log10) than the typed one: 100 times with a
+    // neighbour on both sides, 300 times while the next word isn't there yet. Bigger slips
+    // (a wrong letter that isn't even near the right key) have to earn more. Tuned with
+    // tools/context/ContextBench.java; the README says what that means in practice.
+    private static final float THRESHOLD = 2f;
+    private static final float THRESHOLD_EARLY = 2.5f;
+    private static final float SLIP_COST = 2.5f;
+    private static final float MAX_COST = 1f;
+    // Skipping a long-press (ze → że, і → ї) is easy and common, so it needs less proof. A skipped
+    // apostrophe just isn't held against the word: its/it's and were/we're are both too common.
+    private static final float FORGOTTEN_COST = -1f;
+    private static final float FORGOTTEN_APOSTROPHE_COST = 0f;
+    private static final float MAX_COST_ONE_LETTER = 0.6f;
+    // mixing up your/you're is far more common than any slip of the finger
+    private static final float CONFUSED_COST = 0.4f;
+    // One log10 step in the dictionary's 1..127 frequency buckets, see tools/build_dict.py.
+    private static final float POINTS_PER_LOG10 = 17f;
+    private static final float MAX_BOOST = 40f;
+
+    // Not slips of the finger but easy to mix up, and too far apart for the slip search.
+    private static final String[][] CONFUSED_EN = {
+        {"your", "you're"}, {"their", "there"}, {"their", "they're"}, {"there", "they're"},
+        {"whose", "who's"}, {"to", "too"}, {"then", "than"},
+    };
+    // Same word, chosen by sound or by feel: never worth a question.
+    private static final String[][] EQUAL_UK = {
+        {"у", "в"}, {"і", "й"}, {"з", "із"}, {"з", "зі"}, {"із", "зі"}, {"зі", "зо"},
+        {"же", "ж"}, {"би", "б"}, {"те", "це"}, {"варт", "варто"}, {"ввесь", "весь"}, {"раніш", "раніше"},
+        {"шо", "що"}, {"шось", "щось"},
+    };
+
+    private static final String LONG_PRESS = "ąćęłńóśżźїґ";
+    private static final String PLAIN = "acelnoszzіг";
+
+    private static final class Token {
+        String text; // lowercase, or one of the markers
+        long hash;
+        int start;
+        int end;
+        boolean known; // a word this language knows (or a marker, a comma, a number)
+        boolean checkable;
+        boolean glued; // part of an address, a path, a hashtag
+        boolean name; // probably
+    }
+
+    private final Suggester mSuggester;
+    private final ContextModel mModel;
+    private final Locale mLocale;
+    private final Map<String, String[]> mConfused = new HashMap<>();
+
+    public ContextChecker(final Suggester suggester, final ContextModel model) {
+        mSuggester = suggester;
+        mModel = model;
+        mLocale = new Locale(suggester.getLanguage());
+        if ("en".equals(suggester.getLanguage())) {
+            for (String[] pair : CONFUSED_EN) {
+                addConfused(pair[0], pair[1]);
+                addConfused(pair[1], pair[0]);
+            }
+        }
+    }
+
+    Suggester suggester() {
+        return mSuggester;
+    }
+
+    private void addConfused(final String a, final String b) {
+        final String[] old = mConfused.get(a);
+        final String[] now = new String[old == null ? 1 : old.length + 1];
+        if (old != null) System.arraycopy(old, 0, now, 0, old.length);
+        now[now.length - 1] = b;
+        mConfused.put(a, now);
+    }
+
+    // ------------------------------------------------------------------ public checks
+
+    /** Checks every finished word. For the spell checker, which sees whole sentences. */
+    public List<Hint> checkAll(final String text) {
+        return check(text, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Checks the last {@code words} finished words before the end of the text. Call it after a
+     * space or punctuation: only then is the last word done, and only then does the one before
+     * it have its right-hand neighbour.
+     */
+    public List<Hint> checkLast(final String text, final int words) {
+        return check(text, words);
+    }
+
+    /** How many words of this text the language knows, minus those it doesn't. */
+    public int fit(final String text) {
+        int n = 0;
+        for (Token t : tokenize(text)) {
+            if (t.end > t.start && t.text.length() > 0 && Character.isLetter(text.charAt(t.start))) n += t.known ? 1 : -1;
+        }
+        return n;
+    }
+
+    /** The hint for the word starting at {@code start}, or null. For tests and measurements. */
+    Hint checkAt(final String text, final int start) {
+        final List<Token> tokens = tokenize(text);
+        for (int i = 1; i < tokens.size(); i++) {
+            final Token t = tokens.get(i);
+            if (t.start == start && t.end > start) return t.checkable ? checkWord(text, tokens, i) : null;
+        }
+        return null;
+    }
+
+    /**
+     * Lets the {@link Suggester} prefer words that fit after {@code textBeforeWord} (which ends
+     * where the word being typed starts). After a word it doesn't know (a surname, another
+     * language) all words are equal, but the Suggester still only acts when one clearly wins.
+     */
+    Suggester.Context contextAfter(final String textBeforeWord) {
+        final List<Token> tokens = tokenize(textBeforeWord);
+        final Token before = tokens.get(tokens.size() - 1);
+        if (!before.known) return w -> 0f;
+        final long l1 = before.hash;
+        final long l2 = tokens.size() >= 2 && !ContextModel.START.equals(before.text)
+                ? tokens.get(tokens.size() - 2).hash : 0;
+        return w -> {
+            final long h = ContextModel.hash(w);
+            final float points = POINTS_PER_LOG10 * (mModel.probability(l2, l1, h) - mModel.unigram(h));
+            return Math.max(-MAX_BOOST, Math.min(MAX_BOOST, points));
+        };
+    }
+
+    // ------------------------------------------------------------------ for LanguageDetector
+
+    // log10 likelihood of a word this language doesn't have
+    private static final float NOT_A_WORD = -7f;
+
+    /**
+     * How likely each finished word of the text is in this language (log10), after the words
+     * before it. NaN for names and numbers, which say nothing about the language. Every language
+     * splits a text the same way, so the numbers of two languages can be compared one by one.
+     */
+    float[] likelihoods(final String text) {
+        final List<Token> tokens = tokenize(text);
+        final float[] out = new float[tokens.size()];
+        for (int i = 0; i < out.length; i++) {
+            final Token t = tokens.get(i);
+            out[i] = i == 0 || t.end == t.start || t.glued || t.name || !Character.isLetter(text.charAt(t.start))
+                    ? Float.NaN : likelihood(tokens, i, t.known, t.hash, t.text);
+        }
+        return out;
+    }
+
+    /** How likely {@code word} is right after this text. */
+    float likelihood(final String textBefore, final String word) {
+        final List<Token> tokens = tokenize(textBefore);
+        final String lower = Suggester.normalizeApostrophes(word).toLowerCase(mLocale);
+        return likelihood(tokens, tokens.size(), mSuggester.isInUse(lower), ContextModel.hash(lower), lower);
+    }
+
+    private float likelihood(final List<Token> tokens, final int i, final boolean known, final long hash,
+            final String lower) {
+        if (!known && !mSuggester.isKnown(lower)) return NOT_A_WORD;
+        final Token before = tokens.get(i - 1);
+        final long l2 = i >= 2 && !ContextModel.START.equals(before.text) ? tokens.get(i - 2).hash : 0;
+        // your own words aren't in the model
+        return known ? mModel.probability(l2, before.hash, hash) : NOT_A_WORD + 2;
+    }
+
+    boolean knows(final String word) {
+        return mSuggester.isKnown(word);
+    }
+
+    /** How big a slip it is to type one instead of the other; next to nothing for a skipped long-press. */
+    float slipCost(final String typed, final String word) {
+        final String t = Suggester.normalizeApostrophes(typed).toLowerCase(mLocale);
+        final String w = Suggester.normalizeApostrophes(word).toLowerCase(mLocale);
+        return isForgotten(t, w) ? 0f : mSuggester.slipCost(t, w);
+    }
+
+    private List<Hint> check(final String text, final int words) {
+        final List<Token> tokens = tokenize(text);
+        List<Hint> out = null;
+        int left = words;
+        for (int i = tokens.size() - 1; i > 0 && left > 0; i--) {
+            final Token t = tokens.get(i);
+            if (t.end == t.start || !Character.isLetter(text.charAt(t.start))) continue;
+            left--;
+            if (!t.checkable) continue;
+            final Hint h = checkWord(text, tokens, i);
+            if (h != null) {
+                if (out == null) out = new ArrayList<>();
+                out.add(h);
+            }
+        }
+        if (out == null) return Collections.emptyList();
+        Collections.reverse(out);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ one word
+
+    private Hint checkWord(final String text, final List<Token> tokens, final int i) {
+        final Token t = tokens.get(i);
+        final Token before = tokens.get(i - 1);
+        final Token after = i + 1 < tokens.size() ? tokens.get(i + 1) : null;
+        // foreign words around it: the statistics say nothing useful here
+        if (!before.known || (after != null && !after.known)) return null;
+        final long l1 = before.hash;
+        final long l2 = i >= 2 && !ContextModel.START.equals(before.text) ? tokens.get(i - 2).hash : 0;
+        final long r1 = after == null ? 0 : after.hash;
+        final long r2 = after != null && i + 2 < tokens.size() && !ContextModel.END.equals(after.text)
+                ? tokens.get(i + 2).hash : 0;
+
+        final float typedScore = score(l2, l1, t.hash, r1, r2) + (after == null ? THRESHOLD_EARLY : THRESHOLD);
+        final String[] best = new String[1];
+        final float[] bestScore = {0f};
+        final TrieDictionary.Collector collect = (w, f, cost) -> {
+            if (w.equals(t.text)) return;
+            final float slip = !isForgotten(t.text, w) ? SLIP_COST * cost
+                    : w.indexOf('\'') >= 0 ? FORGOTTEN_APOSTROPHE_COST : FORGOTTEN_COST;
+            final float s = score(l2, l1, ContextModel.hash(w), r1, r2) - typedScore - slip;
+            if (s > bestScore[0] && mSuggester.canBeHinted(w) && !sameWord(t.text, w)) {
+                bestScore[0] = s;
+                best[0] = w;
+            }
+        };
+        // a one-letter word may only turn into a neighbouring letter
+        mSuggester.slips(t.text, t.text.length() == 1 ? MAX_COST_ONE_LETTER : MAX_COST, collect);
+        final String[] confused = mConfused.get(t.text);
+        if (confused != null) {
+            for (String w : confused) collect.add(w, 0, CONFUSED_COST);
+        }
+        if (best[0] == null) return null;
+        final String typed = text.substring(t.start, t.end);
+        return new Hint(typed, mSuggester.display(typed, best[0]), t.start, t.end, bestScore[0]);
+    }
+
+    /** Ukrainian picks у/в, і/й, з/із/зі, усе/все, сміятись/сміятися by ear; both are right. */
+    private boolean sameWord(final String a, final String b) {
+        if (!"uk".equals(mSuggester.getLanguage())) return false;
+        for (String[] pair : EQUAL_UK) {
+            if ((a.equals(pair[0]) && b.equals(pair[1])) || (a.equals(pair[1]) && b.equals(pair[0]))) return true;
+        }
+        final int n = a.length();
+        if (n > 3 && n == b.length() && a.regionMatches(0, b, 0, n - 1)
+                && ((a.endsWith("сь") && b.endsWith("ся")) || (a.endsWith("ся") && b.endsWith("сь")))) {
+            return true;
+        }
+        final char x = a.charAt(0);
+        final char y = b.charAt(0);
+        return a.length() > 2 && a.length() == b.length() && ((x == 'у' && y == 'в') || (x == 'в' && y == 'у'))
+                && a.regionMatches(1, b, 1, a.length() - 1);
+    }
+
+    /** Is {@code typed} just {@code word} without (some of) the letters and marks that need a long-press? */
+    static boolean isForgotten(final String typed, final String word) {
+        int i = 0;
+        for (int k = 0; k < word.length(); k++) {
+            final char c = word.charAt(k);
+            if (i < typed.length() && typed.charAt(i) == c) {
+                i++;
+            } else if (c == '\'') {
+                continue;
+            } else {
+                final int at = LONG_PRESS.indexOf(c);
+                if (at < 0 || i >= typed.length() || typed.charAt(i) != PLAIN.charAt(at)) return false;
+                i++;
+            }
+        }
+        return i == typed.length();
+    }
+
+    private float score(final long l2, final long l1, final long w, final long r1, final long r2) {
+        float s = mModel.probability(l2, l1, w);
+        if (r1 != 0) s += mModel.probability(l1, w, r1);
+        if (r2 != 0) s += mModel.probability(w, r1, r2);
+        return s;
+    }
+
+    // ------------------------------------------------------------------ text → tokens
+
+    private static boolean isApostrophe(final char c) {
+        return c == '\'' || c == '’' || c == 'ʼ' || c == '`' || c == '‘' || c == '′';
+    }
+
+    private static boolean isSentenceMark(final char c) {
+        return c == '.' || c == '!' || c == '?' || c == '…';
+    }
+
+    private static Token marker(final String text, final int at) {
+        final Token t = new Token();
+        t.text = text;
+        t.hash = ContextModel.hash(text);
+        t.start = at;
+        t.end = at;
+        t.known = true;
+        return t;
+    }
+
+    private static boolean isLast(final List<Token> tokens, final String text) {
+        return text.equals(tokens.get(tokens.size() - 1).text);
+    }
+
+    /** Same rules as tools/context/tokenize.cpp, which prepared the text the model was built from. */
+    private List<Token> tokenize(final String text) {
+        final List<Token> out = new ArrayList<>();
+        final int n = text.length();
+        out.add(marker(ContextModel.START, 0));
+        int i = 0;
+        while (i < n) {
+            final char c = text.charAt(i);
+            if (Character.isLetter(c)) {
+                final int start = i;
+                boolean plain = true;
+                while (i < n) {
+                    final char d = text.charAt(i);
+                    if (Character.isLetter(d)) {
+                        i++;
+                    } else if (Character.isDigit(d)) {
+                        plain = false;
+                        i++;
+                    } else if (isApostrophe(d) && i + 1 < n && Character.isLetter(text.charAt(i + 1))) {
+                        i++;
+                    } else {
+                        break;
+                    }
+                }
+                if (i == n) break; // still being typed: neither checked nor used as a neighbour
+                out.add(word(text, start, i, plain, isLast(out, ContextModel.START)));
+            } else if (Character.isDigit(c)) {
+                final int start = i;
+                boolean letters = false;
+                while (i < n && (Character.isLetterOrDigit(text.charAt(i))
+                        || ((text.charAt(i) == '.' || text.charAt(i) == ',' || text.charAt(i) == ':')
+                                && i + 1 < n && Character.isDigit(text.charAt(i + 1))))) {
+                    letters |= Character.isLetter(text.charAt(i));
+                    i++;
+                }
+                if (i == n) break;
+                final Token t = marker(letters ? ContextModel.UNKNOWN : "0", start);
+                t.end = i;
+                t.known = !letters;
+                out.add(t);
+            } else if (c == '\n') {
+                endSentence(out, i);
+                i++;
+            } else if (c == ',' || c == ';' || c == ':' || c == '–' || c == '—'
+                    || (c == '-' && (i == 0 || text.charAt(i - 1) == ' ') && i + 1 < n && text.charAt(i + 1) == ' ')) {
+                if (!isLast(out, ContextModel.START) && !isLast(out, ",")) out.add(marker(",", i));
+                i++;
+            } else if (isSentenceMark(c)) {
+                boolean strong = false;
+                while (i < n && isSentenceMark(text.charAt(i))) {
+                    strong |= text.charAt(i) == '!' || text.charAt(i) == '?';
+                    i++;
+                }
+                int next = i;
+                while (next < n && !Character.isLetterOrDigit(text.charAt(next))) next++;
+                // "np. tak", "e.g. this": a full stop before a small letter doesn't end the sentence
+                if (strong || next >= n || Character.isUpperCase(text.charAt(next))) endSentence(out, i);
+            } else {
+                i++;
+            }
+        }
+        return out;
+    }
+
+    private static void endSentence(final List<Token> out, final int at) {
+        if (isLast(out, ContextModel.START)) return;
+        if (isLast(out, ",")) out.remove(out.size() - 1);
+        out.add(marker(ContextModel.END, at));
+        out.add(marker(ContextModel.START, at));
+    }
+
+    private Token word(final String text, final int start, final int end, final boolean plain, final boolean first) {
+        final Token t = new Token();
+        t.start = start;
+        t.end = end;
+        final String typed = text.substring(start, end);
+        final StringBuilder sb = new StringBuilder(typed.length());
+        for (int k = 0; k < typed.length(); k++) sb.append(isApostrophe(typed.charAt(k)) ? '\'' : typed.charAt(k));
+        t.text = sb.toString().toLowerCase(mLocale);
+        // part of an address, a path, a hashtag...
+        final char prev = start > 0 ? text.charAt(start - 1) : ' ';
+        final char next = text.charAt(end);
+        final boolean glued = "@/\\_#&=".indexOf(prev) >= 0 || "@/\\_#&=".indexOf(next) >= 0
+                || ((prev == '.' || prev == ':') && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
+                || (next == '.' && end + 1 < text.length() && Character.isLetterOrDigit(text.charAt(end + 1)));
+        t.glued = glued || !plain;
+        t.name = (typed.length() > 1 && isAllUpper(typed)) || (Character.isUpperCase(typed.charAt(0)) && !first);
+        final boolean inDictionary = plain && !glued && mSuggester.isInUse(t.text);
+        final boolean personal = plain && mSuggester.isPersonal(t.text);
+        t.known = inDictionary;
+        t.hash = ContextModel.hash(inDictionary ? t.text : ContextModel.UNKNOWN);
+        final boolean hyphenated = (prev == '-' && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
+                || (next == '-' && end + 1 < text.length() && Character.isLetter(text.charAt(end + 1)));
+        t.checkable = inDictionary && !personal && !hyphenated && !t.name;
+        return t;
+    }
+
+    private static boolean isAllUpper(final String s) {
+        for (int i = 0; i < s.length(); i++) {
+            final char c = s.charAt(i);
+            if (Character.isLetter(c) && !Character.isUpperCase(c)) return false;
+        }
+        return true;
+    }
+}

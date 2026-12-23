@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Klawo Keyboard: strings missing from Simple Keyboard's own translation. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="prefs_bottom_offset_portrait_settings">底部偏移</string>
+    <string name="show_special_chars">顯示特殊字元</string>
+    <string name="show_language_switch_key">顯示語言切換鍵</string>
+    <string name="pref_use_on_screen">顯示螢幕小鍵盤</string>
+    <string name="pref_use_on_screen_summary">使用實體鍵盤時仍顯示螢幕小鍵盤</string>
+    <string name="privacy_policy">隱私權政策</string>
+    <string name="license">授權</string>
+</resources>

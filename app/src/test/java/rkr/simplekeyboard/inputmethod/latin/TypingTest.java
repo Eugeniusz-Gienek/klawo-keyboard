@@ -1,0 +1,375 @@
+package rkr.simplekeyboard.inputmethod.latin;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
+import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.widget.TextView;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+
+import rkr.simplekeyboard.inputmethod.R;
+import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
+import rkr.simplekeyboard.inputmethod.latin.common.Constants;
+import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
+import rkr.simplekeyboard.inputmethod.latin.suggest.DictionaryManager;
+import rkr.simplekeyboard.inputmethod.latin.suggest.Languages;
+import rkr.simplekeyboard.inputmethod.latin.utils.SubtypeLocaleUtils;
+
+/** Types real sentences on the keyboard in a simulated Android and looks at the bar and the text. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, qualifiers = "en-rUS")
+public class TypingTest {
+
+    /** The keyboard, connected to a plain text buffer instead of an app. */
+    public static class ConnectedIme extends LatinIME {
+        InputConnection mConnection;
+
+        @Override
+        public boolean isInputViewShown() {
+            return true;
+        }
+
+        String textBeforeCursor() {
+            return mInputLogic.mConnection.getTextBeforeCursor();
+        }
+
+        EditorInfo mField;
+
+        @Override
+        public InputConnection getCurrentInputConnection() {
+            return mConnection;
+        }
+
+        @Override
+        public EditorInfo getCurrentInputEditorInfo() {
+            return mField;
+        }
+    }
+
+    private ConnectedIme mIme;
+    private BaseInputConnection mText;
+    private ViewGroup mBar;
+
+    @Before
+    public void start() {
+        for (String lang : new String[] {"en", "pl", "uk"}) {
+            final DictionaryManager dm = DictionaryManager.getInstance(RuntimeEnvironment.getApplication());
+            assertNotNull(dm.loadBlocking(lang));
+            assertNotNull(dm.getContextIfLoaded(lang));
+        }
+        detection("ask");
+        DictionaryManager.getInstance(RuntimeEnvironment.getApplication()).forgetWordCounts();
+        mIme = Robolectric.buildService(ConnectedIme.class).create().get();
+        mText = new BaseInputConnection(new View(mIme), true);
+        mIme.mConnection = mText;
+        switchTo("en_US");
+        final View view = mIme.onCreateInputView();
+        mIme.setInputView(view);
+        mBar = view.findViewById(R.id.suggestion_strip);
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+    }
+
+    private void open(final int inputType) {
+        open(inputType, 0);
+    }
+
+    private void open(final int inputType, final int imeOptions) {
+        final EditorInfo ei = new EditorInfo();
+        ei.inputType = inputType;
+        ei.imeOptions = imeOptions;
+        ei.initialSelStart = 0;
+        ei.initialSelEnd = 0;
+        mIme.mField = ei;
+        mIme.onStartInput(ei, false);
+        mIme.onStartInputView(ei, false);
+        ShadowLooper.idleMainLooper();
+    }
+
+    private void type(final String s) {
+        for (char c : s.toCharArray()) {
+            mIme.onCodeInput(c, 0, 0, false);
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    /** The app takes the message and empties the field, like every messenger does. */
+    private void send() {
+        final int n = text().length();
+        mText.getEditable().clear();
+        mIme.onUpdateSelection(n, n, 0, 0, -1, -1);
+        // the keyboard re-reads the text in the background
+        for (int i = 0; i < 100 && !mIme.textBeforeCursor().isEmpty(); i++) {
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                return;
+            }
+            ShadowLooper.idleMainLooper();
+        }
+        mIme.mSuggestions.update();
+    }
+
+    /** Like the globe key: all three languages are enabled, this one becomes the active one. */
+    private void switchTo(final String locale) {
+        final RichInputMethodManager imm = RichInputMethodManager.getInstance();
+        for (String l : new String[] {"en_US", "pl", "uk"}) {
+            imm.addSubtype(SubtypeLocaleUtils.getSubtypes(l, mIme.getResources()).get(0));
+        }
+        imm.setCurrentSubtype(SubtypeLocaleUtils.getSubtypes(locale, mIme.getResources()).get(0));
+        ShadowLooper.idleMainLooper();
+        assertEquals(locale, imm.getCurrentSubtype().getLocale());
+    }
+
+    private static void detection(final String mode) {
+        PreferenceManagerCompat.getDeviceSharedPreferences(RuntimeEnvironment.getApplication()).edit()
+                .putString(Settings.PREF_LANGUAGE_DETECTION, mode).commit();
+    }
+
+    private static int count(final String lang, final String word) {
+        return DictionaryManager.getInstance(RuntimeEnvironment.getApplication()).getWordCounts(lang).count(word);
+    }
+
+    private static String layout() {
+        return RichInputMethodManager.getInstance().getCurrentSubtype().getLocale();
+    }
+
+    private String text() {
+        return mText.getEditable().toString();
+    }
+
+    private TextView slot(final String label) {
+        for (int i = 0; i < mBar.getChildCount(); i++) {
+            final View v = mBar.getChildAt(i);
+            if (v instanceof TextView && v.getVisibility() == View.VISIBLE
+                    && label.contentEquals(((TextView) v).getText())) return (TextView) v;
+        }
+        return null;
+    }
+
+    @Test
+    public void hintFixesTheWord() {
+        assertEquals(View.VISIBLE, mBar.getVisibility());
+        type("this is one if the ");
+        assertEquals("this is one if the ", text()); // nothing changes by itself
+        assertNotNull(slot("✓ if"));
+        slot("if → of").performClick();
+        assertEquals("this is one of the ", text());
+        assertNull(slot("if → of"));
+    }
+
+    @Test
+    public void hintStaysWhileTypingOn() {
+        type("this is one if the best thi");
+        assertNotNull(slot("if → of"));
+        slot("if → of").performClick();
+        assertEquals("this is one of the best thi", text());
+        type("ngs ");
+        assertEquals("this is one of the best things ", text());
+    }
+
+    @Test
+    public void hintGoesAway() {
+        type("this is one if the best things we can do for them ");
+        assertNull(slot("if → of"));
+    }
+
+    @Test
+    public void hintCanBeDismissed() {
+        type("this is one if the ");
+        slot("✓ if").performClick();
+        assertNull(slot("if → of"));
+        type("best ");
+        assertNull(slot("if → of"));
+        assertEquals("this is one if the best ", text());
+    }
+
+    @Test
+    public void autocorrectAndUndo() {
+        type("one of teh ");
+        assertEquals("one of the ", text());
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("one of teh ", text());
+        type("my iPhone ");
+        assertEquals("one of teh my iPhone ", text());
+    }
+
+    @Test
+    public void ukrainian() {
+        switchTo("uk");
+        type("ми поговоримо під пас вечері ");
+        slot("пас → час").performClick();
+        assertEquals("ми поговоримо під час вечері ", text());
+        type("я дякцю ");
+        assertEquals("ми поговоримо під час вечері я дякую ", text());
+    }
+
+    @Test
+    public void polish() {
+        switchTo("pl");
+        type("wiem, ze to ");
+        slot("ze → że").performClick();
+        assertEquals("wiem, że to ", text());
+        type("dobry pomysl ");
+        assertEquals("wiem, że to dobry pomysł ", text());
+    }
+
+    private void load(final String locale, final String field) {
+        assertNotNull(DictionaryManager.getInstance(RuntimeEnvironment.getApplication()).loadBlocking(Languages.of(locale)));
+        final RichInputMethodManager imm = RichInputMethodManager.getInstance();
+        imm.addSubtype(SubtypeLocaleUtils.getSubtypes(locale, mIme.getResources()).get(0));
+        switchTo(locale);
+        mText.getEditable().clear();
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        type(field);
+    }
+
+    /** One typical sentence per language, typed the lazy way. */
+    @Test
+    public void manyLanguages() {
+        final String[][] samples = { // layout, typed, what it should become
+                {"de", "wir haben ein haus gekauft und die kindergartentasche vergessen ",
+                        "wir haben ein Haus gekauft und die Kindergartentasche vergessen "},
+                {"fr", "cest une journee tranquille avec l'hmme ", "c'est une journée tranquille avec l'homme "},
+                {"es", "manana hablamos por telefono ", "mañana hablamos por teléfono "},
+                {"it", "la citta dell'acqua ", "la città dell'acqua "},
+                {"pt_PT", "nao tenho informacao ", "não tenho informação "},
+                {"cs", "prilis jsem se nudil v praci ", "příliš jsem se nudil v práci "},
+                {"tr", "tesekkur ederim ", "teşekkür ederim "},
+                {"sv", "jag alskar kaffe ", "jag älskar kaffe "},
+        };
+        for (String[] s : samples) {
+            load(s[0], s[1]);
+            assertEquals(s[0], s[2], text());
+        }
+    }
+
+    @Test
+    public void switchingLanguagesWhileTyping() {
+        type("one of teh ");
+        switchTo("uk");
+        type("я дякцю ");
+        switchTo("en_US");
+        type("this is one if the ");
+        assertNotNull(slot("if → of"));
+        assertEquals("one of the я дякую this is one if the ", text());
+    }
+
+    @Test
+    public void offersToSwitchTheLanguage() {
+        switchTo("pl");
+        type("hi can you send ");
+        assertEquals("hi can you send ", text()); // no "pan", no "yo"
+        assertEquals("pl", layout());
+        assertNotNull(slot("✓ Polski"));
+        slot("→ English").performClick();
+        assertEquals("en_US", layout());
+        type("me teh report ");
+        assertEquals("hi can you send me the report ", text());
+        assertNull(slot("→ English"));
+        assertNull(slot("→ Polski"));
+    }
+
+    @Test
+    public void theOfferCanBeRefused() {
+        switchTo("pl");
+        type("hi can you send ");
+        slot("✓ Polski").performClick();
+        type("me the report ");
+        assertNull(slot("→ English"));
+        assertEquals("pl", layout());
+    }
+
+    @Test
+    public void switchesByItselfAndBack() {
+        detection("auto");
+        switchTo("pl");
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        type("dziękuję bardzo ");
+        assertEquals("pl", layout());
+        type("hi can you send me ");
+        assertEquals("en_US", layout());
+        slot("↩ Polski").performClick();
+        assertEquals("pl", layout());
+        type("the report before the meeting ");
+        assertEquals("pl", layout()); // you know better
+    }
+
+    @Test
+    public void detectionCanBeOff() {
+        detection("off");
+        switchTo("pl");
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        type("hi send me the report before the meeting ");
+        assertNull(slot("→ English"));
+        assertEquals("pl", layout());
+    }
+
+    @Test
+    public void ukrainianIsNeverOfferedForLatinLetters() {
+        switchTo("uk");
+        type("я задеплоїв новий білд на прод ");
+        assertEquals("я задеплоїв новий білд на прод ", text());
+        assertEquals("uk", layout());
+        assertNull(slot("→ English"));
+    }
+
+    @Test
+    public void countsWhatYouType() {
+        type("my keyboard is the best keyboard of teh world ");
+        assertEquals(2, count("en", "keyboard"));
+        assertEquals(0, count("en", "world")); // might still change
+        send();
+        assertEquals("", text());
+        assertEquals(1, count("en", "world"));
+        assertEquals("autocorrect wrote it, not you", 1, count("en", "the"));
+        assertEquals(0, count("en", "teh"));
+    }
+
+    @Test
+    public void deletedWordsDontCount() {
+        type("my keyboard ");
+        for (int i = 0; i < "keyboard ".length(); i++) mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        type("phone is the best one ");
+        assertEquals("my phone is the best one ", text());
+        mIme.onFinishInput();
+        ShadowLooper.idleMainLooper();
+        assertEquals(0, count("en", "keyboard"));
+        assertEquals(1, count("en", "phone"));
+    }
+
+    @Test
+    public void privateFieldsDontCount() {
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+                EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        type("my keyboard is the best of the world ");
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        type("my keyboard is the best of the world ");
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        type("my keyboard is the best of the world ");
+        mIme.onFinishInput();
+        ShadowLooper.idleMainLooper();
+        assertEquals(0, DictionaryManager.getInstance(RuntimeEnvironment.getApplication()).countedWords());
+    }
+
+    @Test
+    public void passwordsAreNotLookedAt() {
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        type("this is one if the ");
+        assertEquals(View.GONE, mBar.getVisibility());
+        assertNull(slot("if → of"));
+    }
+}

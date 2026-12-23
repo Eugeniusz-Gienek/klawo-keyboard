@@ -1,0 +1,11 @@
+Categories:
+  - Keyboard & IME
+License: Apache-2.0
+AuthorName: Eugeniusz-Gienek
+SourceCode: https://github.com/Eugeniusz-Gienek/klawo-keyboard
+IssueTracker: https://github.com/Eugeniusz-Gienek/klawo-keyboard/issues
+Changelog: https://github.com/Eugeniusz-Gienek/klawo-keyboard/releases
+
+AutoName: Klawo Keyboard
+
+AllowedAPKSigningKeys: @CERT
