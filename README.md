@@ -15,7 +15,14 @@ keep typing. It never changes such words by itself.
 
 No ads, no account, no tracking.
 
-<!-- screenshots -->
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="160" alt="Context check: if → of">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="Autocorrect">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Polish: ze → że">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="Ukrainian, dark theme">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Offers to switch the layout">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="Czech without accents">
+</p>
 
 ## What's in it
 
