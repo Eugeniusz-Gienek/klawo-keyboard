@@ -73,14 +73,14 @@ Android 7 or newer. [Obtainium](https://github.com/ImranR98/Obtainium) can follo
 so you don't have to check that page:
 
 [<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Eugeniusz-Gienek/klawo-keyboard)
-[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72">](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=@FDROID)
+[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72">](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=AC52C1DB78F688B14253E66425CC2BAC6ECEDFBB19245DE130661B6CCAB75070)
 
 There's also an F-Droid repository with the same APKs, for F-Droid and the other apps that read
-F-Droid repos. [Open it on your phone](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=@FDROID),
+F-Droid repos. [Open it on your phone](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=AC52C1DB78F688B14253E66425CC2BAC6ECEDFBB19245DE130661B6CCAB75070),
 or add it in the app under Settings → Repositories:
 
 ```
-https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=@FDROID
+https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=AC52C1DB78F688B14253E66425CC2BAC6ECEDFBB19245DE130661B6CCAB75070
 ```
 
 After installing: Android's settings → on-screen keyboard → turn on Klawo Keyboard, then pick it with the
