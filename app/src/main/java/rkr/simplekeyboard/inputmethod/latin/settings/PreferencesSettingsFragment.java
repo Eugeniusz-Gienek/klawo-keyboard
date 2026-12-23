@@ -55,11 +55,11 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
             removePreference(Settings.PREF_USE_ON_SCREEN);
         }
 
-        final StringBuilder names = new StringBuilder();
-        for (String lang : Languages.WITH_CONTEXT) {
-            names.append(names.length() > 0 ? ", " : "").append(Languages.nameOf(lang));
-        }
         for (String key : new String[] {Settings.PREF_CONTEXT_HINTS, Settings.PREF_LANGUAGE_DETECTION}) {
+            final StringBuilder names = new StringBuilder();
+            for (String lang : key.equals(Settings.PREF_CONTEXT_HINTS) ? Languages.WITH_CONTEXT : Languages.detectable()) {
+                names.append(names.length() > 0 ? ", " : "").append(Languages.nameOf(lang));
+            }
             final Preference p = findPreference(key);
             // a list shows "%s", its current value, so ask for the text as it's written
             final CharSequence about = p instanceof ListPreference ? "%s" : p.getSummary();

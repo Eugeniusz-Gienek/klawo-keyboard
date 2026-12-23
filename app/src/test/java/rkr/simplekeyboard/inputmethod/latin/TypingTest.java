@@ -237,6 +237,22 @@ public class TypingTest {
         type(field);
     }
 
+    /** A lone i is "I" in English, but "and" in Polish, whatever the layout. */
+    @Test
+    public void loneI() {
+        type("the best ideas i had ");
+        assertEquals("the best ideas I had ", text());
+        mText.getEditable().clear();
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        type("to jest kawa i herbata ");
+        assertEquals("to jest kawa i herbata ", text());
+        switchTo("pl");
+        mText.getEditable().clear();
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        type("kawa i herbata ");
+        assertEquals("kawa i herbata ", text());
+    }
+
     /** One typical sentence per language, typed the lazy way. */
     @Test
     public void manyLanguages() {

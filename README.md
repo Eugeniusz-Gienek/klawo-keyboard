@@ -98,11 +98,11 @@ To check it with [AppVerifier](https://github.com/soupslurpr/AppVerifier), copy 
 
 ```
 io.github.eugeniusz_gienek.klawo
-@CERTCOLON
+1F:3D:09:0D:C7:12:D9:29:B3:9A:7A:55:EA:5A:59:08:F1:F5:5C:E4:4B:4B:2F:78:00:11:CF:6A:7B:16:38:1C
 ```
 
 Or on a computer: `apksigner verify --print-certs klawo-keyboard-*.apk` should show the SHA-256 digest
-`@CERT`.
+`1f3d090dc712d929b39a7a55ea5a5908f1f55ce44b4b2f780011cf6a7b16381c`.
 
 ## Building
 

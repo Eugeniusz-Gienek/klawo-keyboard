@@ -594,7 +594,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         final Suggester s = suggester();
         if (s == null) return null;
         final String word = currentWord();
-        if (word.length() < 2 || mKeptAsTyped.contains(lower(word)) || isAllUpper(word) || hasInnerCapital(word)
+        if (word.isEmpty() || mKeptAsTyped.contains(lower(word)) || isAllUpper(word) || hasInnerCapital(word)
                 || looksLikeName(word)) {
             return null;
         }

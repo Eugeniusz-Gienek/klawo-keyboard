@@ -161,6 +161,17 @@ public final class Languages {
         return "uk".equals(lang) || "bg".equals(lang) ? 1 : "el".equals(lang) ? 2 : 0;
     }
 
+    /** Those with a context model that can be mistaken for each other, so there's something to detect. */
+    public static List<String> detectable() {
+        final List<String> all = new ArrayList<>();
+        for (String a : WITH_CONTEXT) {
+            for (String b : WITH_CONTEXT) {
+                if (!a.equals(b) && shareAlphabet(a, b) && !all.contains(a)) all.add(a);
+            }
+        }
+        return all;
+    }
+
     /** Can both be typed with (nearly) the same letters? */
     public static boolean shareAlphabet(final String a, final String b) {
         return scriptOf(a) == scriptOf(b);
