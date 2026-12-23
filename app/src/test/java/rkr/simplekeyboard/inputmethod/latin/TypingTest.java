@@ -3,6 +3,7 @@ package rkr.simplekeyboard.inputmethod.latin;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.text.InputType;
 import android.view.View;
@@ -19,7 +20,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
+
+import java.util.Arrays;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
@@ -27,6 +31,7 @@ import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 import rkr.simplekeyboard.inputmethod.latin.suggest.DictionaryManager;
 import rkr.simplekeyboard.inputmethod.latin.suggest.Languages;
+import rkr.simplekeyboard.inputmethod.latin.suggest.SuggestionStripView;
 import rkr.simplekeyboard.inputmethod.latin.utils.SubtypeLocaleUtils;
 
 /** Types real sentences on the keyboard in a simulated Android and looks at the bar and the text. */
@@ -205,6 +210,53 @@ public class TypingTest {
         assertEquals("one of teh ", text());
         type("my iPhone ");
         assertEquals("one of teh my iPhone ", text());
+    }
+
+    @Test
+    public void lostSpaces() {
+        type("see younthere tomorrow, thanksfor ");
+        assertEquals("see you there tomorrow, thanks for ", text());
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("see you there tomorrow, thanksfor ", text());
+        type("teh ");
+        assertEquals("see you there tomorrow, thanksfor the ", text());
+        switchTo("pl");
+        type("wczorajbylem w domu ");
+        assertEquals("see you there tomorrow, thanksfor the wczoraj byłem w domu ", text());
+    }
+
+    @Test
+    public void lostSpaceFromTheBar() {
+        type("so whatdo");
+        assertNotNull(slot("whatdo"));
+        slot("what do").performClick();
+        assertEquals("so what do ", text());
+        type("you think ");
+        send();
+        assertEquals(1, count("en", "so"));
+        assertEquals(1, count("en", "what"));
+        assertEquals(1, count("en", "do"));
+    }
+
+    /** "today" on the Polish layout is English, not "to daj". */
+    @Test
+    public void foreignWordsAreNotTornApart() {
+        switchTo("pl");
+        type("hi are you there today ");
+        assertEquals("hi are you there today ", text());
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // with real fonts, to measure the text
+    public void longPairsFitOnTheBar() {
+        final SuggestionStripView bar = (SuggestionStripView) mBar;
+        bar.layout(0, 0, 360, 48);
+        bar.showSuggestions("so", Arrays.asList("do"), null, null);
+        final float normal = slot("do").getTextSize();
+        bar.showSuggestions("najpierwpowinnismy", Arrays.asList("najpierw powinniśmy"), "najpierw powinniśmy", null);
+        assertTrue(slot("najpierw powinniśmy").getTextSize() < normal);
+        bar.showSuggestions("so", Arrays.asList("do"), null, null);
+        assertEquals(normal, slot("do").getTextSize(), 0f);
     }
 
     @Test

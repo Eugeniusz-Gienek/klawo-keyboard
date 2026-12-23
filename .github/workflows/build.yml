@@ -7,6 +7,8 @@
 # fastlane/metadata/android/en-US/changelogs/<versionCode>.txt, and fdroid-repo.yml then puts it into
 # the F-Droid repository on GitHub Pages.
 #
+# Other branches: run it by hand (Actions → Build → Run workflow), the APK ends up in a draft release.
+#
 # Signing uses four repository secrets: SIGNING_KEYSTORE_BASE64 (the PKCS12 keystore, base64),
 # SIGNING_KEY_ALIAS, SIGNING_STORE_PASSWORD and SIGNING_KEY_PASSWORD. Without them (pull requests,
 # forks) the release APK is built unsigned and nothing is published.
@@ -117,6 +119,15 @@ jobs:
           else
             gh release create "$TAG" out/*.apk --title "Klawo Keyboard $VERSION" --notes-file "$NOTES" --verify-tag --latest
           fi
+
+      # Run by hand on another branch: a draft release with a test build, only visible to the owner
+      - name: Keep a test build as a draft
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && env.SIGNING_KEYSTORE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "test-${{ github.run_number }}" out/*.apk --draft --prerelease --target "$GITHUB_SHA" \
+            --title "Test build of ${{ github.ref_name }}" --notes "Only a test, delete it afterwards."
 
       # Every push to main: one rolling pre-release with the newest build, replaced each time.
       - name: Publish development build

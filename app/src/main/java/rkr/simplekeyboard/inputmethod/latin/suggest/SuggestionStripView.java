@@ -69,6 +69,8 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     private static final int SLOTS = 3;
+    private static final float TEXT_SIZE = 17f;
+    private static final float MIN_TEXT_SIZE = 12f;
     private final TextView[] mSlots = new TextView[SLOTS];
     private final View[] mDividers = new View[SLOTS - 1];
     private Listener mListener;
@@ -85,7 +87,7 @@ public final class SuggestionStripView extends LinearLayout {
             tv.setGravity(Gravity.CENTER);
             tv.setSingleLine(true);
             tv.setEllipsize(TextUtils.TruncateAt.END);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE);
             final int pad = (int) (6 * density);
             tv.setPadding(pad, 0, pad, 0);
             final TypedValue bg = new TypedValue();
@@ -123,9 +125,19 @@ public final class SuggestionStripView extends LinearLayout {
         final TextView tv = mSlots[i];
         tv.setText(text == null ? "" : text);
         tv.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE);
         tv.setTextColor(mTextColor);
         tv.setOnClickListener(click);
         tv.setClickable(click != null);
+    }
+
+    /** Two words, and what they were typed as, are often too long for a third of the bar. */
+    private void shrinkToFit(final TextView tv) {
+        final float room = getWidth() / (float) SLOTS - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
+        final float width = tv.getPaint().measureText(tv.getText().toString());
+        if (room > 0 && width > room) {
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(MIN_TEXT_SIZE, TEXT_SIZE * room / width));
+        }
     }
 
     private void setDividersVisible(final boolean visible) {
@@ -173,6 +185,7 @@ public final class SuggestionStripView extends LinearLayout {
         } else {
             setSlot(2, r, false, r == null ? null : v -> pick(r, false));
         }
+        for (TextView tv : mSlots) shrinkToFit(tv);
         setDividersVisible(true);
     }
 

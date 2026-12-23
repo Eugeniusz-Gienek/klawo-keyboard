@@ -169,15 +169,34 @@ public final class ContextChecker {
     Suggester.Context contextAfter(final String textBeforeWord) {
         final List<Token> tokens = tokenize(textBeforeWord);
         final Token before = tokens.get(tokens.size() - 1);
-        if (!before.known) return w -> 0f;
-        final long l1 = before.hash;
+        final long l1 = before.known ? before.hash : 0;
         final long l2 = tokens.size() >= 2 && !ContextModel.START.equals(before.text)
                 ? tokens.get(tokens.size() - 2).hash : 0;
-        return w -> {
+        return new After(l2, l1);
+    }
+
+    /** After these two words; 0 for one that isn't there or isn't known. */
+    private final class After implements Suggester.Context {
+        private final long mBefore;
+        private final long mLast;
+
+        After(final long before, final long last) {
+            mBefore = before;
+            mLast = last;
+        }
+
+        @Override
+        public float boost(final String w) {
+            if (mLast == 0) return 0f;
             final long h = ContextModel.hash(w);
-            final float points = POINTS_PER_LOG10 * (mModel.probability(l2, l1, h) - mModel.unigram(h));
+            final float points = POINTS_PER_LOG10 * (mModel.probability(mBefore, mLast, h) - mModel.unigram(h));
             return Math.max(-MAX_BOOST, Math.min(MAX_BOOST, points));
-        };
+        }
+
+        @Override
+        public Suggester.Context then(final String w) {
+            return new After(mLast, ContextModel.hash(w));
+        }
     }
 
     // ------------------------------------------------------------------ for LanguageDetector
@@ -203,6 +222,11 @@ public final class ContextChecker {
 
     /** How likely {@code word} is right after this text. */
     float likelihood(final String textBefore, final String word) {
+        final int space = word.indexOf(' '); // autocorrect found a lost space
+        if (space > 0) {
+            return likelihood(textBefore, word.substring(0, space))
+                    + likelihood(textBefore + word.substring(0, space + 1), word.substring(space + 1));
+        }
         final List<Token> tokens = tokenize(textBefore);
         final String lower = Suggester.normalizeApostrophes(word).toLowerCase(mLocale);
         return likelihood(tokens, tokens.size(), mSuggester.isInUse(lower), ContextModel.hash(lower), lower);

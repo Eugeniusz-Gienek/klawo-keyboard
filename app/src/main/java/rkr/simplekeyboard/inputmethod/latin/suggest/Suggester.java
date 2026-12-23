@@ -75,6 +75,10 @@ public final class Suggester {
     private static final float REAL_WORD_SCORE_UK = 60f;
     private static final int MIN_USES = 2;
     private static final float WITHOUT_ACCENTS = 25f;
+    private static final float EVEN_ODDS = 0f;
+    // a real word only gives way to two if it's uncommon and they're nearly 1000 times likelier
+    private static final int SPLIT_MAX_FREQ = 60;
+    private static final float SPLIT_MARGIN = 50f;
     // more than fit on the bar, because some may be left out
     private static final int COMPLETIONS = 16;
     // compounds: how many parts, how long and how common they have to be
@@ -87,6 +91,11 @@ public final class Suggester {
     /** How much better (or worse) a word fits after the words already typed, in score points. */
     interface Context {
         float boost(String lowerWord);
+
+        /** The same for the word after this one, or null if there's nothing to say about it. */
+        default Context then(String lowerWord) {
+            return null;
+        }
     }
 
     private final String mLang;
@@ -94,6 +103,7 @@ public final class Suggester {
     private final TrieDictionary mDict;
     private final CostModel mCosts;
     private final UserDictionary mUser;
+    private final SpaceFinder mSpaces;
     private volatile WordCounts mCounts;
     private volatile boolean mSwear;
 
@@ -103,6 +113,7 @@ public final class Suggester {
         mDict = dict;
         mCosts = CostModel.forLanguage(lang, dict.mAlphabet);
         mUser = user;
+        mSpaces = new SpaceFinder(this, dict, mCosts, user);
     }
 
     public String getLanguage() {
@@ -337,6 +348,12 @@ public final class Suggester {
             correctionCost.keySet().retainAll(scores.keySet());
         }
 
+        final SpaceFinder.Split split = leaning ? null : typedFreq == 0
+                ? mSpaces.find(lower, context, bestCorrection(lower, scores, correctionCost, correctionFreq))
+                : splitRealWord(typed, lower, typedFreq, context);
+        final String twoWords = split == null || split.sureness < SpaceFinder.WORTH_OFFERING || isUnwelcome(split, lower)
+                ? null : display(typed, split);
+
         final List<Map.Entry<String, Float>> ranked = new ArrayList<>(scores.entrySet());
         Collections.sort(ranked, (a, b) -> {
             final int byScore = Float.compare(b.getValue(), a.getValue());
@@ -346,11 +363,20 @@ public final class Suggester {
         for (int i = 0; i < ranked.size() && out.size() < maxSuggestions; i++) {
             if (!isUnwelcome(ranked.get(i).getKey())) out.add(display(typed, ranked.get(i).getKey()));
         }
+        if (twoWords != null && maxSuggestions > 0) {
+            // there's room for two on the bar
+            out.add(split.sureness >= EVEN_ODDS || out.isEmpty() ? 0 : 1, twoWords);
+            if (out.size() > maxSuggestions) out.remove(out.size() - 1);
+        }
 
         String auto = null;
         if (!personal && lower.length() >= 2) {
             final String best;
-            if (typedFreq == 0) {
+            if (split != null && split.sureness >= SpaceFinder.POSSIBLE) {
+                // one word would only be the second best guess
+                best = null;
+                if (twoWords != null && split.sureness >= SpaceFinder.SURE) auto = twoWords;
+            } else if (typedFreq == 0) {
                 best = pickClearWinner(lower, 0f, scores, correctionCost, correctionFreq);
             } else if (typedFreq > 0 && context != null && "uk".equals(mLang)) {
                 best = typedFreq >= KNOWN_WORD_MAX_FREQ ? null : pickClearWinner(lower,
@@ -409,7 +435,7 @@ public final class Suggester {
      */
     private String pickClearWinner(final String lower, final float minScore, final Map<String, Float> scores,
             final Map<String, Float> correctionCost, final Map<String, Integer> correctionFreq) {
-        final float maxCost = lower.length() <= 5 ? 1f : 1.3f;
+        final float maxCost = maxAutoCorrectCost(lower);
         String best = null;
         float bestScore = -Float.MAX_VALUE;
         float secondScore = -Float.MAX_VALUE;
@@ -430,8 +456,36 @@ public final class Suggester {
         return bestScore >= minScore && bestScore - secondScore >= margin ? best : null;
     }
 
+    /**
+     * "isa", "togo" and "żenie" are words, or names, but hardly ever the ones that were meant. Only
+     * when both halves are typed right and the sentence speaks for them.
+     */
+    private SpaceFinder.Split splitRealWord(final String typed, final String lower, final int typedFreq, final Context context) {
+        if (context == null || typedFreq >= SPLIT_MAX_FREQ || (!typed.equals(lower) && isCapitalised(lower))) return null;
+        final float own = typedFreq + context.boost(lower);
+        final SpaceFinder.Split s = mSpaces.find(lower, context, own);
+        return s != null && s.typos == 0 && lower.startsWith(s.left) && lower.endsWith(s.right) && s.score - own >= SPLIT_MARGIN ? s : null;
+    }
+
+    /** The score of the best single word this could be, by the same rules as above. */
+    private static float bestCorrection(final String lower, final Map<String, Float> scores,
+            final Map<String, Float> correctionCost, final Map<String, Integer> correctionFreq) {
+        final float maxCost = maxAutoCorrectCost(lower);
+        float best = -Float.MAX_VALUE;
+        for (Map.Entry<String, Float> e : correctionCost.entrySet()) {
+            final String w = e.getKey();
+            if (e.getValue() > maxCost || correctionFreq.get(w) < MIN_AUTOCORRECT_FREQ) continue;
+            best = Math.max(best, scores.get(w) + (isWithoutAccents(lower, w) ? WITHOUT_ACCENTS : 0f));
+        }
+        return best;
+    }
+
+    private static float maxAutoCorrectCost(final String lower) {
+        return lower.length() <= 5 ? 1f : 1.3f;
+    }
+
     /** The word without its accents and apostrophes? (prilis, cest, dont) */
-    private static boolean isWithoutAccents(final String typed, final String word) {
+    static boolean isWithoutAccents(final String typed, final String word) {
         int i = 0;
         for (int k = 0; k < word.length(); k++) {
             final char c = word.charAt(k);
@@ -469,6 +523,15 @@ public final class Suggester {
             return base.substring(0, 1).toUpperCase(mLocale) + base.substring(1);
         }
         return base;
+    }
+
+    private String display(final String typed, final SpaceFinder.Split s) {
+        return display(typed.substring(0, s.leftEnd), s.left) + ' ' + display(typed.substring(s.rightStart), s.right);
+    }
+
+    /** Never put a swear word in your mouth, but if that's what you typed, it's fine. */
+    private boolean isUnwelcome(final SpaceFinder.Split s, final String lower) {
+        return (isUnwelcome(s.left) && !lower.startsWith(s.left)) || (isUnwelcome(s.right) && !lower.endsWith(s.right));
     }
 
     private static boolean isAllUpper(final String s) {

@@ -457,6 +457,12 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     private void finished(final String word, final boolean yours) {
         if (!mCounting || word.isEmpty()) return;
+        final int space = word.indexOf(' ');
+        if (space > 0) { // two words, the space between them was lost
+            finished(word.substring(0, space), yours);
+            finished(word.substring(space + 1), yours);
+            return;
+        }
         final Suggester s = suggester();
         mFinishedWords.addLast(new FinishedWord(word, mLang, yours && word.length() > 1 && s != null && s.isKnown(word)));
         countFinishedWords(WORDS_BEFORE_COUNTING);
@@ -616,7 +622,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         if (mUndoCorrected == null) return false;
         final String original = mUndoOriginal;
         final String separator = mUndoSeparator;
-        final String expected = mUndoCorrected + separator;
+        final String corrected = mUndoCorrected;
+        final String expected = corrected + separator;
         clearUndo();
         final String before = mConnection.getTextBeforeCursor();
         if (before == null || !before.endsWith(expected)) return false;
@@ -626,7 +633,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mConnection.endBatchEdit();
         mKeptAsTyped.add(lower(original));
         // the way you want it after all
-        if (!mFinishedWords.isEmpty()) mFinishedWords.removeLast();
+        for (int i = corrected.indexOf(' ') > 0 ? 2 : 1; i > 0 && !mFinishedWords.isEmpty(); i--) mFinishedWords.removeLast();
         finished(original, true);
         offerToAdd(original);
         return true;

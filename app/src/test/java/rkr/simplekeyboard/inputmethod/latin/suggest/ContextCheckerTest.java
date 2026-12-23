@@ -96,6 +96,43 @@ public class ContextCheckerTest {
         assertNull(autoCorrect("Ну ", "шо"));
     }
 
+    /** The thumb missed the space bar, or hit a key above it. Often there are typos, too. */
+    @Test
+    public void lostSpaces() throws IOException {
+        load("en");
+        assertEquals("of the", autoCorrect("This is one ", "ofthe"));
+        assertEquals("you there", autoCorrect("See ", "younthere"));
+        assertEquals("about this", autoCorrect("What do you think ", "abuotthis"));
+        assertEquals("want to", autoCorrect("I ", "wantbto"));
+        assertEquals("I think", autoCorrect("", "ithink"));
+        assertEquals("Thanks for", autoCorrect("", "Thanksfor"));
+        // "togo" is a word, but not here
+        assertEquals("to go", autoCorrect("I want ", "togo"));
+        assertNull(autoCorrect("He was born in ", "Togo"));
+        load("pl");
+        assertEquals("wczoraj byłem", autoCorrect("", "wczorajbylem"));
+        assertEquals("nie wiem", autoCorrect("", "niewiem"));
+        assertEquals("mam czasu", autoCorrect("nie ", "mamvczasu"));
+        assertEquals("zadzwonię do", autoCorrect("", "zadzwoniedo"));
+        load("uk");
+        assertEquals("добрий день", autoCorrect("", "добрийдень"));
+        assertEquals("дуже добре", autoCorrect("це ", "дужеидобре"));
+        assertEquals("не знаю", autoCorrect("я ", "незнаю"));
+    }
+
+    /** Right words the dictionary doesn't have must not be torn apart. */
+    @Test
+    public void wholeWordsStayWhole() throws IOException {
+        load("en");
+        for (String w : new String[] {"kubernetes", "grafana", "outcompete", "nocebo"}) assertNull(w, autoCorrect("we use ", w));
+        load("pl");
+        for (String w : new String[] {"niedemokratyczny", "ponadgraniczne", "samookreślenia", "średnioterminowym"}) {
+            assertNull(w, autoCorrect("to jest ", w));
+        }
+        load("uk");
+        for (String w : new String[] {"понадгабаритний", "недемократичний"}) assertNull(w, autoCorrect("це ", w));
+    }
+
     /** One missing everyday word silences the check around it: "я" once wasn't in the list. */
     @Test
     public void everydayWordsAreKnown() throws IOException {

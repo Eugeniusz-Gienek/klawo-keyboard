@@ -91,6 +91,46 @@ public final class Languages {
         SPELLED_OUT.put("sv", new String[] {"ae", "ä", "oe", "ö", "aa", "å"});
     }
 
+    private static final Map<String, String> ONE_LETTER = new HashMap<>();
+    static {
+        ONE_LETTER.put("en", "ai");
+        ONE_LETTER.put("pl", "aiouwz");
+        ONE_LETTER.put("uk", "абвєжзійоуя");
+        ONE_LETTER.put("bg", "авеиосуя");
+        ONE_LETTER.put("ca", "aioeuyàéò");
+        ONE_LETTER.put("cs", "aikosuvz");
+        ONE_LETTER.put("da", "iå");
+        ONE_LETTER.put("el", "οηαω");
+        ONE_LETTER.put("es", "aeouy");
+        ONE_LETTER.put("fr", "aày");
+        ONE_LETTER.put("gl", "aeoáéóu");
+        ONE_LETTER.put("hr", "aikosu");
+        ONE_LETTER.put("hu", "aős");
+        ONE_LETTER.put("is", "áíó");
+        ONE_LETTER.put("it", "aeèio");
+        ONE_LETTER.put("lt", "oįų");
+        ONE_LETTER.put("nb", "iå");
+        ONE_LETTER.put("pt", "aeoàéó");
+        ONE_LETTER.put("ro", "aeo");
+        ONE_LETTER.put("sk", "aikosuvz");
+        ONE_LETTER.put("sl", "aoszvkh");
+        ONE_LETTER.put("sr", "aikosuаикосу");
+        ONE_LETTER.put("sv", "iåö");
+        ONE_LETTER.put("tr", "o");
+    }
+
+    /** Words that are just as often the beginning of a longer one: niedemokratyczny, понаднормовий, outcompete. */
+    private static final Map<String, List<String>> PREFIXES = new HashMap<>();
+    static {
+        PREFIXES.put("en", Arrays.asList("out", "over", "under", "up", "down", "back", "self", "super", "trans", "inter",
+                "non", "pre", "post", "anti", "air", "water", "well", "far", "re", "un"));
+        PREFIXES.put("pl", Arrays.asList("nie", "przeciw", "ponad", "poza", "przed", "pod", "nad", "między", "samo", "super",
+                "euro", "trans", "radio", "wideo", "foto", "auto", "średnio", "pół", "półtora", "około", "nowo", "jedno",
+                "północno", "południowo", "wschodnio", "zachodnio", "do", "na", "po", "za", "od", "u", "w", "z"));
+        PREFIXES.put("uk", Arrays.asList("не", "проти", "понад", "поза", "перед", "під", "над", "між", "само", "супер",
+                "євро", "радіо", "відео", "фото", "авто", "кіно", "до", "на", "по", "за", "від", "у", "в", "з"));
+    }
+
     private Languages() {
     }
 
@@ -114,6 +154,29 @@ public final class Languages {
     static String[] rowsOf(final String lang) {
         final String[] rows = ROWS.get(lang);
         return rows == null ? QWERTY : rows;
+    }
+
+    /** The keys right above the space bar, easy to hit instead of it. */
+    static String aboveSpace(final String lang) {
+        final String[] rows = rowsOf(lang);
+        final StringBuilder out = new StringBuilder();
+        for (int i = 2; i < rows.length; i += 4) { // Serbian has two alphabets
+            final String row = rows[i].trim();
+            final int from = Math.round(row.length() / 4f);
+            out.append(row, from, Math.min(row.length(), from + 5));
+        }
+        return out.toString();
+    }
+
+    /** Words of one letter. The dictionaries have more of them, but those are abbreviations and leftovers. */
+    static String oneLetterWords(final String lang) {
+        final String all = ONE_LETTER.get(lang);
+        return all == null ? "" : all;
+    }
+
+    static boolean isPrefix(final String lang, final String word) {
+        final List<String> all = PREFIXES.get(lang);
+        return all != null && all.contains(word);
     }
 
     /** What may stand between the parts of a compound, or null if the language doesn't glue words together. */

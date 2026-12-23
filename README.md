@@ -35,6 +35,8 @@ No ads, no account, no tracking.
 - Suggestions and spell checking in 29 languages: English, German, French, Spanish, Portuguese,
   Italian, Dutch, Polish, Czech, Ukrainian, Turkish, Finnish and so on. The layouts of Simple Keyboard
   for other languages are there too, just without suggestions
+- Finds lost spaces: `ofthe` → `of the`, also if you hit a key above the space bar instead (`wantbto` →
+  `want to`) or if there are typos on top (`abuotthis` → `about this`)
 - Type without accents if you're lazy: `prilis` → `příliš`, `manana` → `mañana`, `cest` → `c'est`,
   `schoen` → `schön`, `zolw` → `żółw`
 - Notices when you're typing in another of your languages and offers `→ English`. It can also switch by
@@ -63,7 +65,9 @@ one too many), so real life will differ a bit:
 |---|---|---|---|
 | real words typed by mistake (neighbouring key) that got the right hint | 79% | 79% | 82% |
 | hints on words that were fine, per 1000 words | 0.2 | 1.3 | 1.0 |
-| typos autocorrect fixes right / makes worse | 80% / 5% | 79% / 4% | 73% / 4% |
+| typos autocorrect fixes right / makes worse | 79% / 5% | 79% / 4% | 73% / 4% |
+| lost spaces (`ofthe`) it fixes right / makes worse | 88% / 1% | 78% / 4% | 82% / 2% |
+| the same with typos in both words | 42% / 8% | 39% / 9% | 48% / 5% |
 
 The other languages have no context check, so autocorrect sees just one word at a time. There it fixes
 between a half (Latvian, Galician) and three quarters (Greek, Dutch, Portuguese) of the typos and makes

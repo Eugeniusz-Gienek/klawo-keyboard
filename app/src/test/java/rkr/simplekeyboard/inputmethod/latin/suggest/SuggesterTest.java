@@ -126,6 +126,21 @@ public class SuggesterTest {
     }
 
     @Test
+    public void lostSpaces() throws IOException {
+        check("de", "ichhabe", "ich habe", "kindergartentasche", "Kindergartentasche");
+        check("es", "muchasgracias", "muchas gracias", "quetal", "que tal");
+        check("cs", "dobrýden", "dobrý den");
+        check("it", "grazieper", "grazie per");
+        // not sure enough: offered, but not applied
+        assertTrue(load("fr").suggest("cestune", 3).suggestions.contains("c'est une"));
+        assertNull(load("fr").suggest("cestune", 3).autoCorrection);
+        // your own words count, too
+        final Suggester en = load("en");
+        en.getUserDictionary().add("Zalumina");
+        assertEquals("the Zalumina", en.suggest("thezalumina", 3).autoCorrection);
+    }
+
+    @Test
     public void personalWords() throws IOException {
         final File f = File.createTempFile("userwords", ".txt");
         f.deleteOnExit();

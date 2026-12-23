@@ -8,6 +8,7 @@ It's a fork of Simple Keyboard, which I was using before and liked because it's 
 <li>Suggestion bar and autocorrect on space. Backspace right after brings your own word back</li>
 <li>Context check for English, Polish and Ukrainian (see above)</li>
 <li>Suggestions and spell checking in 29 languages, type without accents and it adds them: "manana" → "mañana", "zolw" → "żółw", "schoen" → "schön"</li>
+<li>Finds lost spaces, even with typos on top: "abuotthis" → "about this"</li>
 <li>Notices when you switched between English and Polish and offers the other layout. Or changes it by itself, or leaves you alone, your choice</li>
 <li>Words you use often come first. It counts them on your phone only, and you can switch that off or wipe it</li>
 <li>Personal dictionary. Words get in there only when you add them</li>

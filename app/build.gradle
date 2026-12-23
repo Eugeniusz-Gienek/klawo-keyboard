@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 // Bump both for every release (F-Droid and Android go by versionCode).
-def klawoVersionCode = 1
-def klawoVersionName = "1.0.0"
+def klawoVersionCode = 2
+def klawoVersionName = "1.1.0"
 
 // Release signing comes from the environment (GitHub secrets in CI, or your own shell).
 // Without it the release APK is simply unsigned.
@@ -50,6 +50,8 @@ android {
         unitTests {
             includeAndroidResources = true
             all {
+                // the keyboard has singletons: a fresh start for every class, whatever ran before
+                forkEvery 1
                 testLogging {
                     events "passed", "failed"
                     exceptionFormat "full"

@@ -1,0 +1,6 @@
+Lost spaces: when two words got stuck together because you missed the space bar, or hit a letter above it instead, the keyboard now takes them apart.
+
+- "ofthe" → "of the", "wantbto" → "want to"
+- Typos in both words are fine too: "abuotthis" → "about this"
+- When it isn't sure it just shows the two words on the bar
+- Backspace right after brings back what you typed, like with any autocorrect

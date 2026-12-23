@@ -25,6 +25,18 @@ Ukrainian forms fit into 3 MB.
 The typo search is cheap for things people really do: missing accents, neighbouring keys, swapped and
 doubled letters, missing apostrophes. Autocorrect needs one word to win clearly.
 
+## Lost spaces
+
+`SpaceFinder.java`: when something isn't a word, it tries every place where a space may be missing, or
+where one of the keys above the space bar was hit instead. Both halves may have typos. The best pair is
+weighed against the best single word, and a few things decide whether it's applied, only offered or
+dropped: how well the words fit after each other, how far ahead of the second best pair they are, and how
+long they are (two long words don't happen by chance). The weights are fitted to real sentences.
+
+Real words are split only if they're rare, both halves are typed right and the sentence speaks for it:
+`i want togo` → `to go`, but Togo stays Togo. After a prefix (`nie`, `ponad`, `out`) it has to be a pair the
+context model has seen: `niewiem` → `nie wiem`, but `niedemokratyczny` stays.
+
 ## Context models
 
 `app/src/main/assets/context/*.ctx` say which words usually stand next to each other: 3-gram statistics
@@ -47,11 +59,25 @@ per word or sentence). So take it as a comparison, not as a promise.
 | neighbouring-key slips that made another real word, right hint | 79% / 58% | 79% / 68% | 82% / 65% |
 | skipped long-presses (ze, its), right hint | 87% / 63% | 85% / 71% | 60% / 46% (few) |
 | hints on words that were fine, per 1000 words | 0.2 / 0.4 | 1.3 / 0.9 | 1.0 / 1.6 |
-| typos autocorrected right, without → with context | 63 → 80% / 63 → 71% | 67 → 79% / 66 → 72% | 57 → 73% / 45 → 54% |
-| typos made worse, without → with context | 7 → 5% / 8 → 7% | 7 → 4% / 6 → 5% | 6 → 4% / 10 → 10% |
+| typos autocorrected right, without → with context | 62 → 79% / 63 → 71% | 66 → 79% / 66 → 71% | 57 → 73% / 45 → 53% |
+| typos made worse, without → with context | 7 → 5% / 8 → 7% | 7 → 4% / 6 → 5% | 5 → 4% / 9 → 10% |
 
 Sentences: [Tatoeba](https://tatoeba.org) / Wikipedia, the European Parliament, Ukrainian novels. Some
 "hints on words that were fine" are typos in the test sentences themselves. Tool: `ContextBench.java`.
+
+Lost spaces, fixed right (made worse), same kinds of sentences (`SpaceBench.java`):
+
+| | English | Polish | Ukrainian |
+|---|---|---|---|
+| no space (`ofthe`), no typos | 88% (1%) / 80% (1%) | 78% (4%) / 74% (3%) | 82% (2%) / 56% (6%) |
+| no space, a typo in one word | 61% (12%) / 48% (11%) | 57% (10%) / 57% (6%) | 63% (7%) / 41% (8%) |
+| no space, typos in both words | 42% (8%) / 29% (8%) | 39% (9%) / 38% (4%) | 48% (5%) / 25% (4%) |
+| wrong key (`ofbthe`), no typos | 93% (1%) / 92% (0%) | 90% (1%) / 84% (1%) | 91% (1%) / 75% (1%) |
+| wrong key, a typo in one word | 71% (7%) / 57% (7%) | 70% (5%) / 61% (4%) | 68% (5%) / 49% (5%) |
+| wrong key, typos in both words | 48% (7%) / 32% (9%) | 48% (5%) / 44% (5%) | 47% (4%) / 26% (5%) |
+| right words torn apart, per 1000 | 0.1 / 0.4 | 0.1 / 0.2 | 0.1 / 0.2 |
+
+Without the space finder none of these were fixed, and up to a quarter turned into some wrong word.
 
 Language detection, same kinds of sentences (`LanguageBench.java`):
 
@@ -67,32 +93,35 @@ Tool: `WordBench.java`.
 
 | | words it doesn't know | right words changed, per 1000 | typos fixed / made worse | right word on the bar | typed without accents: fixed / made worse |
 |---|---|---|---|---|---|
-| Bulgarian | 1.5% | 4.5 | 74% / 4% | 97% | – |
-| Catalan | 0.6% | 2.3 | 59% / 6% | 95% | 66% / 3% |
-| Croatian | 1.0% | 4.0 | 69% / 4% | 96% | 89% / 1% |
-| Czech | 0.6% | 5.2 | 64% / 6% | 96% | 73% / 4% |
-| Danish | 1.8% | 4.4 | 69% / 5% | 93% | 81% / 3% |
-| Dutch | 0.6% | 3.0 | 78% / 3% | 94% | 83% / 0% |
-| Estonian | 7.4% | 10.2 | 65% / 5% | 92% | 76% / 2% |
-| Finnish | 7.1% | 18.8 | 70% / 4% | 93% | 85% / 1% |
-| French | 1.2% | 6.3 | 74% / 5% | 96% | 89% / 2% |
-| Galician | 3.2% | 9.6 | 54% / 5% | 97% | 53% / 4% |
-| German | 4.5% | 15.2 | 68% / 4% | 94% | 87% / 1% |
-| Greek | 0.4% | 2.9 | 79% / 2% | 98% | 93% / 1% |
-| Hungarian | 6.8% | 15.0 | 73% / 3% | 95% | 83% / 2% |
-| Icelandic | 2.7% | 3.7 | 68% / 5% | 96% | 81% / 2% |
-| Italian | 0.5% | 3.8 | 72% / 4% | 96% | 94% / 1% |
-| Latvian | 1.7% | 6.0 | 47% / 7% | 92% | 50% / 7% |
-| Lithuanian | 3.2% | 7.0 | 55% / 6% | 94% | 59% / 7% |
-| Norwegian Bokmål | 2.6% | 5.4 | 69% / 4% | 93% | 83% / 1% |
-| Portuguese | 0.9% | 6.2 | 77% / 3% | 97% | 94% / 1% |
-| Romanian | 0.7% | 3.9 | 70% / 5% | 96% | 83% / 2% |
-| Serbian | 2.4% | 4.0 | 72% / 4% | 96% | 94% / 1% |
-| Slovak | 2.1% | 7.3 | 63% / 5% | 96% | 72% / 3% |
-| Slovenian | 1.4% | 3.9 | 65% / 5% | 95% | 84% / 2% |
-| Spanish | 0.5% | 1.7 | 75% / 4% | 97% | 95% / 1% |
-| Swedish | 2.6% | 3.5 | 71% / 4% | 93% | 84% / 2% |
-| Turkish | 2.0% | 5.9 | 74% / 5% | 96% | 88% / 1% |
+| Bulgarian | 1.5% | 5.6 | 74% / 4% | 97% | – |
+| Catalan | 0.6% | 2.4 | 59% / 6% | 95% | 65% / 3% |
+| Croatian | 1.0% | 4.3 | 69% / 4% | 96% | 89% / 2% |
+| Czech | 0.6% | 5.5 | 64% / 6% | 96% | 73% / 4% |
+| Danish | 1.8% | 5.1 | 68% / 5% | 93% | 81% / 3% |
+| Dutch | 0.6% | 2.9 | 78% / 3% | 94% | 83% / 0% |
+| Estonian | 7.4% | 11.5 | 64% / 5% | 92% | 76% / 3% |
+| Finnish | 7.1% | 20.7 | 70% / 4% | 93% | 85% / 2% |
+| French | 1.2% | 6.4 | 73% / 5% | 96% | 89% / 1% |
+| Galician | 3.2% | 9.6 | 54% / 5% | 96% | 53% / 4% |
+| German | 4.5% | 16.7 | 68% / 5% | 94% | 87% / 3% |
+| Greek | 0.4% | 2.9 | 79% / 3% | 98% | 93% / 2% |
+| Hungarian | 6.8% | 15.6 | 73% / 3% | 95% | 83% / 3% |
+| Icelandic | 2.7% | 3.9 | 68% / 5% | 96% | 81% / 2% |
+| Italian | 0.5% | 3.9 | 71% / 4% | 96% | 94% / 1% |
+| Latvian | 1.7% | 6.1 | 47% / 7% | 92% | 50% / 7% |
+| Lithuanian | 3.2% | 7.4 | 54% / 6% | 94% | 59% / 7% |
+| Norwegian Bokmål | 2.6% | 5.9 | 69% / 4% | 93% | 83% / 2% |
+| Portuguese | 0.9% | 6.5 | 76% / 3% | 97% | 94% / 1% |
+| Romanian | 0.7% | 4.1 | 69% / 5% | 96% | 82% / 3% |
+| Serbian | 2.4% | 5.5 | 71% / 4% | 96% | 94% / 1% |
+| Slovak | 2.1% | 7.9 | 63% / 5% | 96% | 72% / 3% |
+| Slovenian | 1.4% | 4.1 | 65% / 5% | 95% | 84% / 2% |
+| Spanish | 0.5% | 2.4 | 74% / 4% | 96% | 95% / 1% |
+| Swedish | 2.6% | 4.2 | 71% / 4% | 93% | 83% / 2% |
+| Turkish | 2.0% | 7.2 | 74% / 5% | 96% | 87% / 2% |
+
+Lost spaces without context: from 15% (Hungarian) to 76% (Greek) are fixed if both words are typed right, 1
+to 15% are made worse. With typos it mostly just offers the pair on the bar.
 
 German, Hungarian, Estonian and Finnish look worse in the first two columns than they feel: part of it is
 names, old spelling in the test texts and endless compounds.

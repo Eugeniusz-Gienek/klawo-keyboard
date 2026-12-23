@@ -75,6 +75,8 @@ EXTRA = {
 }
 # Not worth a place in the word list: щоякнайпунктуальніший and the like.
 SILLY = {"uk": ("щоякнай",)}
+# subtitles without a space, so common that they passed for words
+GLUED = {"en": ("ofthe", "ifyou")}
 
 
 class Hunspells:
