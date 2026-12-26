@@ -30,8 +30,9 @@ No ads, no account, no tracking.
   is bold, space will apply it. Backspace right after brings your own word back
 - Autocorrect only when it's fairly sure. In doubt the typo stays, because it's easier to notice than a
   wrong word that looks fine. Names in the middle of a sentence and ALL-CAPS are left alone
-- Context check (English, Polish, Ukrainian): finds real words that don't fit the sentence, `one if
-  the` → `of`. Tap the hint to fix it, tap the ✓ to keep your word, or ignore it and it goes away
+- Context check: finds real words that don't fit the sentence, `one if the` → `of`. Tap the hint to fix
+  it, tap the ✓ to keep your word, or ignore it and it goes away. English, Polish and Ukrainian have it
+  built in; German, French, Finnish, Spanish and Portuguese with [one small download](#smarter-suggestions-for-more-languages)
 - Suggestions and spell checking in 29 languages: English, German, French, Spanish, Portuguese,
   Italian, Dutch, Polish, Czech, Ukrainian, Turkish, Finnish and so on. The layouts of Simple Keyboard
   for other languages are there too, just without suggestions
@@ -40,8 +41,8 @@ No ads, no account, no tracking.
 - Type without accents if you're lazy: `prilis` → `příliš`, `manana` → `mañana`, `cest` → `c'est`,
   `schoen` → `schön`, `zolw` → `żółw`
 - Notices when you're typing in another of your languages and offers `→ English`. It can also switch by
-  itself, or not at all (Settings → Preferences → Language detection). For now between English and
-  Polish, the two that share their letters and have a context check
+  itself, or not at all (Settings → Preferences → Language detection). Works between all languages that
+  share their letters and have a context check, also with several of them on at once
 - Words you use a lot come first. It counts them on the phone only, see [Privacy](#privacy)
 - Personal dictionary: tap the word you typed, then "+ Add". Nothing gets in there by itself
 - System spell checker, so other apps get their red underlines from the same dictionaries. Turn it on in
@@ -58,6 +59,31 @@ No ads, no account, no tracking.
 
 Not in it: emoji, GIFs, voice typing, swipe typing.
 
+## Smarter suggestions for more languages
+
+The context check needs 12 to 17 MB of data per language. Hardly anyone types in all of them, so only
+English, Polish and Ukrainian are in the app. For German, French, Finnish, Spanish and Portuguese you
+get a file, once:
+
+1. Settings → Languages → your language → Get smarter suggestions. It opens
+   [the download page](https://eugeniusz-gienek.github.io/klawo-keyboard/languages/) in your browser,
+   because the keyboard itself can't go online
+2. Download the file there, go back and tap "Choose the downloaded file"
+
+That's it. The keyboard takes only the files it knows, byte for byte, and keeps its own copy, so you can
+delete the download (it offers that). It switches on the context check, better autocorrect and language
+detection for that language. Without the file everything else works as before.
+
+If you don't want them for some language any more, English, Polish and Ukrainian included, there's a switch in
+the same place. The file stays, so you can turn them on again later without another download.
+
+## Languages you need only now and then
+
+Say, German for a business trip twice a year. Settings → Languages has a switch next to every language. Turned
+off, it's skipped by the globe key, language detection and the spell checker, but it keeps its layouts, its file
+and everything else, so it's ready again with one tap. Removing a language really removes it, with its
+downloaded file. The keyboard warns you before that.
+
 ## How good is it
 
 Tested on everyday sentences it hadn't seen, with made-up typos (a neighbouring key, a missing letter or
@@ -68,8 +94,19 @@ one too many), so real life will differ a bit:
 | real words typed by mistake (neighbouring key) that got the right hint | 79% | 79% | 82% |
 | hints on words that were fine, per 1000 words | 0.2 | 1.3 | 1.0 |
 | typos autocorrect fixes right / makes worse | 79% / 5% | 79% / 4% | 73% / 4% |
-| lost spaces (`ofthe`) it fixes right / makes worse | 88% / 1% | 78% / 4% | 78% / 5% |
-| the same with typos in both words | 42% / 8% | 39% / 9% | 47% / 7% |
+| lost spaces (`ofthe`) it fixes right / makes worse | 87% / 1% | 78% / 4% | 77% / 5% |
+| the same with typos in both words | 42% / 8% | 40% / 9% | 47% / 7% |
+
+And the ones with a language file, before and after you get it:
+
+| | German | French | Finnish | Spanish | Portuguese |
+|---|---|---|---|---|---|
+| typos autocorrect fixes right, without the file | 53% | 59% | 61% | 61% | 62% |
+| with the file | 72% | 78% | 74% | 77% | 79% |
+| makes worse, without / with | 9% / 6% | 8% / 5% | 8% / 5% | 7% / 5% | 6% / 4% |
+| lost spaces it fixes right, without / with | 63% / 86% | 60% / 84% | 36% / 61% | 57% / 86% | 59% / 83% |
+| real words typed by mistake that got the right hint | 63% | 73% | 61% | 78% | 80% |
+| hints on words that were fine, per 1000 words | 0.5 | 0.6 | 0.7 | 1.1 | 0.5 |
 
 The other languages have no context check, so autocorrect sees just one word at a time. There it fixes
 between a half (Latvian, Galician) and three quarters (Greek, Dutch, Portuguese) of the typos and makes

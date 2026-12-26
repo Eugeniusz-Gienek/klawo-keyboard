@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Klawo Keyboard</title>
+<link rel="icon" href="icon.png">
+<style>
+:root { --ground: #dfe9ea; --ink: #10282c; --soft: #47636a; --key: #fff; --ledge: #a9bfc3; --main: #17424a; --main-ledge: #0a2226; --on-main: #fff; --smile: #7fe3f0; }
+@media (prefers-color-scheme: dark) {
+  :root { --ground: #0f2226; --ink: #e9f3f4; --soft: #9db6bb; --key: #23434a; --ledge: #081517; --main: #7fe3f0; --main-ledge: #3b8a96; --on-main: #0b2125; --smile: #17424a; }
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 1.125rem/1.5 system-ui, Roboto, "Noto Sans", sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; }
+.app { display: flex; align-items: center; gap: .75rem; font-weight: 600; }
+.app img { width: 2.75rem; height: 2.75rem; border-radius: .7rem; }
+h1 { font-size: clamp(1.9rem, 8.5vw, 2.6rem); line-height: 1.12; font-weight: 750; letter-spacing: -.02em; margin: 1.75rem 0 .5rem; text-wrap: balance; }
+h2 { font-size: 1.125rem; font-weight: 650; margin: 2.5rem 0 .9rem; }
+.what { font-size: 1.3rem; font-weight: 600; margin-bottom: .6rem; }
+.about { color: var(--soft); }
+
+/* keys, with the ledge of the one in the icon */
+.key { display: block; color: var(--ink); background: var(--key); box-shadow: 0 .3rem 0 var(--ledge); border-radius: .75rem; text-decoration: none; text-align: center; transition: transform .08s, box-shadow .08s; }
+.key:active { transform: translateY(.22rem); box-shadow: 0 .08rem 0 var(--ledge); }
+.key:focus-visible { outline: .2rem solid var(--smile); outline-offset: .3rem; }
+.big { color: var(--on-main); background: var(--main); box-shadow: 0 .65rem 0 var(--main-ledge); border-radius: 1.6rem; padding: 1.4rem 1rem 1.2rem; margin: 1.75rem 0 2.6rem; font-size: 1.6rem; font-weight: 700; line-height: 1.25; }
+.big:active { transform: translateY(.5rem); box-shadow: 0 .15rem 0 var(--main-ledge); }
+.big small { display: block; font-size: 1rem; font-weight: 500; opacity: .85; }
+.big svg { display: block; width: 5rem; height: 1.3rem; margin: .5rem auto 0; stroke: var(--smile); fill: none; stroke-width: 7; stroke-linecap: round; }
+
+ol { list-style: none; padding: 0; counter-reset: step; }
+li { counter-increment: step; display: flex; gap: .9rem; align-items: baseline; padding: .5rem 0; }
+li::before { content: counter(step); flex: none; width: 1.9rem; height: 1.9rem; line-height: 1.8rem; text-align: center; font-weight: 700; border: .13rem solid currentColor; border-radius: .55rem; }
+.done li:first-child { color: var(--soft); }
+.done li:first-child::before { content: "✓"; }
+.done li:nth-child(2) { font-weight: 700; }
+
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem .7rem; }
+.keys .key { padding: .7rem .4rem; font-weight: 550; }
+footer { margin-top: 3rem; color: var(--soft); }
+footer a { color: var(--ink); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .key { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+<p class="app"><img src="icon.png" alt="">Klawo Keyboard</p>
+<h1 id="title">Smarter suggestions</h1>
+<p class="what" id="what" hidden></p>
+<p class="about" id="about"></p>
+<section id="chosen" hidden>
+<a class="key big" id="download" download><span></span><small></small><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M6 5C30 26 70 26 94 5"/></svg></a>
+<ol id="steps"><li></li><li></li><li></li></ol>
+</section>
+<h2 id="others"></h2>
+<div class="keys" id="keys">
+<!-- LINKS -->
+</div>
+<footer><span id="none"></span> <a href="../fdroid/repo/" id="get"></a></footer>
+</main>
+<script>
+"use strict";
+const FILES = /*FILES*/[], TEXTS = /*TEXTS*/{};
+// what the keyboard asks for (after the #, so it stays in this browser): #get=fr&number=1&ui=pl
+const wish = new URLSearchParams(location.hash.slice(1));
+
+function textsFor(tag) {
+  const parts = (tag || "").replace(/_/g, "-").split("-"), l = parts[0].toLowerCase();
+  if (l === "zh") return /TW|HK|MO|Hant/i.test(tag) ? "zh-TW" : "zh-CN";
+  if (l === "pt") return parts.includes("BR") ? "pt-BR" : "pt-PT";
+  return TEXTS[l] ? l : null;
+}
+const wanted = [wish.get("ui")].concat(navigator.languages || [navigator.language]);
+const ui = wanted.map(textsFor).find(Boolean) || "en", t = TEXTS[ui];
+document.documentElement.lang = ui;
+
+const $ = id => document.getElementById(id);
+function nameOf(lang, native) {
+  try {
+    const n = new Intl.DisplayNames([ui], {type: "language"}).of(lang);
+    return n === lang ? native : n.charAt(0).toLocaleUpperCase(ui) + n.slice(1);
+  } catch (e) {
+    return native;
+  }
+}
+const sizeOf = f => new Intl.NumberFormat(ui, {style: "unit", unit: "megabyte", maximumFractionDigits: 0}).format(f.size / 1e6);
+const newest = lang => FILES.filter(f => f.lang === lang).pop();
+
+function show(f) {
+  const press = s => t.press.replace("%s", s);
+  $("chosen").hidden = !f;
+  $("title").textContent = f ? nameOf(f.lang, f.name) : t.smart;
+  $("what").textContent = t.smart;
+  $("what").hidden = !f;
+  document.title = $("title").textContent + " – Klawo Keyboard";
+  $("others").textContent = f ? t.others : t.choose;
+  for (const a of $("keys").children) a.hidden = !!f && a.dataset.lang === f.lang;
+  $("others").hidden = ![...$("keys").children].some(a => !a.hidden);
+  if (!f) return;
+  $("download").href = f.url;
+  $("download").children[0].textContent = t.download;
+  $("download").children[1].textContent = sizeOf(f);
+  $("steps").className = "";
+  [press(t.download), t.back, press(t.pick)].forEach((s, i) => $("steps").children[i].textContent = s);
+}
+
+$("about").textContent = t.about;
+$("none").textContent = t.none;
+$("get").textContent = t.get;
+$("download").addEventListener("click", () => setTimeout(() => $("steps").className = "done", 400));
+for (const a of $("keys").children) {
+  a.textContent = nameOf(a.dataset.lang, a.textContent);
+  a.addEventListener("click", e => {
+    e.preventDefault();
+    show(newest(a.dataset.lang));
+    scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    $("download").focus({preventScroll: true});
+  });
+}
+$("keys").append(...[...$("keys").children].sort((a, b) => a.textContent.localeCompare(b.textContent, ui)));
+// an older keyboard may not know the newest file yet, so it says which one it wants
+const lang = wish.get("get") || (navigator.language || "").split("-")[0];
+show(FILES.find(f => f.lang === lang && String(f.number) === wish.get("number")) || newest(lang));
+</script>
+</body>
+</html>

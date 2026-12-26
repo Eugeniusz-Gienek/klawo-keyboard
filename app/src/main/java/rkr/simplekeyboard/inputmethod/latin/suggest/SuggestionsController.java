@@ -396,22 +396,23 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mLanguageText = text;
         mOtherLang = null;
         if (mStayWithLanguage) return;
-        final boolean auto = Settings.LANGUAGE_DETECTION_AUTO.equals(mDetection);
+        final List<ContextChecker> others = new ArrayList<>();
         for (String lang : otherLanguages()) {
             final ContextChecker other = dictionaries().getContextIfLoaded(lang);
-            if (other == null) continue;
-            if (auto && LanguageDetector.isVerySure(active, other, text)) {
-                // not in the middle of handling a key press
-                final String from = mLang;
-                mIme.mHandler.post(() -> {
-                    if (from.equals(mLang)) switchLanguage(lang, true);
-                });
-                return;
-            }
-            if (!auto && LanguageDetector.isSure(active, other, text)) {
-                mOtherLang = lang;
-                return;
-            }
+            if (other != null) others.add(other);
+        }
+        final boolean auto = Settings.LANGUAGE_DETECTION_AUTO.equals(mDetection);
+        final ContextChecker found = LanguageDetector.find(active, others, text, auto);
+        if (found == null) return;
+        final String lang = found.suggester().getLanguage();
+        if (auto) {
+            // not in the middle of handling a key press
+            final String from = mLang;
+            mIme.mHandler.post(() -> {
+                if (from.equals(mLang)) switchLanguage(lang, true);
+            });
+        } else {
+            mOtherLang = lang;
         }
     }
 

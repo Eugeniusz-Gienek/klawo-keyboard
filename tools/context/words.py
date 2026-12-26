@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Lists the words of a bundled dictionary, without the ones that are in none of the texts:
+Lists the words of a bundled dictionary, without the ones that are in none of the texts, and the
+little words that lean on the next one (the l' of l'homme):
 
     words.py app/src/main/assets/dicts/en.dict.gz
 """
-import gzip, struct, sys
+import gzip, os, re, struct, sys
 
 d = gzip.open(sys.argv[1]).read()
 size = d[4]
@@ -18,3 +19,9 @@ while stack:
         print(word)
     for k in range(first, first + children):
         stack.append((k, word + chr(alphabet[d[base + 8 * k]])))
+
+languages = os.path.join(os.path.dirname(__file__), "../../app/src/main/java/rkr/simplekeyboard/inputmethod/latin/suggest/Languages.java")
+lang = os.path.basename(sys.argv[1]).split(".")[0]
+elisions = re.search(r'ELISIONS\.put\("%s", Arrays\.asList\((.*?)\)\)' % lang, open(languages, encoding="utf-8").read(), re.S)
+if elisions:
+    print("\n".join(re.findall(r'"([^"]+)"', elisions.group(1))))

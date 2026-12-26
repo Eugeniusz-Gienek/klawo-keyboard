@@ -17,6 +17,7 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
 import android.os.Handler;
 import android.os.Looper;
@@ -43,6 +44,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.GZIPInputStream;
 
+import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
 import rkr.simplekeyboard.inputmethod.latin.Subtype;
 
@@ -72,6 +74,7 @@ public final class DictionaryManager {
     }
 
     private final Context mContext;
+    private final SharedPreferences mPrefs;
     private final Handler mMain = new Handler(Looper.getMainLooper());
     private final ExecutorService mLoader = Executors.newSingleThreadExecutor();
     private final Map<String, TrieDictionary> mDictionaries = new HashMap<>();
@@ -86,6 +89,7 @@ public final class DictionaryManager {
 
     private DictionaryManager(final Context context) {
         mContext = context;
+        mPrefs = PreferenceManagerCompat.getDeviceSharedPreferences(context);
     }
 
     private boolean isUserUnlocked() {
@@ -179,8 +183,9 @@ public final class DictionaryManager {
         return s;
     }
 
-    /** Finds real words that don't fit their neighbours; null if it's not in memory (yet). */
+    /** Finds real words that don't fit their neighbours; null if it's not in memory (yet), or turned off. */
     public synchronized ContextChecker getContextIfLoaded(final String lang) {
+        if (lang == null || !LanguageFiles.isOn(mPrefs, lang)) return null;
         final Suggester s = getIfLoaded(lang);
         final ContextModel model = mContextModels.get(lang);
         if (s == null || model == null) return null;
@@ -192,8 +197,33 @@ public final class DictionaryManager {
         return c;
     }
 
+    /** Null if there's none in the app and you didn't add a file for it. */
+    private ContextModel openContextModel(final String lang) {
+        try {
+            return Languages.WITH_CONTEXT.contains(lang) ? openAsset(lang) : LanguageFiles.open(mContext, lang);
+        } catch (IOException e) {
+            Log.e(TAG, "Can't load context model " + lang, e); // everything else still works
+            return null;
+        }
+    }
+
+    /** You added or removed the file for this language: don't wait for a restart. */
+    void reloadContext(final String lang) {
+        mLoader.execute(() -> {
+            final ContextModel m = openContextModel(lang);
+            synchronized (DictionaryManager.this) {
+                if (m == null) {
+                    mContextModels.remove(lang);
+                } else {
+                    mContextModels.put(lang, m);
+                }
+                mCheckers.clear();
+            }
+        });
+    }
+
     /** The model is stored uncompressed in the APK, so it can be used right from there. */
-    private ContextModel openContextModel(final String lang) throws IOException {
+    private ContextModel openAsset(final String lang) throws IOException {
         final String name = "context/" + lang + ".ctx";
         try (AssetFileDescriptor fd = mContext.getAssets().openFd(name);
                 FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
@@ -253,14 +283,7 @@ public final class DictionaryManager {
         } catch (IOException e) {
             Log.e(TAG, "Can't load dictionary " + lang, e);
         }
-        ContextModel m = null;
-        if (Languages.WITH_CONTEXT.contains(lang)) {
-            try {
-                m = openContextModel(lang);
-            } catch (IOException e) {
-                Log.e(TAG, "Can't load context model " + lang, e); // everything else still works
-            }
-        }
+        final ContextModel m = openContextModel(lang);
         synchronized (this) {
             if (m != null && !mContextModels.containsKey(lang)) mContextModels.put(lang, m);
             if (d != null && !mDictionaries.containsKey(lang)) mDictionaries.put(lang, d);

@@ -86,7 +86,6 @@ public final class Suggester {
     private static final int MIN_PART = 4;
     private static final int MIN_PART_FREQ = 30;
     private static final int MAX_PART_FREQ = 100;
-    private static final float KNOWN_WORD_MAX_COST = 0.5f;
 
     /** How much better (or worse) a word fits after the words already typed, in score points. */
     interface Context {
@@ -232,9 +231,20 @@ public final class Suggester {
         return mCosts.distance(word, typed, 3f);
     }
 
-    /** Hints never propose names, and don't put a swear word in your mouth. */
+    /** How much of the word is a little one that leans on the rest: 2 for l'homme, mostly 0. */
+    int elision(final String word) {
+        final String lower = lower(word);
+        return mUser.containsLower(lower) || mDict.frequency(lower) > 0 ? 0 : Languages.elision(mLang, lower);
+    }
+
+    /** London, but not I'm, and nothing in German, where every noun has a capital letter. */
+    boolean isName(final String lower) {
+        return mDict.isCapitalized(lower) && !lower.startsWith("i'") && !lower.equals("i") && !"de".equals(mLang);
+    }
+
+    /** Hints never propose names (all nouns look like one in German), and don't put a swear word in your mouth. */
     boolean canBeHinted(final String lower) {
-        if (mDict.isCapitalized(lower) && !lower.startsWith("i'")) return false;
+        if (isName(lower)) return false;
         return !isUnwelcome(lower);
     }
 
@@ -282,10 +292,11 @@ public final class Suggester {
         if (typed == null || typed.isEmpty() || typed.length() > TrieDictionary.MAX_WORD) return Result.EMPTY;
         final String lower = lower(typed);
         final boolean personal = mUser.containsLower(lower);
-        final int cut = personal || mDict.frequency(lower) > 0 ? 0 : Languages.elision(mLang, lower);
+        final int cut = elision(typed);
         if (cut > 0) { // l'hmme: the l' is fine, look at the rest
             final String little = typed.substring(0, cut);
-            final Result r = suggest(typed.substring(cut), maxSuggestions, context, true);
+            final Context after = context == null ? null : context.then(lower.substring(0, cut));
+            final Result r = suggest(typed.substring(cut), maxSuggestions, after, true);
             final List<String> whole = new ArrayList<>();
             for (String s : r.suggestions) whole.add(little + s);
             return new Result(typed, r.typedKnown, whole, r.autoCorrection == null ? null : little + r.autoCorrection);
@@ -294,6 +305,8 @@ public final class Suggester {
         int freq = personal ? PERSONAL_FREQ : frequency(typed, lower);
         // a word you've used before isn't a typo, however rare it is
         if (freq > 0 && counts != null && counts.count(lower) >= MIN_USES) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
+        // n'avais, l'a: rare as a whole, but made of two fine words
+        if (freq > 0 && Languages.elision(mLang, lower) > 0) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
         // and nobody swears by accident
         if (freq > 0 && Rude.isRude(lower, mLang)) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
         final int typedFreq = freq;
@@ -412,7 +425,11 @@ public final class Suggester {
         return new Result(typed, typedFreq > 0, out, auto);
     }
 
-    /** For a word that exists but is uncommon, without a context model to say more about it. */
+    /**
+     * For a word that exists but is uncommon. Changing a right word silently is the worst thing to do, so
+     * either a mark was forgotten (cant → can't), or it's a really rare one next to a really common one.
+     * Accents and apostrophes were typed on purpose and stay (creó isn't creo).
+     */
     private String pickForKnownWord(final String lower, final int typedFreq, final Map<String, Float> scores,
             final Map<String, Float> correctionCost, final Map<String, Integer> correctionFreq) {
         String best = null;
@@ -422,12 +439,13 @@ public final class Suggester {
             final float cost = e.getValue();
             final int f = correctionFreq.get(w);
             final int minFreq = lower.length() <= 3 ? MIN_AUTOCORRECT_FREQ_SHORT : MIN_AUTOCORRECT_FREQ;
+            if (ContextChecker.isForgotten(mLang, w, lower) || (lower.indexOf('\'') >= 0 && w.indexOf('\'') < 0)) continue;
             final boolean ok;
             if (typedFreq < RARE_FREQ) {
                 ok = cost <= autoCorrectMaxCost(lower.length()) && f >= minFreq
                         && f >= typedFreq + KNOWN_WORD_MARGIN;
             } else if (typedFreq < KNOWN_WORD_MAX_FREQ) {
-                ok = cost <= KNOWN_WORD_MAX_COST && f >= minFreq && f >= typedFreq + KNOWN_WORD_MARGIN;
+                ok = ContextChecker.isForgotten(mLang, lower, w) && f >= minFreq && f >= typedFreq + KNOWN_WORD_MARGIN;
             } else {
                 ok = false;
             }
@@ -473,7 +491,8 @@ public final class Suggester {
      * when both halves are typed right and the sentence speaks for them.
      */
     private SpaceFinder.Split splitRealWord(final String typed, final String lower, final int typedFreq, final Context context) {
-        if (context == null || typedFreq >= SPLIT_MAX_FREQ || (!typed.equals(lower) && isCapitalised(lower))) return null;
+        // with a capital letter it's probably a name: Mary isn't mar y
+        if (context == null || typedFreq >= SPLIT_MAX_FREQ || !typed.equals(lower)) return null;
         final float own = typedFreq + context.boost(lower);
         final SpaceFinder.Split s = mSpaces.find(lower, context, own);
         return s != null && s.typos == 0 && lower.startsWith(s.left) && lower.endsWith(s.right) && s.score - own >= SPLIT_MARGIN ? s : null;

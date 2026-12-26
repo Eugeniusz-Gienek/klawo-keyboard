@@ -26,6 +26,7 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceGroup;
+import android.text.format.Formatter;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -33,8 +34,12 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Switch;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.SortedSet;
@@ -45,6 +50,9 @@ import rkr.simplekeyboard.inputmethod.compat.MenuItemIconColorCompat;
 import rkr.simplekeyboard.inputmethod.latin.Subtype;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
 import rkr.simplekeyboard.inputmethod.latin.common.LocaleUtils;
+import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFile;
+import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFiles;
+import rkr.simplekeyboard.inputmethod.latin.suggest.Languages;
 import rkr.simplekeyboard.inputmethod.latin.utils.LocaleResourceUtils;
 import rkr.simplekeyboard.inputmethod.latin.utils.SubtypeLocaleUtils;
 
@@ -128,13 +136,14 @@ public final class LanguagesSettingsFragment extends PreferenceFragment {
         final Context context = getActivity();
         final PreferenceGroup group = getPreferenceScreen();
         group.removeAll();
+        showLeftovers();
 
         final PreferenceCategory languageCategory = new PreferenceCategory(context);
-        languageCategory.setTitle(R.string.user_languages);
+        languageCategory.setTitle(R.string.select_language);
         group.addPreference(languageCategory);
 
         final Comparator<Locale> comparator = new LocaleUtils.LocaleComparator();
-        final Set<Subtype> enabledSubtypes = mRichImm.getEnabledSubtypes(false);
+        final Set<Subtype> enabledSubtypes = mRichImm.getSubtypesWithPaused();
         final SortedSet<Locale> usedLocales = getUsedLocales(enabledSubtypes, comparator);
         final SortedSet<Locale> unusedLocales = getUnusedLocales(usedLocales, comparator);
 
@@ -196,7 +205,7 @@ public final class LanguagesSettingsFragment extends PreferenceFragment {
         for (final Locale locale : locales) {
             final String localeString = LocaleUtils.getLocaleString(locale);
             final SingleLanguagePreference pref =
-                    new SingleLanguagePreference(context, localeString);
+                    new SingleLanguagePreference(context, localeString, mRichImm, this::showAddLanguagePopup);
             group.addPreference(pref);
         }
     }
@@ -265,23 +274,84 @@ public final class LanguagesSettingsFragment extends PreferenceFragment {
                 new OnMultiChoiceDialogAcceptListener() {
                     @Override
                     public void onClick(boolean[] checkedItems) {
-                        // disable the layouts for all of the checked languages
+                        final List<String> removed = new ArrayList<>();
+                        final List<String> stay = new ArrayList<>();
                         for (int i = 0; i < checkedItems.length; i++) {
-                            if (!checkedItems[i]) {
-                                continue;
-                            }
-                            final Set<Subtype> subtypes =
-                                    mRichImm.getEnabledSubtypesForLocale(mUsedLocaleValues[i]);
-                            for (final Subtype subtype : subtypes) {
-                                mRichImm.removeSubtype(subtype);
-                            }
+                            (checkedItems[i] ? removed : stay).add(mUsedLocaleValues[i]);
                         }
-
-                        // refresh the list of enabled languages
-                        getActivity().invalidateOptionsMenu();
-                        buildContent();
+                        warnAboutFiles(removed, stay);
                     }
                 });
+    }
+
+    /**
+     * A removed language takes its file for smarter suggestions with it, so nothing is left behind that
+     * you'd forget about. As that means another download later, you have to agree first.
+     */
+    private void warnAboutFiles(final List<String> removed, final List<String> stay) {
+        final Context context = getActivity();
+        final Set<String> needed = new HashSet<>();
+        for (final String locale : stay) needed.add(Languages.of(locale));
+        final Set<String> files = new HashSet<>();
+        final StringBuilder names = new StringBuilder();
+        long size = 0;
+        for (final String locale : removed) {
+            final String lang = Languages.of(locale);
+            final LanguageFile file = lang == null ? null : LanguageFiles.installed(context, lang);
+            // Spanish and Spanish (US) share theirs
+            if (file == null || needed.contains(lang) || !files.add(lang)) continue;
+            names.append(names.length() > 0 ? ", " : "")
+                    .append(LocaleResourceUtils.getLocaleDisplayNameInSystemLocale(locale));
+            size += file.size;
+        }
+        if (files.isEmpty()) {
+            removeLanguages(removed, stay, files);
+            return;
+        }
+        mAlertDialog = new AlertDialog.Builder(context)
+                .setTitle(R.string.remove_language)
+                .setMessage(getString(R.string.klawo_smart_goes_too, names, Formatter.formatShortFileSize(context, size)))
+                .setPositiveButton(R.string.klawo_remove, (d, which) -> removeLanguages(removed, stay, files))
+                .setNeutralButton(R.string.klawo_turn_off, (d, which) -> {
+                    keepOneOn(stay);
+                    for (final String locale : removed) mRichImm.setPaused(locale, true);
+                    buildContent();
+                })
+                .setNegativeButton(R.string.klawo_cancel, null)
+                .show();
+    }
+
+    private void removeLanguages(final List<String> removed, final List<String> stay, final Set<String> files) {
+        keepOneOn(stay);
+        for (final Subtype subtype : mRichImm.getSubtypesWithPaused()) {
+            if (removed.contains(subtype.getLocale())) mRichImm.removeSubtype(subtype);
+        }
+        for (final String lang : files) LanguageFiles.remove(getActivity(), lang);
+
+        // refresh the list of enabled languages
+        getActivity().invalidateOptionsMenu();
+        buildContent();
+    }
+
+    /** There has to be something to type in, so one of these comes on if all of them are off. */
+    private void keepOneOn(final List<String> locales) {
+        for (final String locale : locales) {
+            if (!mRichImm.isPaused(locale)) return;
+        }
+        mRichImm.setPaused(locales.get(0), false);
+    }
+
+    /**
+     * A file without its language (after importing settings, for example) would take up space without
+     * anybody knowing. So its language is on the list, turned off.
+     */
+    private void showLeftovers() {
+        for (final String lang : LanguageFiles.offered(getActivity())) {
+            if (LanguageFiles.installed(getActivity(), lang) == null || LanguageFiles.isOnKeyboard(lang)) continue;
+            final String locale = LanguageFiles.locales(lang).get(0);
+            mRichImm.addSubtype(SubtypeLocaleUtils.getDefaultSubtype(locale, getResources()));
+            mRichImm.setPaused(locale, true);
+        }
     }
 
     /**
@@ -356,10 +426,13 @@ public final class LanguagesSettingsFragment extends PreferenceFragment {
     }
 
     /**
-     * Preference to link to a language specific settings screen.
+     * Preference to link to a language specific settings screen, with a switch to turn the language off
+     * for a while.
      */
     private static class SingleLanguagePreference extends Preference {
         private final String mLocale;
+        private final RichInputMethodManager mRichImm;
+        private final Runnable mAddLanguage;
         private Bundle mExtras;
 
         /**
@@ -368,12 +441,52 @@ public final class LanguagesSettingsFragment extends PreferenceFragment {
          * @param localeString a string specification of a locale, in a format of "ll_cc_variant",
          *                     where "ll" is a language code, "cc" is a country code.
          */
-        public SingleLanguagePreference(final Context context, final String localeString) {
+        public SingleLanguagePreference(final Context context, final String localeString,
+                                        final RichInputMethodManager richImm, final Runnable addLanguage) {
             super(context);
             mLocale = localeString;
+            mRichImm = richImm;
+            mAddLanguage = addLanguage;
+            setWidgetLayoutResource(R.layout.klawo_language_switch);
 
             setTitle(LocaleResourceUtils.getLocaleDisplayNameInSystemLocale(localeString));
             setFragment(SingleLanguageSettingsFragment.class.getName());
+            showSummary();
+        }
+
+        private void showSummary() {
+            final Context context = getContext();
+            final String lang = Languages.of(mLocale);
+            if (mRichImm.isPaused(mLocale)) {
+                setSummary(R.string.klawo_language_off);
+            } else if (lang != null && LanguageFiles.hasContext(context, lang) && !LanguageFiles.isOn(context, lang)) {
+                setSummary(R.string.klawo_smart_is_off);
+            } else if (lang != null && LanguageFiles.canGet(context, lang)) {
+                setSummary(R.string.klawo_smart_available);
+            } else {
+                setSummary(null);
+            }
+        }
+
+        @Override
+        protected void onBindView(final View view) {
+            super.onBindView(view);
+            final Switch onOff = view.findViewById(R.id.klawo_language_on);
+            onOff.setOnCheckedChangeListener(null); // views are used again for other languages
+            onOff.setChecked(!mRichImm.isPaused(mLocale));
+            onOff.setContentDescription(getTitle());
+            onOff.setOnCheckedChangeListener((v, on) -> {
+                if (mRichImm.setPaused(mLocale, !on)) {
+                    showSummary();
+                    return;
+                }
+                notifyChanged(); // back to on
+                new AlertDialog.Builder(getContext())
+                        .setMessage(R.string.klawo_last_language)
+                        .setPositiveButton(R.string.add_language, (d, which) -> mAddLanguage.run())
+                        .setNegativeButton(R.string.klawo_cancel, null)
+                        .show();
+            });
         }
 
         @Override

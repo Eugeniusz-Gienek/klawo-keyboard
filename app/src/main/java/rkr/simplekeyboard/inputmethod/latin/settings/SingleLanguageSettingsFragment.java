@@ -25,14 +25,20 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.text.format.Formatter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.latin.Subtype;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
+import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFile;
+import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFileActivity;
+import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFiles;
+import rkr.simplekeyboard.inputmethod.latin.suggest.Languages;
 import rkr.simplekeyboard.inputmethod.latin.utils.LocaleResourceUtils;
 import rkr.simplekeyboard.inputmethod.latin.utils.SubtypeLocaleUtils;
 
@@ -45,6 +51,8 @@ public final class SingleLanguageSettingsFragment extends PreferenceFragment {
 
     private RichInputMethodManager mRichImm;
     private List<SubtypePreference> mSubtypePreferences;
+    private SwitchPreference mSmart;
+    private Preference mSmartFile;
 
     @Override
     public void onCreate(final Bundle icicle) {
@@ -66,6 +74,58 @@ public final class SingleLanguageSettingsFragment extends PreferenceFragment {
         }
 
         super.onActivityCreated(savedInstanceState);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        showSmartSuggestions(); // maybe you just added the file
+    }
+
+    /**
+     * On top, because some languages have ten layouts: a switch if smarter suggestions are on this phone,
+     * and the file they come from, if they aren't in the app itself.
+     */
+    private void showSmartSuggestions() {
+        final Context context = getActivity();
+        final Bundle args = getArguments();
+        final String lang = args == null ? null : Languages.of(args.getString(LOCALE_BUNDLE_KEY));
+        if (lang == null) return;
+        final PreferenceGroup group = getPreferenceScreen();
+        if (mSmart != null) group.removePreference(mSmart);
+        if (mSmartFile != null) group.removePreference(mSmartFile);
+        mSmart = null;
+        mSmartFile = null;
+
+        if (LanguageFiles.hasContext(context, lang)) {
+            mSmart = new SwitchPreference(context);
+            mSmart.setPersistent(false);
+            mSmart.setOrder(-2);
+            mSmart.setTitle(R.string.klawo_smart);
+            // Ukrainian shares its letters with none of the others, so there's nothing to recognise
+            mSmart.setSummary(Languages.detectable(Arrays.asList(lang, "en", "pl")).contains(lang)
+                    ? R.string.klawo_smart_summary : R.string.klawo_smart_summary_short);
+            mSmart.setChecked(LanguageFiles.isOn(context, lang));
+            mSmart.setOnPreferenceChangeListener((p, on) -> {
+                LanguageFiles.setOn(getActivity(), lang, (Boolean) on);
+                return true;
+            });
+            group.addPreference(mSmart);
+        }
+
+        final LanguageFile newest = LanguageFiles.newest(context, lang);
+        if (newest == null) return;
+        final boolean get = LanguageFiles.canGet(context, lang);
+        mSmartFile = new Preference(context);
+        mSmartFile.setOrder(-1);
+        mSmartFile.setTitle(get ? R.string.klawo_smart_get : R.string.klawo_smart_file);
+        final String size = Formatter.formatShortFileSize(context, newest.size);
+        mSmartFile.setSummary(get ? getString(R.string.klawo_smart_get_summary, size) : size);
+        mSmartFile.setOnPreferenceClickListener(p -> {
+            startActivity(LanguageFileActivity.intentFor(getActivity(), lang));
+            return true;
+        });
+        group.addPreference(mSmartFile);
     }
 
     /**
@@ -97,7 +157,7 @@ public final class SingleLanguageSettingsFragment extends PreferenceFragment {
      */
     private void buildSubtypePreferences(final String locale, final PreferenceGroup group,
                                          final Context context) {
-        final Set<Subtype> enabledSubtypes = mRichImm.getEnabledSubtypes(false);
+        final Set<Subtype> enabledSubtypes = mRichImm.getSubtypesWithPaused();
         final List<Subtype> subtypes =
                 SubtypeLocaleUtils.getSubtypes(locale, context.getResources());
         mSubtypePreferences = new ArrayList<>();

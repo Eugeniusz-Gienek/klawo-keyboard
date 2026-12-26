@@ -1,0 +1,7 @@
+# Language files the keyboard accepts: language, number, size, SHA-256, name.
+# Written by tools/context/language_file.py; the download page is made from it, too.
+de 1 12358083 15e74b20fc67a94c7630ded810a44b8b79f1f2fd7f0d0126af6784ad1106fed0 klawo-german-1.lang
+es 1 14928659 01b065b5bf5f25f06c8de5dd027976f049a556fd72b8489c9b758230a5ad5f71 klawo-spanish-1.lang
+fi 1 16389035 017db868d3587771d591380d0c54a6b0d1bb83c5e63b83404dd1b99b58238805 klawo-finnish-1.lang
+fr 1 14011835 20aa3d7bce8ffd21107dac13cfc5afae8b5d5fd873b7f41ed3945fad79485298 klawo-french-1.lang
+pt 1 17025155 1a8d8a2bb21ab6642b96bf8262d003f023637ffb87ddc3202fd50099b6439c9c klawo-portuguese-1.lang

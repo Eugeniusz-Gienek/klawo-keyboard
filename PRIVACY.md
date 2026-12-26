@@ -21,6 +21,12 @@ into one file, in a place you choose. That's the only way anything leaves the ke
 encrypted with your password (AES-256-GCM, the key comes from the password through PBKDF2 with 600,000
 rounds of HMAC-SHA256). Without the password it can't be opened, not by me either.
 
+**Language files** (Settings → Languages → a language → Get smarter suggestions): your browser downloads
+them from GitHub, the keyboard only opens the page and tells it which language you want. That part of
+the address stays in the browser. GitHub sees that somebody downloads the file, like every website
+does. It's the same file for everybody, the keyboard only takes files it knows (it compares their
+SHA-256), and nothing you type is ever added to them.
+
 What the keyboard doesn't look at:
 
 - Password, e-mail address, web address and "no suggestions" fields

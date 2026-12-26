@@ -1,0 +1,16 @@
+{
+  "en": {"press": "Tap “%s”", "back": "Go back to Klawo Keyboard", "others": "Other languages", "choose": "Choose a language", "none": "Don't have the keyboard yet?", "get": "Get Klawo Keyboard"},
+  "uk": {"press": "Натисніть «%s»", "back": "Поверніться до Klawo Keyboard", "others": "Інші мови", "choose": "Виберіть мову", "none": "Ще не маєте клавіатури?", "get": "Завантажити Klawo Keyboard"},
+  "pl": {"press": "Dotknij „%s”", "back": "Wróć do Klawo Keyboard", "others": "Inne języki", "choose": "Wybierz język", "none": "Nie masz jeszcze klawiatury?", "get": "Pobierz Klawo Keyboard"},
+  "de": {"press": "Tippe auf „%s“", "back": "Geh zurück zu Klawo Keyboard", "others": "Andere Sprachen", "choose": "Sprache wählen", "none": "Du hast die Tastatur noch nicht?", "get": "Klawo Keyboard holen"},
+  "cs": {"press": "Klepněte na „%s“", "back": "Vraťte se do Klawo Keyboard", "others": "Další jazyky", "choose": "Vyberte jazyk", "none": "Ještě klávesnici nemáte?", "get": "Získat Klawo Keyboard"},
+  "es": {"press": "Toca «%s»", "back": "Vuelve a Klawo Keyboard", "others": "Otros idiomas", "choose": "Elige un idioma", "none": "¿Aún no tienes el teclado?", "get": "Obtener Klawo Keyboard"},
+  "fr": {"press": "Touchez « %s »", "back": "Revenez dans Klawo Keyboard", "others": "Autres langues", "choose": "Choisissez une langue", "none": "Vous n'avez pas encore le clavier ?", "get": "Obtenir Klawo Keyboard"},
+  "hi": {"press": "“%s” पर टैप करें", "back": "Klawo Keyboard पर वापस जाएँ", "others": "दूसरी भाषाएँ", "choose": "भाषा चुनें", "none": "कीबोर्ड अभी नहीं है?", "get": "Klawo Keyboard पाएँ"},
+  "ja": {"press": "「%s」をタップ", "back": "Klawo Keyboard に戻る", "others": "その他の言語", "choose": "言語を選ぶ", "none": "キーボードをまだお持ちでない場合", "get": "Klawo Keyboard を入手"},
+  "ko": {"press": "‘%s’ 누르기", "back": "Klawo Keyboard로 돌아가기", "others": "다른 언어", "choose": "언어 선택", "none": "아직 키보드가 없으신가요?", "get": "Klawo Keyboard 받기"},
+  "pt-BR": {"press": "Toque em “%s”", "back": "Volte para o Klawo Keyboard", "others": "Outros idiomas", "choose": "Escolha um idioma", "none": "Ainda não tem o teclado?", "get": "Obter o Klawo Keyboard"},
+  "pt-PT": {"press": "Toque em “%s”", "back": "Volte ao Klawo Keyboard", "others": "Outros idiomas", "choose": "Escolha um idioma", "none": "Ainda não tem o teclado?", "get": "Obter o Klawo Keyboard"},
+  "zh-CN": {"press": "点按“%s”", "back": "返回 Klawo Keyboard", "others": "其他语言", "choose": "选择语言", "none": "还没有这款键盘？", "get": "获取 Klawo Keyboard"},
+  "zh-TW": {"press": "輕觸「%s」", "back": "返回 Klawo Keyboard", "others": "其他語言", "choose": "選擇語言", "none": "還沒有這款鍵盤？", "get": "取得 Klawo Keyboard"}
+}

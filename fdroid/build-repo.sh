@@ -63,6 +63,8 @@ mkdir -p "$site/fdroid"
 cp -r repo "$site/fdroid/repo"
 rm -rf "$site/fdroid/repo/status"
 touch "$site/.nojekyll"
+# the page the keyboard opens to download a language file
+python3 ../site/languages/build.py "$site/languages"
 cat > "$site/index.html" <<HTML
 <!DOCTYPE html>
 <html>

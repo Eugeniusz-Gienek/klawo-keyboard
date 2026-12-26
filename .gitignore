@@ -48,3 +48,6 @@ captures/
 .idea
 
 __pycache__/
+
+# Language files for the tests, from the release "languages"
+/languages/

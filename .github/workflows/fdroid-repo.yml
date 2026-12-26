@@ -76,6 +76,19 @@ jobs:
           done
           ls -l fdroid/repo
 
+      # The download page links to them, so they have to be there, and the ones the keyboard knows
+      - name: Check the language files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/languages" \
+            --jq '.assets[] | "\(.digest | ltrimstr("sha256:")) \(.name)"' > "$RUNNER_TEMP/there" || : > "$RUNNER_TEMP/there"
+          grep -v '^#' app/src/main/assets/languages.txt | cut -d' ' -f4,5 > "$RUNNER_TEMP/listed"
+          if grep -vxFf "$RUNNER_TEMP/there" "$RUNNER_TEMP/listed"; then
+            echo "::error::These language files are missing or different. Attach them to a published pre-release with the tag 'languages', then run this again."
+            exit 1
+          fi
+
       - name: Build the repository
         env:
           FDROID_REPO_KEYSTORE: ${{ secrets.FDROID_REPO_KEYSTORE }}

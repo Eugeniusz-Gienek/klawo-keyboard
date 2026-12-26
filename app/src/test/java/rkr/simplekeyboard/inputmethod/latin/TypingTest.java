@@ -22,6 +22,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.Arrays;
 
@@ -30,6 +31,7 @@ import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 import rkr.simplekeyboard.inputmethod.latin.suggest.DictionaryManager;
+import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFiles;
 import rkr.simplekeyboard.inputmethod.latin.suggest.Languages;
 import rkr.simplekeyboard.inputmethod.latin.suggest.SuggestionStripView;
 import rkr.simplekeyboard.inputmethod.latin.utils.SubtypeLocaleUtils;
@@ -163,6 +165,25 @@ public class TypingTest {
                     && label.contentEquals(((TextView) v).getText())) return (TextView) v;
         }
         return null;
+    }
+
+    /** Turned off for one language: no hints there, the simple autocorrect still works, the others keep theirs. */
+    @Test
+    public void smarterSuggestionsOff() {
+        // a new one: the shared one may still have the settings of another test's app
+        ReflectionHelpers.setStaticField(DictionaryManager.class, "sInstance", null);
+        start();
+        LanguageFiles.setOn(mIme, "en", false);
+        type("this is one if the ");
+        assertNull(slot("if → of"));
+        send();
+        type("teh ");
+        assertEquals("the ", text());
+        send();
+        assertNotNull(DictionaryManager.getInstance(mIme).getContextIfLoaded("pl"));
+        LanguageFiles.setOn(mIme, "en", true);
+        type("this is one if the ");
+        assertNotNull(slot("if → of"));
     }
 
     @Test

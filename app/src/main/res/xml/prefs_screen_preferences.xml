@@ -41,6 +41,10 @@
         android:entryValues="@array/klawo_language_detection_values"
         android:dependency="pref_show_suggestions"
         android:defaultValue="ask" />
+    <Preference
+        android:key="pref_more_languages"
+        android:title="@string/klawo_smart_more"
+        android:dependency="pref_show_suggestions" />
     <SwitchPreference
         android:key="pref_word_counts"
         android:title="@string/klawo_pref_word_counts"

@@ -53,14 +53,28 @@ jobs:
           key: robolectric-${{ hashFiles('app/build.gradle') }}
           restore-keys: robolectric-
 
+      # The files people download for smarter suggestions, to test the ones they really get
+      - name: Language files for the tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download languages --pattern '*.lang' --dir languages \
+            || echo "::warning::Couldn't get the language files, their tests are skipped"
+
       - name: Tests (engine, then screens and typing in a simulated Android)
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest && exit 0
-          # Once more, in case only the download failed
-          echo "::warning::Tests failed, trying once more"
-          sleep 20
-          ./gradlew --no-daemon testDebugUnitTest
+          # Maven Central sometimes turns GitHub's computers away for a while (429, too many requests):
+          # wait and try again then, but not if the tests themselves failed
+          for wait in 0 30 90 240 480; do
+            sleep $wait
+            ./gradlew --no-daemon testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/tests.log" && exit 0
+            grep -qE "Could not (GET|HEAD|download|resolve)|Unable to download|Failed to fetch|UnknownHost|timed out" \
+              "$RUNNER_TEMP/tests.log" || break
+            echo "::warning::A download failed, trying again in a while"
+          done
+          exit 1
 
       - name: Test report
         if: failure()
@@ -126,8 +140,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "test-${{ github.run_number }}" out/*.apk --draft --prerelease --target "$GITHUB_SHA" \
-            --title "Test build of ${{ github.ref_name }}" --notes "Only a test, delete it afterwards."
+          # no --target: GitHub refuses that if the branch changes a workflow, and a draft has no tag anyway
+          gh release create "test-${{ github.run_number }}" out/*.apk --draft --prerelease \
+            --title "Test build of ${{ github.ref_name }}" \
+            --notes "Only a test, delete it afterwards. Built from $(git rev-parse --short HEAD)."
 
       # Every push to main: one rolling pre-release with the newest build, replaced each time.
       - name: Publish development build

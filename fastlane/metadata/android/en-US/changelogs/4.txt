@@ -1,0 +1,6 @@
+German, French, Finnish, Spanish and Portuguese can have the context check now, with better autocorrect and language detection: Settings → Languages → your language. It's one file each. The keyboard has no internet access, so it opens the download page in your browser.
+
+Also:
+- A switch for every language: off means skipped, but not forgotten
+- Autocorrect leaves more rare, but right words alone
+- Language detection works with several languages at once

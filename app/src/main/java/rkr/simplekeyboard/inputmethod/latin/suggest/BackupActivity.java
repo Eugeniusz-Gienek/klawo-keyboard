@@ -17,22 +17,14 @@
 
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.DocumentsContract;
 import android.text.InputType;
-import android.util.Log;
-import android.view.WindowInsets;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -46,14 +38,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Callable;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
 
 /** Exports everything personal into one encrypted file, and imports it again. See {@link Backup}. */
-public final class BackupActivity extends Activity {
+public final class BackupActivity extends FileActivity {
     private static final int EXPORT = 1;
     private static final int IMPORT = 2;
     private static final int MIN_PASSWORD = 8;
@@ -63,50 +54,14 @@ public final class BackupActivity extends Activity {
     private static byte[] sExport;
     private static byte[] sImport;
 
-    private Button mExport;
-    private Button mImport;
-    private ProgressBar mBusy;
-    private AlertDialog mDialog;
-
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setTitle(R.string.klawo_backup);
-        final int pad = dp(16);
-        final LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // edge-to-edge on new Android: keep clear of the status bar and nav bar
-            root.setOnApplyWindowInsetsListener((v, insets) -> {
-                final android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                v.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad + bars.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
-        final TextView about = new TextView(this);
-        about.setText(R.string.klawo_backup_about);
-        about.setTextSize(16);
-        about.setPadding(0, 0, 0, pad);
-        root.addView(about);
-        mExport = new Button(this);
-        mExport.setText(R.string.klawo_export);
-        mExport.setOnClickListener(v -> askNewPassword());
-        root.addView(mExport);
-        mImport = new Button(this);
-        mImport.setText(R.string.klawo_import);
-        mImport.setOnClickListener(v -> chooseFile());
-        root.addView(mImport);
-        mBusy = new ProgressBar(this);
-        mBusy.setVisibility(ProgressBar.GONE);
-        root.addView(mBusy);
-        setContentView(root);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (mDialog != null) mDialog.dismiss();
-        super.onDestroy();
+        addText(getText(R.string.klawo_backup_about));
+        addButton(getText(R.string.klawo_export), this::askNewPassword);
+        addButton(getText(R.string.klawo_import), this::chooseFile);
+        addProgress();
     }
 
     @Override
@@ -282,14 +237,6 @@ public final class BackupActivity extends Activity {
         if (!Arrays.equals(file, readAll(uri))) throw new IOException("It isn't what was written");
     }
 
-    private void delete(final Uri uri) {
-        try {
-            DocumentsContract.deleteDocument(getContentResolver(), uri);
-        } catch (Exception e) {
-            Log.w("Backup", "Can't delete the broken file", e);
-        }
-    }
-
     private byte[] readAll(final Uri uri) throws IOException {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (InputStream in = getContentResolver().openInputStream(uri)) {
@@ -299,57 +246,6 @@ public final class BackupActivity extends Activity {
             while ((n = in.read(buf)) > 0 && out.size() < MAX_FILE) out.write(buf, 0, n);
         }
         return out.toByteArray();
-    }
-
-    private interface Then<T> {
-        void run(T result);
-    }
-
-    /** Turning a password into a key takes a second or two, on purpose. */
-    private <T> void inBackground(final Callable<T> work, final Then<T> then, final Then<Exception> otherwise) {
-        setBusy(true);
-        new Thread(() -> {
-            T result = null;
-            Exception failed = null;
-            try {
-                result = work.call();
-            } catch (Exception e) {
-                failed = e;
-            }
-            final T r = result;
-            final Exception f = failed;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                setBusy(false);
-                if (f == null) {
-                    then.run(r);
-                } else {
-                    otherwise.run(f);
-                }
-            });
-        }).start();
-    }
-
-    private void setBusy(final boolean busy) {
-        mExport.setEnabled(!busy);
-        mImport.setEnabled(!busy);
-        mBusy.setVisibility(busy ? ProgressBar.VISIBLE : ProgressBar.GONE);
-    }
-
-    private void say(final int message) {
-        show(new AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null));
-    }
-
-    /** Something went wrong: says what helps, with a button that does it. */
-    private void say(final int message, final int button, final Runnable whatHelps) {
-        show(new AlertDialog.Builder(this).setMessage(message)
-                .setPositiveButton(button, (d, w) -> whatHelps.run())
-                .setNegativeButton(R.string.klawo_cancel, null));
-    }
-
-    private AlertDialog show(final AlertDialog.Builder builder) {
-        mDialog = builder.show();
-        return mDialog;
     }
 
     private LinearLayout passwordBox() {
@@ -365,9 +261,5 @@ public final class BackupActivity extends Activity {
         field.setSingleLine(true);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         return field;
-    }
-
-    private int dp(final int n) {
-        return Math.round(n * getResources().getDisplayMetrics().density);
     }
 }

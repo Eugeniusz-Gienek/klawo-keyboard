@@ -17,6 +17,7 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -76,15 +77,31 @@ public final class ContextChecker {
         {"your", "you're"}, {"their", "there"}, {"their", "they're"}, {"there", "they're"},
         {"whose", "who's"}, {"to", "too"}, {"then", "than"},
     };
-    // Same word, chosen by sound or by feel: never worth a question.
-    private static final String[][] EQUAL_UK = {
-        {"у", "в"}, {"і", "й"}, {"з", "із"}, {"з", "зі"}, {"із", "зі"}, {"зі", "зо"},
-        {"же", "ж"}, {"би", "б"}, {"те", "це"}, {"варт", "варто"}, {"ввесь", "весь"}, {"раніш", "раніше"},
-        {"шо", "що"}, {"шось", "щось"},
+    private static final String[][] CONFUSED_FR = {
+        {"ces", "c'est"}, {"ses", "c'est"}, {"ces", "s'est"}, {"ses", "s'est"},
     };
-
-    private static final String LONG_PRESS = "ąćęłńóśżźїґ";
-    private static final String PLAIN = "acelnoszzіг";
+    // Same word, chosen by sound or by feel: never worth a question.
+    private static final Map<String, String[][]> EQUAL = new HashMap<>();
+    static {
+        EQUAL.put("uk", new String[][] {
+            {"у", "в"}, {"і", "й"}, {"з", "із"}, {"з", "зі"}, {"із", "зі"}, {"зі", "зо"},
+            {"же", "ж"}, {"би", "б"}, {"те", "це"}, {"варт", "варто"}, {"ввесь", "весь"}, {"раніш", "раніше"},
+            {"шо", "що"}, {"шось", "щось"},
+        });
+        EQUAL.put("de", new String[][] {
+            {"gern", "gerne"}, {"tür", "türe"}, {"benutzen", "benützen"}, {"benutzt", "benützt"}, {"benutze", "benütze"},
+        });
+        EQUAL.put("es", new String[][] {
+            {"solo", "sólo"}, {"este", "éste"}, {"ese", "ése"}, {"esa", "ésa"}, {"estas", "éstas"}, {"estos", "éstos"},
+            {"esos", "ésos"}, {"esas", "ésas"}, {"aquel", "aquél"}, {"aquella", "aquélla"}, {"aquellos", "aquéllos"},
+        });
+        EQUAL.put("fr", new String[][] {
+            {"paye", "paie"}, {"payent", "paient"}, {"payes", "paies"},
+        });
+        EQUAL.put("fi", new String[][] {
+            {"paljoa", "paljon"}, {"kauankaan", "kauaakaan"},
+        });
+    }
 
     private static final class Token {
         String text; // lowercase, or one of the markers
@@ -95,6 +112,8 @@ public final class ContextChecker {
         boolean checkable;
         boolean glued; // part of an address, a path, a hashtag
         boolean name; // probably
+        boolean little; // the l' of l'homme...
+        boolean leaning; // ...and the homme
     }
 
     private final Suggester mSuggester;
@@ -106,11 +125,11 @@ public final class ContextChecker {
         mSuggester = suggester;
         mModel = model;
         mLocale = new Locale(suggester.getLanguage());
-        if ("en".equals(suggester.getLanguage())) {
-            for (String[] pair : CONFUSED_EN) {
-                addConfused(pair[0], pair[1]);
-                addConfused(pair[1], pair[0]);
-            }
+        final String[][] confused = "en".equals(suggester.getLanguage()) ? CONFUSED_EN
+                : "fr".equals(suggester.getLanguage()) ? CONFUSED_FR : new String[0][];
+        for (String[] pair : confused) {
+            addConfused(pair[0], pair[1]);
+            addConfused(pair[1], pair[0]);
         }
     }
 
@@ -207,17 +226,24 @@ public final class ContextChecker {
     /**
      * How likely each finished word of the text is in this language (log10), after the words
      * before it. NaN for names and numbers, which say nothing about the language. Every language
-     * splits a text the same way, so the numbers of two languages can be compared one by one.
+     * splits a text the same way (what French sees as two words, l'homme, counts as one here), so
+     * the numbers of two languages can be compared one by one.
      */
     float[] likelihoods(final String text) {
         final List<Token> tokens = tokenize(text);
         final float[] out = new float[tokens.size()];
-        for (int i = 0; i < out.length; i++) {
+        int n = 0;
+        for (int i = 0; i < tokens.size(); i++) {
             final Token t = tokens.get(i);
-            out[i] = i == 0 || t.end == t.start || t.glued || t.name || !Character.isLetter(text.charAt(t.start))
+            final float p = i == 0 || t.end == t.start || t.glued || t.name || !Character.isLetter(text.charAt(t.start))
                     ? Float.NaN : likelihood(tokens, i, t.known, t.hash, t.text);
+            if (t.leaning) {
+                out[n - 1] += p;
+            } else {
+                out[n++] = p;
+            }
         }
-        return out;
+        return Arrays.copyOf(out, n);
     }
 
     /** How likely {@code word} is right after this text. */
@@ -228,8 +254,16 @@ public final class ContextChecker {
                     + likelihood(textBefore + word.substring(0, space + 1), word.substring(space + 1));
         }
         final List<Token> tokens = tokenize(textBefore);
-        final String lower = Suggester.normalizeApostrophes(word).toLowerCase(mLocale);
-        return likelihood(tokens, tokens.size(), mSuggester.isInUse(lower), ContextModel.hash(lower), lower);
+        String lower = Suggester.normalizeApostrophes(word).toLowerCase(mLocale);
+        final int cut = mSuggester.elision(lower);
+        float little = 0f;
+        if (cut > 0) {
+            final Token t = little(lower.substring(0, cut), textBefore.length());
+            little = likelihood(tokens, tokens.size(), true, t.hash, t.text);
+            tokens.add(t);
+            lower = lower.substring(cut);
+        }
+        return little + likelihood(tokens, tokens.size(), mSuggester.isInUse(lower), ContextModel.hash(lower), lower);
     }
 
     private float likelihood(final List<Token> tokens, final int i, final boolean known, final long hash,
@@ -249,7 +283,7 @@ public final class ContextChecker {
     float slipCost(final String typed, final String word) {
         final String t = Suggester.normalizeApostrophes(typed).toLowerCase(mLocale);
         final String w = Suggester.normalizeApostrophes(word).toLowerCase(mLocale);
-        return isForgotten(t, w) ? 0f : mSuggester.slipCost(t, w);
+        return isForgotten(mSuggester.getLanguage(), t, w) ? 0f : mSuggester.slipCost(t, w);
     }
 
     private List<Hint> check(final String text, final int words) {
@@ -258,7 +292,7 @@ public final class ContextChecker {
         int left = words;
         for (int i = tokens.size() - 1; i > 0 && left > 0; i--) {
             final Token t = tokens.get(i);
-            if (t.end == t.start || !Character.isLetter(text.charAt(t.start))) continue;
+            if (t.end == t.start || t.little || !Character.isLetter(text.charAt(t.start))) continue;
             left--;
             if (!t.checkable) continue;
             final Hint h = checkWord(text, tokens, i);
@@ -289,9 +323,14 @@ public final class ContextChecker {
         final float typedScore = score(l2, l1, t.hash, r1, r2) + (after == null ? THRESHOLD_EARLY : THRESHOLD);
         final String[] best = new String[1];
         final float[] bestScore = {0f};
+        final String lang = mSuggester.getLanguage();
+        final boolean accentsOnPurpose = !"pl".equals(lang) && !"uk".equals(lang);
         final TrieDictionary.Collector collect = (w, f, cost) -> {
-            if (w.equals(t.text)) return;
-            final float slip = !isForgotten(t.text, w) ? SLIP_COST * cost
+            if (w.equals(t.text) || (t.leaning && !Languages.canLean(w))) return;
+            // nobody long-presses a key by mistake: the accent is there on purpose (in Polish and
+            // Ukrainian there are too many pairs like że/ze and їх/іх to be that sure)
+            if (accentsOnPurpose && isForgotten(lang, w, t.text)) return;
+            final float slip = !isForgotten(lang, t.text, w) ? SLIP_COST * cost
                     : w.indexOf('\'') >= 0 ? FORGOTTEN_APOSTROPHE_COST : FORGOTTEN_COST;
             final float s = score(l2, l1, ContextModel.hash(w), r1, r2) - typedScore - slip;
             if (s > bestScore[0] && mSuggester.canBeHinted(w) && !sameWord(t.text, w)) {
@@ -310,12 +349,25 @@ public final class ContextChecker {
         return new Hint(typed, mSuggester.display(typed, best[0]), t.start, t.end, bestScore[0]);
     }
 
-    /** Ukrainian picks у/в, і/й, з/із/зі, усе/все, сміятись/сміятися by ear; both are right. */
+    /** Both are right, so it's not worth a question. */
     private boolean sameWord(final String a, final String b) {
-        if (!"uk".equals(mSuggester.getLanguage())) return false;
-        for (String[] pair : EQUAL_UK) {
+        final String[][] equal = EQUAL.get(mSuggester.getLanguage());
+        if (equal == null) return false;
+        for (String[] pair : equal) {
             if ((a.equals(pair[0]) && b.equals(pair[1])) || (a.equals(pair[1]) && b.equals(pair[0]))) return true;
         }
+        return "uk".equals(mSuggester.getLanguage()) ? sameUkrainian(a, b)
+                : "fr".equals(mSuggester.getLanguage()) && sameFrench(a, b);
+    }
+
+    /** Je vous ai cherchées: only you know who it's about. And novels say il dirigea where subtitles say il dirige. */
+    private static boolean sameFrench(final String a, final String b) {
+        return a.replace("ée", "é").equals(b.replace("ée", "é"))
+                || (a.length() > 3 && a.endsWith("a") && (a.substring(0, a.length() - 1) + "e").replace("ee", "e").equals(b));
+    }
+
+    /** Ukrainian picks усе/все and сміятись/сміятися by ear. */
+    private static boolean sameUkrainian(final String a, final String b) {
         final int n = a.length();
         if (n > 3 && n == b.length() && a.regionMatches(0, b, 0, n - 1)
                 && ((a.endsWith("сь") && b.endsWith("ся")) || (a.endsWith("ся") && b.endsWith("сь")))) {
@@ -328,7 +380,7 @@ public final class ContextChecker {
     }
 
     /** Is {@code typed} just {@code word} without (some of) the letters and marks that need a long-press? */
-    static boolean isForgotten(final String typed, final String word) {
+    static boolean isForgotten(final String lang, final String typed, final String word) {
         int i = 0;
         for (int k = 0; k < word.length(); k++) {
             final char c = word.charAt(k);
@@ -337,8 +389,8 @@ public final class ContextChecker {
             } else if (c == '\'') {
                 continue;
             } else {
-                final int at = LONG_PRESS.indexOf(c);
-                if (at < 0 || i >= typed.length() || typed.charAt(i) != PLAIN.charAt(at)) return false;
+                final char plain = Languages.withoutLongPress(lang, c);
+                if (plain == c || i >= typed.length() || typed.charAt(i) != plain) return false;
                 i++;
             }
         }
@@ -401,7 +453,12 @@ public final class ContextChecker {
                     }
                 }
                 if (i == n) break; // still being typed: neither checked nor used as a neighbour
-                out.add(word(text, start, i, plain, isLast(out, ContextModel.START)));
+                final boolean first = isLast(out, ContextModel.START);
+                final int cut = plain ? mSuggester.elision(text.substring(start, i)) : 0;
+                if (cut > 0) out.add(little(text.substring(start, start + cut), start));
+                final Token t = word(text, start + cut, i, plain, first && cut == 0);
+                t.leaning = cut > 0;
+                out.add(t);
             } else if (Character.isDigit(c)) {
                 final int start = i;
                 boolean letters = false;
@@ -447,6 +504,14 @@ public final class ContextChecker {
         out.add(marker(ContextModel.START, at));
     }
 
+    /** The l' of l'homme: known, never wrong, and what comes after it depends on it. */
+    private Token little(final String typed, final int at) {
+        final Token t = marker(Suggester.normalizeApostrophes(typed).toLowerCase(mLocale), at);
+        t.end = at + typed.length();
+        t.little = true;
+        return t;
+    }
+
     private Token word(final String text, final int start, final int end, final boolean plain, final boolean first) {
         final Token t = new Token();
         t.start = start;
@@ -462,14 +527,18 @@ public final class ContextChecker {
                 || ((prev == '.' || prev == ':') && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
                 || (next == '.' && end + 1 < text.length() && Character.isLetterOrDigit(text.charAt(end + 1)));
         t.glued = glued || !plain;
-        t.name = (typed.length() > 1 && isAllUpper(typed)) || (Character.isUpperCase(typed.charAt(0)) && !first);
         final boolean inDictionary = plain && !glued && mSuggester.isInUse(t.text);
+        // German nouns have a capital letter, too
+        t.name = (typed.length() > 1 && isAllUpper(typed)) || (Character.isUpperCase(typed.charAt(0)) && !first
+                && !(inDictionary && "de".equals(mSuggester.getLanguage())));
         final boolean personal = plain && mSuggester.isPersonal(t.text);
         t.known = inDictionary;
         t.hash = ContextModel.hash(inDictionary ? t.text : ContextModel.UNKNOWN);
         final boolean hyphenated = (prev == '-' && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
                 || (next == '-' && end + 1 < text.length() && Character.isLetter(text.charAt(end + 1)));
-        t.checkable = inDictionary && !personal && !hyphenated && !t.name;
+        // a name in the dictionary, first in the sentence; German nouns look the same
+        final boolean named = Character.isUpperCase(typed.charAt(0)) && mSuggester.isName(t.text);
+        t.checkable = inDictionary && !personal && !hyphenated && !t.name && !named;
         return t;
     }
 

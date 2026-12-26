@@ -33,7 +33,10 @@ public final class Languages {
             "bg", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "gl", "hr", "hu", "is", "it", "lt",
             "lv", "nb", "nl", "pl", "pt", "ro", "sk", "sl", "sr", "sv", "tr", "uk"));
 
-    /** Languages with a context model (assets/context), for the context check and language detection. */
+    /**
+     * Languages whose context model (for the context check, better autocorrect and language
+     * detection) is in the app. The others need a {@link LanguageFile}.
+     */
     public static final List<String> WITH_CONTEXT = Collections.unmodifiableList(Arrays.asList("en", "pl", "uk"));
 
     private static final String[] QWERTY = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
@@ -218,6 +221,21 @@ public final class Languages {
         return all;
     }
 
+    private static final String LONG_PRESS = "ąćęłńóśżźїґ";
+    private static final String PLAIN = "acelnoszzіг";
+
+    /** What you get if you don't long-press the key long enough: ż → z, é → e. Letters with their own key stay. */
+    static char withoutLongPress(final String lang, final char c) {
+        if ("pl".equals(lang) || "uk".equals(lang) || "en".equals(lang)) {
+            final int at = LONG_PRESS.indexOf(c);
+            return at < 0 ? c : PLAIN.charAt(at);
+        }
+        for (String row : rowsOf(lang)) {
+            if (row.indexOf(c) >= 0) return c;
+        }
+        return CostModel.plain(c);
+    }
+
     /** Can a word have such a little one before it? l'homme, l'eau, but la mer. */
     static boolean canLean(final String word) {
         return "aeiouyhœæ".indexOf(CostModel.plain(word.charAt(0))) >= 0;
@@ -227,11 +245,11 @@ public final class Languages {
         return "uk".equals(lang) || "bg".equals(lang) ? 1 : "el".equals(lang) ? 2 : 0;
     }
 
-    /** Those with a context model that can be mistaken for each other, so there's something to detect. */
-    public static List<String> detectable() {
+    /** Those of these languages that can be mistaken for each other, so there's something to detect. */
+    public static List<String> detectable(final List<String> withContext) {
         final List<String> all = new ArrayList<>();
-        for (String a : WITH_CONTEXT) {
-            for (String b : WITH_CONTEXT) {
+        for (String a : withContext) {
+            for (String b : withContext) {
                 if (!a.equals(b) && shareAlphabet(a, b) && !all.contains(a)) all.add(a);
             }
         }

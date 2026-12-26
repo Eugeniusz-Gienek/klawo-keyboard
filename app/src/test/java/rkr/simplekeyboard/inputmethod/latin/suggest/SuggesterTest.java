@@ -117,6 +117,17 @@ public class SuggesterTest {
         check("ca", "l'home", "l'home", "dacord", "d'acord");
     }
 
+    /** Rare ones next to common ones that look alike: changing them silently would be the worst thing to do. */
+    @Test
+    public void rightWordsStay() throws IOException {
+        check("es", "creó", "creó", "trabajó", "trabajó", "sabés", "sabés");
+        check("fr", "l'a", "l'a", "n'avais", "n'avais", "m'attendais", "m'attendais", "l'avez", "l'avez");
+        check("pt", "eletrónico", "eletrónico", "sê", "sê");
+        check("fi", "sää", "sää", "kuun", "kuun", "kukka", "kukka");
+        check("de", "dächte", "dächte", "wär", "wär");
+        check("en", "country's", "country's", "who'll", "who'll", "cant", "can't");
+    }
+
     @Test
     public void gluedWords() throws IOException {
         check("de", "haus", "Haus", "Kindergartentasche", "Kindergartentasche", "kindergartentasche", "Kindergartentasche");

@@ -55,6 +55,8 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String PREF_USE_ON_SCREEN = "pref_use_on_screen";
     public static final String PREF_ENABLE_IME_SWITCH = "pref_enable_ime_switch";
     public static final String PREF_ENABLED_SUBTYPES = "pref_enabled_subtypes";
+    // Klawo Keyboard: languages that are turned off for now, with their layouts
+    public static final String PREF_PAUSED_SUBTYPES = "pref_paused_subtypes";
     public static final String PREF_KEYPRESS_SOUND_VOLUME = "pref_keypress_sound_volume";
     public static final String PREF_KEY_LONGPRESS_TIMEOUT = "pref_key_longpress_timeout";
     public static final String PREF_KEYBOARD_HEIGHT = "pref_keyboard_height";
@@ -269,8 +271,14 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
         return prefs.getString(PREF_ENABLED_SUBTYPES, "");
     }
 
-    public static void writePrefSubtypes(final SharedPreferences prefs, final String prefSubtypes) {
-        prefs.edit().putString(PREF_ENABLED_SUBTYPES, prefSubtypes).apply();
+    public static String readPrefPausedSubtypes(final SharedPreferences prefs) {
+        return prefs.getString(PREF_PAUSED_SUBTYPES, "");
+    }
+
+    public static void writePrefSubtypes(final SharedPreferences prefs, final String prefSubtypes,
+            final String prefPausedSubtypes) {
+        prefs.edit().putString(PREF_ENABLED_SUBTYPES, prefSubtypes)
+                .putString(PREF_PAUSED_SUBTYPES, prefPausedSubtypes).apply();
     }
 
     public static float readKeypressSoundVolume(final SharedPreferences prefs) {

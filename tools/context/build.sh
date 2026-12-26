@@ -1,5 +1,6 @@
 #!/bin/sh
-# Rebuilds the context models (app/src/main/assets/context/*.ctx) from movie subtitles.
+# Rebuilds the context models (app/src/main/assets/context/*.ctx) from movie subtitles. With "download"
+# after the folder: the language files people download instead (attach them to the release "languages").
 # For Ukrainian it also rebuilds the dictionary (assets/dicts/uk.dict.gz) from the same text.
 # Needs g++, python3, curl, hunspell and lmplz from https://github.com/kpu/kenlm (set LMPLZ to its path).
 # Downloads about 6.7 GB, needs about 15 GB of disk and 10 GB of memory.
@@ -12,7 +13,7 @@ set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ASSETS="$HERE/../../app/src/main/assets"
 LMPLZ=${LMPLZ:-lmplz}
-: "${FOREIGN:?has to be the name of a spelling dictionary, see above}"
+[ "${2:-app}" = download ] || : "${FOREIGN:?has to be the name of a spelling dictionary, see above}"
 OPUS=https://object.pouta.csc.fi/OPUS-OpenSubtitles
 mkdir -p "$1/tmp" "$ASSETS/context"
 cd "$1"
@@ -53,7 +54,31 @@ model() {
         | "$LMPLZ" -o 3 -S 55% -T tmp --prune $5 --limit_vocab_file "$1.vocab" --discount_fallback \
         | ./pack "$ASSETS/context/$1.ctx"
 }
-ukrainian_dictionary
-model en v2018 8 280000000 "0 5 10"
-model pl v2024 3 260000000 "0 8 16"
-model uk v2024 1 1000000000 "0 2 3"
+# The ones people download: language, number of the file (one more for each new one), drop rarer
+# 1/2/3-grams, most words to use of each corpus, then the corpora with "keep 1 block out of N"
+language() {
+    l=$1 number=$2 prune=$3 most=$4; shift 4
+    { python3 "$HERE/words.py" "$ASSETS/dicts/$l.dict.gz"; echo ", 0"; } > "$l.vocab"
+    for c in "$@"; do
+        f=${c%:*}
+        [ -f "$f.txt.gz" ] || { curl -f --retry 5 -o "$f.part" "$OPUS/v2018/mono/$f.txt.gz"; mv "$f.part" "$f.txt.gz"; }
+        gzip -dc "$f.txt.gz" | ./tokenize "$l" "$l.vocab" 1 "${c#*:}" "$most"
+    done > "$l.txt"
+    "$LMPLZ" -o 3 -S 55% -T tmp --prune $prune --limit_vocab_file "$l.vocab" --discount_fallback < "$l.txt" \
+        | ./pack "$l.ctx"
+    python3 "$HERE/language_file.py" "$l" "$number" "$l.ctx" .
+}
+
+if [ "${2:-app}" = app ]; then
+    ukrainian_dictionary
+    model en v2018 8 280000000 "0 5 10"
+    model pl v2024 3 260000000 "0 8 16"
+    model uk v2024 1 1000000000 "0 2 3"
+else
+    language de 1 "0 5 10" 280000000 de:1
+    language fi 1 "0 5 10" 280000000 fi:1
+    language fr 1 "0 5 10" 280000000 fr:2
+    language es 1 "0 5 10" 280000000 es:4
+    # half from Portugal, half from Brazil
+    language pt 1 "0 5 10" 140000000 pt:3 pt_br:6
+fi

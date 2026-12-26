@@ -138,6 +138,8 @@ public class RichInputMethodManager {
          *  cycling through subtypes. When actually using the keyboard, the subtype should be moved
          *  to the beginning of the list, so this should normally be 0. */
         private int mCurrentSubtypeIndex;
+        /** Languages that are turned off for now, with their layouts. Only the settings show them. */
+        private List<Subtype> mPaused;
 
         private final SharedPreferences mPrefs;
         private SubtypeChangedListener mSubtypeChangedListener;
@@ -161,6 +163,55 @@ public class RichInputMethodManager {
                 mSubtypes = subtypes;
             }
             mCurrentSubtypeIndex = 0;
+            mPaused = SubtypePreferenceUtils.createSubtypesFromPref(
+                    Settings.readPrefPausedSubtypes(mPrefs), context.getResources());
+            for (final Subtype subtype : mSubtypes) {
+                // a language is either on or off
+                removeForLocale(mPaused, subtype.getLocale());
+            }
+        }
+
+        /** Takes the layouts of one language out of the list. */
+        private static List<Subtype> removeForLocale(final List<Subtype> from, final String locale) {
+            final List<Subtype> removed = new ArrayList<>();
+            for (final Subtype subtype : from) {
+                if (subtype.getLocale().equals(locale)) removed.add(subtype);
+            }
+            from.removeAll(removed);
+            return removed;
+        }
+
+        public synchronized boolean isPaused(final String locale) {
+            for (final Subtype subtype : mPaused) {
+                if (subtype.getLocale().equals(locale)) return true;
+            }
+            return false;
+        }
+
+        /**
+         * Turn a language off for a while, or on again, with all its layouts.
+         * @return false if it's the only one that's on, so it has to stay on.
+         */
+        public synchronized boolean setPaused(final String locale, final boolean paused) {
+            final Subtype current = getCurrentSubtype();
+            if (paused) {
+                if (getAllForLocale(locale).size() == mSubtypes.size()) return false;
+                mPaused.addAll(removeForLocale(mSubtypes, locale));
+            } else {
+                mSubtypes.addAll(removeForLocale(mPaused, locale));
+            }
+            final int index = mSubtypes.indexOf(current);
+            mCurrentSubtypeIndex = Math.max(0, index);
+            saveSubtypeListPref();
+            if (index < 0) notifySubtypeChanged();
+            return true;
+        }
+
+        /** All layouts, also those of languages that are turned off. */
+        public synchronized Set<Subtype> getAllWithPaused() {
+            final Set<Subtype> subtypes = getAll(false);
+            subtypes.addAll(mPaused);
+            return subtypes;
         }
 
         /**
@@ -239,7 +290,7 @@ public class RichInputMethodManager {
          */
         private void saveSubtypeListPref() {
             final String prefSubtypes = SubtypePreferenceUtils.createPrefSubtypes(mSubtypes);
-            Settings.writePrefSubtypes(mPrefs, prefSubtypes);
+            Settings.writePrefSubtypes(mPrefs, prefSubtypes, SubtypePreferenceUtils.createPrefSubtypes(mPaused));
         }
 
         /**
@@ -248,6 +299,12 @@ public class RichInputMethodManager {
          * @return whether the subtype was added to the list (or already existed in the list).
          */
         public synchronized boolean addSubtype(final Subtype subtype) {
+            if (isPaused(subtype.getLocale())) {
+                // another layout for a language that's off: it stays off
+                if (!mPaused.contains(subtype)) mPaused.add(subtype);
+                saveSubtypeListPref();
+                return true;
+            }
             if (mSubtypes.contains(subtype)) {
                 // don't allow duplicates, but since it's already in the list this can be considered
                 // successful
@@ -266,6 +323,10 @@ public class RichInputMethodManager {
          * @return whether the subtype was removed (or wasn't even in the list).
          */
         public synchronized boolean removeSubtype(final Subtype subtype) {
+            if (mPaused.remove(subtype)) {
+                saveSubtypeListPref();
+                return true;
+            }
             if (mSubtypes.size() == 1) {
                 // there needs to be at least one subtype
                 return false;
@@ -418,13 +479,22 @@ public class RichInputMethodManager {
         return mSubtypeList.getAll(sortForDisplay);
     }
 
+    /** All layouts you've chosen, also those of languages that are turned off. Only for the settings. */
+    public Set<Subtype> getSubtypesWithPaused() {
+        return mSubtypeList.getAllWithPaused();
+    }
+
+    /** Is this language turned off for now? */
+    public boolean isPaused(final String locale) {
+        return mSubtypeList.isPaused(locale);
+    }
+
     /**
-     * Get all of the enabled subtypes for language.
-     * @param locale filter by Locale.
-     * @return the enabled subtypes.
+     * Turn a language off for a while, or on again. It keeps its layouts and everything else.
+     * @return false if it's the only one that's on, so it has to stay on.
      */
-    public Set<Subtype> getEnabledSubtypesForLocale(final String locale) {
-        return mSubtypeList.getAllForLocale(locale);
+    public boolean setPaused(final String locale, final boolean paused) {
+        return mSubtypeList.setPaused(locale, paused);
     }
 
     /**

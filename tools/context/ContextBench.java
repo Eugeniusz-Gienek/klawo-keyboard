@@ -30,12 +30,15 @@ public final class ContextBench {
         }
         final ContextModel m;
         try (FileChannel ch = FileChannel.open(Paths.get(a[2]))) {
-            m = new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size()));
+            // a bare model, or a language file for downloading
+            final int from = a[2].endsWith(".lang") ? LanguageFile.HEADER : 0;
+            m = new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, from, ch.size() - from));
         }
         final ContextChecker c = new ContextChecker(s, m);
         final CostModel costs = CostModel.forLanguage(lang);
         final String letters = lang.equals("uk") ? "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
-                : lang.equals("pl") ? "abcdefghijklmnopqrstuvwxyząćęłńóśźż" : "abcdefghijklmnopqrstuvwxyz";
+                : lang.equals("pl") ? "abcdefghijklmnopqrstuvwxyząćęłńóśźż"
+                : lang.equals("fi") ? "abcdefghijklmnopqrstuvwxyzäö" : "abcdefghijklmnopqrstuvwxyz";
         final List<String> lines = new ArrayList<>(Files.readAllLines(Paths.get(a[3])));
         final Random r = new Random(7);
         Collections.shuffle(lines, r);
@@ -51,7 +54,7 @@ public final class ContextBench {
             line = line.trim();
             if (line.length() < 12 || line.length() > 160) continue;
             final String full = line + (line.matches(".*[.!?…]$") ? " " : ". ");
-            final List<int[]> spans = spans(full);
+            final List<int[]> spans = spans(full, s);
             if (spans.size() < 3) continue;
             used++;
             words += spans.size();
@@ -68,7 +71,7 @@ public final class ContextBench {
             for (int k = 0; k < spans.size(); k++) { // a letter that needs a long-press, typed without it
                 final int[] sp = spans.get(k);
                 final String w = full.substring(sp[0], sp[1]).replace('’', '\'');
-                final String z = plain(w);
+                final String z = plain(lang, w);
                 if (z.equals(w) || Character.isUpperCase(w.charAt(0)) || !s.isInUse(w) || !s.isInUse(z)) continue;
                 forgotten++;
                 final String bad = full.substring(0, sp[0]) + z + full.substring(sp[1]);
@@ -138,11 +141,10 @@ public final class ContextBench {
                 typos, 100.0 * plainRight / typos, 100.0 * plainWrong / typos, 100.0 * contextRight / typos, 100.0 * contextWrong / typos);
     }
 
-    private static String plain(final String w) {
-        final String marked = "ąćęłńóśżźїґ", plain = "acelnoszzіг";
+    private static String plain(final String lang, final String w) {
         final StringBuilder sb = new StringBuilder();
         for (char ch : w.toCharArray()) {
-            if (ch != '\'') sb.append(marked.indexOf(ch) >= 0 ? plain.charAt(marked.indexOf(ch)) : ch);
+            if (ch != '\'') sb.append(Languages.withoutLongPress(lang, ch));
         }
         return sb.toString();
     }
@@ -151,14 +153,14 @@ public final class ContextBench {
         return k < spans.size() ? spans.get(k)[1] + 1 : full.length();
     }
 
-    private static List<int[]> spans(final String t) {
+    private static List<int[]> spans(final String t, final Suggester s) {
         final List<int[]> out = new ArrayList<>();
         for (int i = 0; i < t.length(); i++) {
             if (!Character.isLetter(t.charAt(i))) continue;
             final int start = i;
             while (i < t.length() && (Character.isLetter(t.charAt(i)) || ((t.charAt(i) == '\'' || t.charAt(i) == '’')
                     && i + 1 < t.length() && Character.isLetter(t.charAt(i + 1))))) i++;
-            out.add(new int[] {start, i});
+            out.add(new int[] {start + s.elision(t.substring(start, i)), i}); // l'homme: only the homme
         }
         return out;
     }

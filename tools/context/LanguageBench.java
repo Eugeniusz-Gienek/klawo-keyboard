@@ -20,9 +20,15 @@ import java.util.zip.GZIPInputStream;
  *     LanguageBench <assets folder> <active> <its sentences.txt> <other> <its sentences.txt> <how many>
  */
 public final class LanguageBench {
+    /** Those that aren't in the app: from -Dmodels=/folder. */
+    private static java.nio.file.Path modelOf(final String assets, final String lang) {
+        return Languages.WITH_CONTEXT.contains(lang) ? Paths.get(assets, "context", lang + ".ctx")
+                : Paths.get(System.getProperty("models"), lang + ".ctx");
+    }
+
     private static ContextChecker load(final String assets, final String lang) throws Exception {
         try (InputStream in = new GZIPInputStream(new FileInputStream(assets + "/dicts/" + lang + ".dict.gz"));
-                FileChannel ch = FileChannel.open(Paths.get(assets + "/context/" + lang + ".ctx"))) {
+                FileChannel ch = FileChannel.open(modelOf(assets, lang))) {
             return new ContextChecker(new Suggester(lang, TrieDictionary.read(in), new UserDictionary(null, new Locale(lang))),
                     new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())));
         }
@@ -39,7 +45,39 @@ public final class LanguageBench {
         return out;
     }
 
+    /** all <assets> <active> <its sentences> <other> <its sentences> <other> <its sentences>... <how many> */
+    private static void several(final String[] a) throws Exception {
+        final int n = Integer.parseInt(a[a.length - 1]);
+        final ContextChecker active = load(a[1], a[2]);
+        final List<ContextChecker> others = new ArrayList<>();
+        for (int i = 4; i + 1 < a.length - 1; i += 2) others.add(load(a[1], a[i]));
+        for (int i = 2; i + 1 < a.length - 1; i += 2) {
+            final int[] right = new int[7], wrong = new int[7];
+            final List<String> lines = sentences(a[i + 1], n);
+            for (String l : lines) {
+                int w = 0;
+                for (int k = 1; k < l.length(); k++) {
+                    if (l.charAt(k) != ' ') continue;
+                    w++;
+                    final ContextChecker found = LanguageDetector.find(active, others, l.substring(0, k + 1), false);
+                    if (found == null) continue;
+                    final boolean ok = found.suggester().getLanguage().equals(a[i]);
+                    for (int m = Math.min(w, 6); m < 7; m++) if (ok) right[m]++; else wrong[m]++;
+                    break;
+                }
+            }
+            System.out.printf("%s typed on %s, first offer right / wrong by word 2: %.1f / %.1f%%, 3: %.1f / %.1f%%, 5: %.1f / %.1f%%, ever: %.1f / %.1f%%%n",
+                    a[i], a[2], 100.0 * right[2] / lines.size(), 100.0 * wrong[2] / lines.size(), 100.0 * right[3] / lines.size(),
+                    100.0 * wrong[3] / lines.size(), 100.0 * right[5] / lines.size(), 100.0 * wrong[5] / lines.size(),
+                    100.0 * right[6] / lines.size(), 100.0 * wrong[6] / lines.size());
+        }
+    }
+
     public static void main(final String[] a) throws Exception {
+        if ("all".equals(a[0])) {
+            several(a);
+            return;
+        }
         final ContextChecker active = load(a[0], a[1]);
         final ContextChecker other = load(a[0], a[3]);
         final int n = Integer.parseInt(a[5]);
@@ -94,7 +132,7 @@ public final class LanguageBench {
             for (int[] sp : spans(l)) {
                 final String x = l.substring(sp[0], sp[1]), before = l.substring(0, sp[0]);
                 if (x.length() < 2 || Character.isUpperCase(x.charAt(0))) continue;
-                final String plain = plain(x);
+                final String plain = plain(a[1], x);
                 for (int kind = 0; kind < 2; kind++) {
                     final int p = r.nextInt(x.length());
                     final char c = letters.charAt(r.nextInt(letters.length()));
@@ -113,10 +151,9 @@ public final class LanguageBench {
                 100.0 * rightNow / Math.max(1, typos), 100.0 * marksRight / Math.max(1, marks), 100.0 * marksNow / Math.max(1, marks));
     }
 
-    private static String plain(final String w) {
-        final String marked = "ąćęłńóśżź", plain = "acelnoszz";
+    private static String plain(final String lang, final String w) {
         final StringBuilder sb = new StringBuilder();
-        for (char c : w.toCharArray()) sb.append(marked.indexOf(c) >= 0 ? plain.charAt(marked.indexOf(c)) : c == '\'' ? "" : "" + c);
+        for (char c : w.toCharArray()) if (c != '\'') sb.append(Languages.withoutLongPress(lang, c));
         return sb.toString();
     }
 

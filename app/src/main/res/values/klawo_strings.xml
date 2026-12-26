@@ -24,6 +24,7 @@
     <string name="klawo_pref_swear_words_summary">Off: you can still type them, the keyboard just never offers them</string>
     <string name="klawo_swear_words_warning">The keyboard will then offer swear words in all languages, and may turn a typo into one. That can happen when you least expect it, say in a message to your boss. Hateful names for people are never offered.</string>
     <string name="klawo_turn_on">Turn on</string>
+    <string name="klawo_turn_off">Turn off</string>
     <string name="klawo_personal_dictionary">Personal dictionary</string>
     <string name="klawo_personal_dictionary_summary">Words you added. Nothing is ever added automatically.</string>
     <string name="klawo_backup">Export and import</string>
@@ -59,6 +60,45 @@
     <string name="klawo_app_language">App language</string>
     <string name="klawo_app_language_summary">Language of these settings, separate from the phone\'s</string>
     <string name="klawo_layout_ukrainian_full">Extra keys: ї ґ ’</string>
+    <string name="klawo_smart">Smarter suggestions</string>
+    <string name="klawo_smart_get">Get smarter suggestions</string>
+    <string name="klawo_smart_get_summary">One file to download, %1$s</string>
+    <string name="klawo_smart_summary">Fixes more typos, points out words that don\'t fit the sentence, and recognises the language while you type.</string>
+    <string name="klawo_smart_summary_short">Fixes more typos and points out words that don\'t fit the sentence.</string>
+    <string name="klawo_smart_file">Language file</string>
+    <string name="klawo_smart_off">You have this file, but it\'s turned off.</string>
+    <string name="klawo_smart_is_off">Smarter suggestions are off</string>
+    <string name="klawo_smart_goes_too">%1$s: the downloaded language file (%2$s) will be deleted, too. You\'d have to download it again later.\n\nIf you just don\'t need this language for a while, turn it off instead. Then everything stays.</string>
+    <string name="klawo_language_off">Off: skipped until you turn it on again</string>
+    <string name="klawo_last_language">One language has to stay on. Turn on another one first, or add one.</string>
+    <string name="klawo_smart_available">Smarter suggestions available</string>
+    <string name="klawo_smart_more">More languages</string>
+    <string name="klawo_smart_more_summary">Smarter suggestions for: %1$s</string>
+    <string name="klawo_smart_about">With this file the keyboard fixes more typos, points out words that don\'t fit the sentence, and recognises the language while you type.</string>
+    <string name="klawo_smart_on">You have this file.</string>
+    <string name="klawo_smart_better">You have this file, and there\'s a better one now. Yours keeps working until you replace it.</string>
+    <string name="klawo_smart_no_internet">The keyboard has no internet access, so your browser does the download. Then come back here and choose the file.</string>
+    <string name="klawo_smart_download">Download (%1$s)</string>
+    <string name="klawo_smart_choose">Choose the downloaded file</string>
+    <string name="klawo_smart_ready">%1$s: ready</string>
+    <string name="klawo_smart_not_needed">The downloaded file isn\'t needed any more. Delete it and free up %1$s?</string>
+    <string name="klawo_smart_delete_download">Delete</string>
+    <string name="klawo_smart_keep_download">Keep</string>
+    <string name="klawo_smart_deleted">Deleted</string>
+    <string name="klawo_smart_cant_delete">The file couldn\'t be deleted from here. You can delete it in your downloads.</string>
+    <string name="klawo_smart_open_downloads">Open downloads</string>
+    <string name="klawo_smart_not_one">That\'s not a language file. Its name starts with “klawo-” and ends with “.lang”.</string>
+    <string name="klawo_smart_damaged">The file is damaged or incomplete. Please download it again.</string>
+    <string name="klawo_smart_newer">This file is for a newer version of the keyboard. Download the right one from here, or update the keyboard.</string>
+    <string name="klawo_smart_download_again">Download again</string>
+    <string name="klawo_smart_other">This file is for another language: %1$s.</string>
+    <string name="klawo_smart_add_anyway">Add it anyway</string>
+    <string name="klawo_smart_no_room">There isn\'t enough free space on the phone. The file needs %1$s.</string>
+    <string name="klawo_smart_free_space">Free up space</string>
+    <string name="klawo_smart_no_browser">There\'s no browser on this phone. You can download the file on another device from this address: %1$s</string>
+    <string name="klawo_smart_copy_address">Copy the address</string>
+    <string name="klawo_smart_remove">Remove this file</string>
+    <string name="klawo_smart_remove_question">Remove this file from the keyboard? You still get suggestions, just simpler ones.</string>
     <string name="klawo_crash_title">Klawo Keyboard crashed last time</string>
     <string name="klawo_crash_copy">Copy &amp; continue</string>
     <string name="klawo_crash_dismiss">Dismiss</string>
@@ -66,6 +106,7 @@
     <string name="klawo_crash_report">Report</string>
     <string name="klawo_crash_paste">Crash report copied. Paste it into the form.</string>
     <string name="klawo_spell_checker_name" translatable="false">Klawo Keyboard</string>
+    <string name="klawo_languages_url" translatable="false">https://eugeniusz-gienek.github.io/klawo-keyboard/languages/</string>
     <string name="klawo_report_url" translatable="false">https://github.com/Eugeniusz-Gienek/klawo-keyboard/issues/new</string>
     <string name="klawo_language_name" translatable="false">%s</string>
 </resources>

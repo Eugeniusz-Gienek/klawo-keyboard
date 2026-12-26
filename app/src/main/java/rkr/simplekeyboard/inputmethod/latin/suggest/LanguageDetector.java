@@ -16,6 +16,8 @@
 
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
+import java.util.List;
+
 /**
  * Notices when you type in another of your languages than the active one, like English on the
  * Polish layout. Every finished word is a vote: how likely is it, after the words before it, in
@@ -38,6 +40,8 @@ public final class LanguageDetector {
     private static final float NOT_BORROWED = -7f;
     // What it takes to believe in a foreign word rather than in a typo that looks like one.
     private static final float FOREIGN_WORD = 1f;
+    // How far the best of several other languages has to be ahead of the second best.
+    private static final float CLEAR_LEAD = 2f;
     private static final float TYPO_COST = 2.5f;
 
     private LanguageDetector() {
@@ -53,6 +57,34 @@ public final class LanguageDetector {
     public static boolean isVerySure(final ContextChecker active, final ContextChecker other, final String text) {
         final float[] e = evidence(active, other, text);
         return e[0] >= VERY_SURE && e[1] >= MIN_WORDS_VERY_SURE;
+    }
+
+    /**
+     * Which of your other languages has the text turned into? Null for none, or if two of them (Spanish
+     * and Portuguese) still look about the same: the next word will tell.
+     */
+    public static ContextChecker find(final ContextChecker active, final List<ContextChecker> others, final String text,
+            final boolean verySure) {
+        for (ContextChecker c : others) {
+            if (!(verySure ? isVerySure(active, c, text) : isSure(active, c, text))) continue;
+            boolean best = true;
+            for (ContextChecker d : others) {
+                if (d != c && lead(d, c, text) < CLEAR_LEAD) best = false;
+            }
+            if (best) return c;
+        }
+        return null;
+    }
+
+    /** How much likelier the whole text is in the language {@code b} than in {@code a}. */
+    private static float lead(final ContextChecker a, final ContextChecker b, final String text) {
+        final float[] pa = a.likelihoods(text);
+        final float[] pb = b.likelihoods(text);
+        float sum = 0;
+        for (int i = 0; i < Math.min(pa.length, pb.length); i++) {
+            if (!Float.isNaN(pa[i]) && !Float.isNaN(pb[i])) sum += Math.max(-MAX_VOTE, Math.min(MAX_VOTE, pb[i] - pa[i]));
+        }
+        return sum;
     }
 
     /** {evidence for the other language, in how many words}; both 0 while the active one fits. */
