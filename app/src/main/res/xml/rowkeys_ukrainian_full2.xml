@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+**
+** Copyright (C) 2026 Eugeniusz Gienek
+**
+** Licensed under the Apache License, Version 2.0 (the "License");
+** you may not use this file except in compliance with the License.
+** You may obtain a copy of the License at
+**
+**     http://www.apache.org/licenses/LICENSE-2.0
+**
+** Unless required by applicable law or agreed to in writing, software
+** distributed under the License is distributed on an "AS IS" BASIS,
+** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+** See the License for the specific language governing permissions and
+** limitations under the License.
+*/
+-->
+
+<merge xmlns:latin="http://schemas.android.com/apk/res-auto">
+    <switch>
+        <case latin:showExtraChars="true">
+            <Key
+                latin:keySpec="ф"
+                latin:keyHintLabel="\@"
+                latin:additionalMoreKeys="\\@" />
+            <Key
+                latin:keySpec="і"
+                latin:keyHintLabel="#"
+                latin:additionalMoreKeys="#"
+                latin:moreKeys="ї" />
+            <Key
+                latin:keySpec="в"
+                latin:keyHintLabel="!text/keyspec_currency"
+                latin:additionalMoreKeys="!text/keyspec_currency" />
+            <Key
+                latin:keySpec="а"
+                latin:keyHintLabel="%"
+                latin:additionalMoreKeys="%" />
+            <Key
+                latin:keySpec="п"
+                latin:keyHintLabel="&amp;"
+                latin:additionalMoreKeys="&amp;" />
+            <Key
+                latin:keySpec="р"
+                latin:keyHintLabel="-"
+                latin:additionalMoreKeys="-"
+                latin:moreKeys="_" />
+            <Key
+                latin:keySpec="о"
+                latin:keyHintLabel="+"
+                latin:additionalMoreKeys="+" />
+            <Key
+                latin:keySpec="л"
+                latin:keyHintLabel="("
+                latin:additionalMoreKeys="(" />
+            <Key
+                latin:keySpec="д"
+                latin:keyHintLabel=")"
+                latin:additionalMoreKeys=")" />
+            <Key
+                latin:keySpec="ж"
+                latin:keyHintLabel="/"
+                latin:additionalMoreKeys="/" />
+            <Key
+                latin:keySpec="є"
+                latin:keyHintLabel="~"
+                latin:additionalMoreKeys="~" />
+            <Key
+                latin:keySpec="&apos;"
+                latin:keyHintLabel="’"
+                latin:additionalMoreKeys="’" />
+        </case>
+        <default>
+            <Key
+                latin:keySpec="ф" />
+            <Key
+                latin:keySpec="і"
+                latin:moreKeys="ї" />
+            <Key
+                latin:keySpec="в" />
+            <Key
+                latin:keySpec="а" />
+            <Key
+                latin:keySpec="п" />
+            <Key
+                latin:keySpec="р" />
+            <Key
+                latin:keySpec="о" />
+            <Key
+                latin:keySpec="л" />
+            <Key
+                latin:keySpec="д" />
+            <Key
+                latin:keySpec="ж" />
+            <Key
+                latin:keySpec="є" />
+            <Key
+                latin:keySpec="&apos;" />
+        </default>
+    </switch>
+</merge>

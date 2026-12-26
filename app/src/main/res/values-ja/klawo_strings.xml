@@ -36,9 +36,14 @@
     <string name="klawo_password_short">%1$d文字以上にしてください</string>
     <string name="klawo_password_mismatch">パスワードが一致しません</string>
     <string name="klawo_backup_saved">保存しました</string>
-    <string name="klawo_backup_failed">うまくいきませんでした。何も変更されていません。</string>
-    <string name="klawo_backup_wrong_password">パスワードが違うか、ファイルが壊れています</string>
-    <string name="klawo_backup_not_one">このキーボードのエクスポートではありません</string>
+    <string name="klawo_backup_failed">うまくいきませんでした。もう一度お試しください。</string>
+    <string name="klawo_backup_wrong_password">パスワードが違うか、ファイルが壊れています。大文字とキーボードの言語を確認して、もう一度お試しください。</string>
+    <string name="klawo_backup_not_one">このキーボードのエクスポートではありません。ファイル名の末尾は「.klawo」です。</string>
+    <string name="klawo_backup_cant_save">そこにはファイルを保存できませんでした。ダウンロードなど、別のフォルダを選んでください。</string>
+    <string name="klawo_backup_cant_open">ファイルを開けませんでした。クラウドにある場合は、先にこの端末にダウンロードしてください。</string>
+    <string name="klawo_try_again">もう一度試す</string>
+    <string name="klawo_choose_file">別のファイルを選ぶ</string>
+    <string name="klawo_choose_folder">別のフォルダを選ぶ</string>
     <string name="klawo_import_words">個人辞書（%1$d）</string>
     <string name="klawo_import_counts">よく使う単語（%1$d）</string>
     <string name="klawo_import_settings">設定</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">キャンセル</string>
     <string name="klawo_app_language">アプリの言語</string>
     <string name="klawo_app_language_summary">この設定画面の言語（スマートフォンの言語とは別に設定できます）</string>
+    <string name="klawo_layout_ukrainian_full">追加キー: ї ґ ’</string>
     <string name="klawo_crash_title">前回 Klawo Keyboard がクラッシュしました</string>
     <string name="klawo_crash_copy">コピーして続行</string>
     <string name="klawo_crash_dismiss">閉じる</string>
     <string name="klawo_crash_copied">クラッシュレポートをコピーしました</string>
+    <string name="klawo_crash_report">報告する</string>
+    <string name="klawo_crash_paste">クラッシュレポートをコピーしました。フォームに貼り付けてください。</string>
 </resources>

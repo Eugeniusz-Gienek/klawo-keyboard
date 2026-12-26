@@ -36,9 +36,14 @@
     <string name="klawo_password_short">Co najmniej %1$d znaków</string>
     <string name="klawo_password_mismatch">Hasła nie są takie same</string>
     <string name="klawo_backup_saved">Zapisano</string>
-    <string name="klawo_backup_failed">Nie udało się. Nic nie zostało zmienione.</string>
-    <string name="klawo_backup_wrong_password">Błędne hasło albo uszkodzony plik</string>
-    <string name="klawo_backup_not_one">To nie jest eksport z tej klawiatury</string>
+    <string name="klawo_backup_failed">Nie udało się. Spróbuj ponownie.</string>
+    <string name="klawo_backup_wrong_password">Błędne hasło albo uszkodzony plik. Sprawdź wielkie litery i język klawiatury, a potem spróbuj ponownie.</string>
+    <string name="klawo_backup_not_one">To nie jest eksport z tej klawiatury. Jej pliki kończą się na „.klawo”.</string>
+    <string name="klawo_backup_cant_save">Nie udało się zapisać pliku w tym miejscu. Wybierz inny folder, na przykład Pobrane.</string>
+    <string name="klawo_backup_cant_open">Nie udało się otworzyć pliku. Jeśli jest w chmurze, najpierw pobierz go na telefon.</string>
+    <string name="klawo_try_again">Spróbuj ponownie</string>
+    <string name="klawo_choose_file">Wybierz inny plik</string>
+    <string name="klawo_choose_folder">Wybierz inny folder</string>
     <string name="klawo_import_words">Słownik osobisty (%1$d)</string>
     <string name="klawo_import_counts">Ulubione słowa (%1$d)</string>
     <string name="klawo_import_settings">Ustawienia</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">Anuluj</string>
     <string name="klawo_app_language">Język aplikacji</string>
     <string name="klawo_app_language_summary">Język tych ustawień, niezależny od języka telefonu</string>
+    <string name="klawo_layout_ukrainian_full">Dodatkowe klawisze: ї ґ ’</string>
     <string name="klawo_crash_title">Klawo Keyboard uległa ostatnio awarii</string>
     <string name="klawo_crash_copy">Kopiuj i kontynuuj</string>
     <string name="klawo_crash_dismiss">Zamknij</string>
     <string name="klawo_crash_copied">Skopiowano raport o awarii</string>
+    <string name="klawo_crash_report">Zgłoś</string>
+    <string name="klawo_crash_paste">Skopiowano raport o awarii. Wklej go do formularza.</string>
 </resources>

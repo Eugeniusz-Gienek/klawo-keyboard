@@ -208,4 +208,37 @@ public class SuggesterTest {
         // both Serbian alphabets
         assertTrue(Rude.isRude("курва", "sr") && Rude.isRude("kurva", "sr"));
     }
+
+    /** 'quoted' keeps its closing quote, and an apostrophe in the wrong place still gets fixed. */
+    @Test
+    public void quotesStay() throws IOException {
+        final String[][] samples = { // language, typed, what it becomes
+                {"en", "word'", null}, {"en", "dogs'", null}, {"en", "teh'", "the'"}, {"en", "dont'", "don't"},
+                {"uk", "слово'", null}, {"uk", "привіт’", null}, {"uk", "сім'я'", null}, {"uk", "сімя'", "сім'я"},
+                {"uk", "украхна'", "Україна'"}, {"uk", "п'", null}};
+        for (String[] s : samples) assertEquals(s[1], s[2], load(s[0]).suggest(s[1], 3).autoCorrection);
+    }
+
+    /** The key table of each language is in its own letters. */
+    @Test
+    public void keysAreInTheRightAlphabet() throws IOException {
+        for (String lang : Languages.ALL) {
+            final Suggester s = load(lang);
+            assertTrue(lang, Languages.aboveSpace(lang).length() >= 4);
+            for (char c : Languages.aboveSpace(lang).toCharArray()) {
+                if ("sr".equals(lang) && c < 128) continue; // its second alphabet
+                assertTrue(lang + ": " + c, s.canSpell(String.valueOf(c)));
+            }
+        }
+    }
+
+    /** One letter of the bottom row was hit instead of the space bar, on either Ukrainian layout. */
+    @Test
+    public void ukrainianLostSpaces() throws IOException {
+        final Suggester uk = load("uk");
+        final String[] pairs = {"йогомтато", "його тато", "добрийтвечір", "добрий вечір",
+                "дякуютза", "дякую за"};
+        for (int i = 0; i < pairs.length; i += 2) assertEquals(pairs[i + 1], uk.suggest(pairs[i], 3).autoCorrection);
+        assertEquals("зв'язок", uk.suggest("зєязок", 3).autoCorrection); // ' is next to є
+    }
 }

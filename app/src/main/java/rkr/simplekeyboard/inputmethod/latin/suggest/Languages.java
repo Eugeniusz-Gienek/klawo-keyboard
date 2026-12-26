@@ -53,6 +53,8 @@ public final class Languages {
         ROWS.put("tr", new String[] {"qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"});
         ROWS.put("el", new String[] {" ςερτυθιοπ", "ασδφγηξκλ", "ζχψωβνμ"});
         ROWS.put("bg", new String[] {"явертъуиопч", "асдфгхйклшщ", "зьцжбнмю"});
+        // the layout with all the letters; the other one is the same without the last key of each row
+        ROWS.put("uk", new String[] {"йцукенгшщзхї", "фівапролджє'", " ячсмитьбюґ"});
         // both of its alphabets, letter for letter on the same keys
         ROWS.put("sr", new String[] {"љњертзуиопшђ", "асдфгхјклчћ", "ѕџцвбнмж", "", "qwertzuiopšđ", "asdfghjklčć", "yxcvbnmž"});
     }
@@ -158,6 +160,7 @@ public final class Languages {
 
     /** The keys right above the space bar, easy to hit instead of it. */
     static String aboveSpace(final String lang) {
+        if ("uk".equals(lang)) return "смитьб"; // с on one layout, б on the other
         final String[] rows = rowsOf(lang);
         final StringBuilder out = new StringBuilder();
         for (int i = 2; i < rows.length; i += 4) { // Serbian has two alphabets

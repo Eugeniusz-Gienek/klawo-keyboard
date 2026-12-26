@@ -36,9 +36,14 @@
     <string name="klawo_password_short">कम से कम %1$d अक्षर</string>
     <string name="klawo_password_mismatch">दोनों पासवर्ड एक जैसे नहीं हैं</string>
     <string name="klawo_backup_saved">सहेजा गया</string>
-    <string name="klawo_backup_failed">यह नहीं हो पाया। कुछ भी नहीं बदला गया।</string>
-    <string name="klawo_backup_wrong_password">गलत पासवर्ड या खराब फ़ाइल</string>
-    <string name="klawo_backup_not_one">यह इस कीबोर्ड का निर्यात नहीं है</string>
+    <string name="klawo_backup_failed">यह काम नहीं किया। कृपया फिर से कोशिश करें।</string>
+    <string name="klawo_backup_wrong_password">गलत पासवर्ड, या फ़ाइल खराब है। बड़े अक्षर और कीबोर्ड की भाषा जाँचें, फिर दोबारा कोशिश करें।</string>
+    <string name="klawo_backup_not_one">यह इस कीबोर्ड का एक्सपोर्ट नहीं है। इसकी फ़ाइलें “.klawo” पर खत्म होती हैं।</string>
+    <string name="klawo_backup_cant_save">फ़ाइल वहाँ सेव नहीं हो सकी। कोई दूसरा फ़ोल्डर चुनें, जैसे Downloads।</string>
+    <string name="klawo_backup_cant_open">फ़ाइल नहीं खुल सकी। अगर वह क्लाउड में है, तो पहले उसे इस फ़ोन पर डाउनलोड करें।</string>
+    <string name="klawo_try_again">फिर से कोशिश करें</string>
+    <string name="klawo_choose_file">दूसरी फ़ाइल चुनें</string>
+    <string name="klawo_choose_folder">दूसरा फ़ोल्डर चुनें</string>
     <string name="klawo_import_words">निजी शब्दकोश (%1$d)</string>
     <string name="klawo_import_counts">पसंदीदा शब्द (%1$d)</string>
     <string name="klawo_import_settings">सेटिंग</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">रद्द करें</string>
     <string name="klawo_app_language">ऐप्लिकेशन की भाषा</string>
     <string name="klawo_app_language_summary">इन सेटिंग की भाषा, फ़ोन की भाषा से अलग</string>
+    <string name="klawo_layout_ukrainian_full">अतिरिक्त कुंजियाँ: ї ґ ’</string>
     <string name="klawo_crash_title">पिछली बार Klawo Keyboard क्रैश हो गया था</string>
     <string name="klawo_crash_copy">कॉपी करें और जारी रखें</string>
     <string name="klawo_crash_dismiss">बंद करें</string>
     <string name="klawo_crash_copied">क्रैश रिपोर्ट कॉपी की गई</string>
+    <string name="klawo_crash_report">रिपोर्ट करें</string>
+    <string name="klawo_crash_paste">क्रैश रिपोर्ट कॉपी हो गई। इसे फ़ॉर्म में पेस्ट करें।</string>
 </resources>

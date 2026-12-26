@@ -36,9 +36,14 @@
     <string name="klawo_password_short">Mindestens %1$d Zeichen</string>
     <string name="klawo_password_mismatch">Die Passwörter stimmen nicht überein</string>
     <string name="klawo_backup_saved">Gespeichert</string>
-    <string name="klawo_backup_failed">Das hat nicht geklappt. Es wurde nichts geändert.</string>
-    <string name="klawo_backup_wrong_password">Falsches Passwort oder beschädigte Datei</string>
-    <string name="klawo_backup_not_one">Das ist kein Export dieser Tastatur</string>
+    <string name="klawo_backup_failed">Das hat nicht geklappt. Bitte versuche es noch einmal.</string>
+    <string name="klawo_backup_wrong_password">Falsches Passwort oder beschädigte Datei. Prüfe die Großbuchstaben und die Tastatursprache und versuche es noch einmal.</string>
+    <string name="klawo_backup_not_one">Das ist kein Export dieser Tastatur. Ihre Dateien enden auf „.klawo“.</string>
+    <string name="klawo_backup_cant_save">Die Datei konnte dort nicht gespeichert werden. Wähle einen anderen Ordner, zum Beispiel Downloads.</string>
+    <string name="klawo_backup_cant_open">Die Datei konnte nicht geöffnet werden. Liegt sie in einer Cloud, lade sie zuerst auf dieses Gerät herunter.</string>
+    <string name="klawo_try_again">Noch einmal versuchen</string>
+    <string name="klawo_choose_file">Andere Datei wählen</string>
+    <string name="klawo_choose_folder">Anderen Ordner wählen</string>
     <string name="klawo_import_words">Persönliches Wörterbuch (%1$d)</string>
     <string name="klawo_import_counts">Lieblingswörter (%1$d)</string>
     <string name="klawo_import_settings">Einstellungen</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">Abbrechen</string>
     <string name="klawo_app_language">App-Sprache</string>
     <string name="klawo_app_language_summary">Sprache dieser Einstellungen, unabhängig von der Sprache des Telefons</string>
+    <string name="klawo_layout_ukrainian_full">Extra-Tasten: ї ґ ’</string>
     <string name="klawo_crash_title">Klawo Keyboard ist beim letzten Mal abgestürzt</string>
     <string name="klawo_crash_copy">Kopieren und weiter</string>
     <string name="klawo_crash_dismiss">Schließen</string>
     <string name="klawo_crash_copied">Absturzbericht kopiert</string>
+    <string name="klawo_crash_report">Melden</string>
+    <string name="klawo_crash_paste">Absturzbericht kopiert. Füge ihn in das Formular ein.</string>
 </resources>

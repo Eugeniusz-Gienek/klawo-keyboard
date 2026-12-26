@@ -262,7 +262,19 @@ public final class Suggester {
 
     /** @param context prefers words that fit what's already written, or null to judge the word alone */
     Result suggest(final String typed, final int maxSuggestions, final Context context) {
-        return suggest(typed, maxSuggestions, context, false);
+        final Result r = suggest(typed, maxSuggestions, context, false);
+        final int end = typed == null ? 0 : typed.length() - 1;
+        if (r.autoCorrection == null || end < 1 || lower(typed).charAt(end) != '\'') return r;
+        // the end of a 'quotation', or an apostrophe in the wrong place (dont' → don't)?
+        final String bare = typed.substring(0, end);
+        if (r.autoCorrection.indexOf('\'') >= 0 && lower(bare).indexOf('\'') < 0) return r;
+        String fix = null;
+        if (!isKnown(bare)) {
+            if (r.autoCorrection.startsWith(bare)) return r; // ' is next to є: сво' → своє
+            fix = suggest(bare, maxSuggestions, context, false).autoCorrection;
+            if (fix != null) fix += typed.charAt(end);
+        }
+        return new Result(typed, r.typedKnown, r.suggestions, fix);
     }
 
     /** @param leaning there's a l' or d' before it, so it can only start with a vowel or an h */

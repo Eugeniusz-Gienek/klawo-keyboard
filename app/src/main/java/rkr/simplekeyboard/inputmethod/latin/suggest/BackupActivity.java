@@ -95,8 +95,7 @@ public final class BackupActivity extends Activity {
         root.addView(mExport);
         mImport = new Button(this);
         mImport.setText(R.string.klawo_import);
-        mImport.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORT));
+        mImport.setOnClickListener(v -> chooseFile());
         root.addView(mImport);
         mBusy = new ProgressBar(this);
         mBusy.setVisibility(ProgressBar.GONE);
@@ -117,7 +116,6 @@ public final class BackupActivity extends Activity {
         if (uri == null) return;
         if (request == EXPORT) {
             final byte[] file = sExport;
-            sExport = null;
             inBackground(() -> {
                 boolean ok = false;
                 try {
@@ -127,16 +125,19 @@ public final class BackupActivity extends Activity {
                     if (!ok) delete(uri); // an empty or broken file looks too much like a backup
                 }
                 return null;
-            }, nothing -> say(R.string.klawo_backup_saved));
+            }, nothing -> {
+                sExport = null;
+                say(R.string.klawo_backup_saved);
+            }, e -> say(R.string.klawo_backup_cant_save, R.string.klawo_choose_folder, this::choosePlace));
         } else if (request == IMPORT) {
             inBackground(() -> readAll(uri), file -> {
                 if (!Backup.looksLikeOne(file)) {
-                    say(R.string.klawo_backup_not_one);
+                    say(R.string.klawo_backup_not_one, R.string.klawo_choose_file, this::chooseFile);
                     return;
                 }
                 sImport = file;
                 askPassword();
-            });
+            }, e -> say(R.string.klawo_backup_cant_open, R.string.klawo_choose_file, this::chooseFile));
         }
     }
 
@@ -161,13 +162,21 @@ public final class BackupActivity extends Activity {
                 dialog.dismiss();
                 inBackground(() -> collect().encrypt(password), file -> {
                     sExport = file;
-                    final String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
-                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
-                            .putExtra(Intent.EXTRA_TITLE, "keyboard-" + day + ".klawo"), EXPORT);
-                });
+                    choosePlace();
+                }, e -> say(R.string.klawo_backup_failed, R.string.klawo_try_again, this::askNewPassword));
             }
         });
+    }
+
+    private void choosePlace() {
+        if (sExport == null) { // Android closed the app while the file picker was open
+            askNewPassword();
+            return;
+        }
+        final String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
+        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_TITLE, "keyboard-" + day + ".klawo"), EXPORT);
     }
 
     private Backup collect() {
@@ -187,6 +196,11 @@ public final class BackupActivity extends Activity {
 
     // ------------------------------------------------------------------ import
 
+    private void chooseFile() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORT);
+    }
+
     private void askPassword() {
         final LinearLayout box = passwordBox();
         final EditText field = passwordField(R.string.klawo_password);
@@ -195,7 +209,13 @@ public final class BackupActivity extends Activity {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     final byte[] file = sImport;
                     final char[] password = field.getText().toString().toCharArray();
-                    if (file != null) inBackground(() -> Backup.decrypt(file, password), this::askWhat);
+                    if (file == null) {
+                        chooseFile();
+                        return;
+                    }
+                    inBackground(() -> Backup.decrypt(file, password), this::askWhat,
+                            e -> say(e instanceof Backup.WrongPasswordException ? R.string.klawo_backup_wrong_password
+                                    : R.string.klawo_backup_failed, R.string.klawo_try_again, this::askPassword));
                 })
                 .setNegativeButton(R.string.klawo_cancel, null));
     }
@@ -217,7 +237,7 @@ public final class BackupActivity extends Activity {
                         RichInputMethodManager.getInstance().reloadSubtypes(this);
                     }
                     say(R.string.klawo_import_done);
-                }))
+                }, e -> say(R.string.klawo_backup_failed, R.string.klawo_try_again, () -> askWhat(b))))
                 .setNegativeButton(R.string.klawo_cancel, null));
     }
 
@@ -286,7 +306,7 @@ public final class BackupActivity extends Activity {
     }
 
     /** Turning a password into a key takes a second or two, on purpose. */
-    private <T> void inBackground(final Callable<T> work, final Then<T> then) {
+    private <T> void inBackground(final Callable<T> work, final Then<T> then, final Then<Exception> otherwise) {
         setBusy(true);
         new Thread(() -> {
             T result = null;
@@ -303,10 +323,8 @@ public final class BackupActivity extends Activity {
                 setBusy(false);
                 if (f == null) {
                     then.run(r);
-                } else if (f instanceof Backup.WrongPasswordException) {
-                    say(R.string.klawo_backup_wrong_password);
                 } else {
-                    say(R.string.klawo_backup_failed);
+                    otherwise.run(f);
                 }
             });
         }).start();
@@ -320,6 +338,13 @@ public final class BackupActivity extends Activity {
 
     private void say(final int message) {
         show(new AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null));
+    }
+
+    /** Something went wrong: says what helps, with a button that does it. */
+    private void say(final int message, final int button, final Runnable whatHelps) {
+        show(new AlertDialog.Builder(this).setMessage(message)
+                .setPositiveButton(button, (d, w) -> whatHelps.run())
+                .setNegativeButton(R.string.klawo_cancel, null));
     }
 
     private AlertDialog show(final AlertDialog.Builder builder) {

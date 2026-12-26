@@ -36,9 +36,14 @@
     <string name="klawo_password_short">Au moins %1$d caractères</string>
     <string name="klawo_password_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="klawo_backup_saved">Enregistré</string>
-    <string name="klawo_backup_failed">Échec. Rien n\'a été modifié.</string>
-    <string name="klawo_backup_wrong_password">Mot de passe incorrect ou fichier endommagé</string>
-    <string name="klawo_backup_not_one">Ce n\'est pas un export de ce clavier</string>
+    <string name="klawo_backup_failed">Ça n\'a pas marché. Réessayez.</string>
+    <string name="klawo_backup_wrong_password">Mot de passe incorrect ou fichier endommagé. Vérifiez les majuscules et la langue du clavier, puis réessayez.</string>
+    <string name="klawo_backup_not_one">Ce n\'est pas une exportation de ce clavier. Ses fichiers se terminent par « .klawo ».</string>
+    <string name="klawo_backup_cant_save">Impossible d\'enregistrer le fichier à cet endroit. Choisissez un autre dossier, par exemple Téléchargements.</string>
+    <string name="klawo_backup_cant_open">Impossible d\'ouvrir le fichier. S\'il est dans un cloud, téléchargez-le d\'abord sur ce téléphone.</string>
+    <string name="klawo_try_again">Réessayer</string>
+    <string name="klawo_choose_file">Choisir un autre fichier</string>
+    <string name="klawo_choose_folder">Choisir un autre dossier</string>
     <string name="klawo_import_words">Dictionnaire personnel (%1$d)</string>
     <string name="klawo_import_counts">Mots favoris (%1$d)</string>
     <string name="klawo_import_settings">Réglages</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">Annuler</string>
     <string name="klawo_app_language">Langue de l\'appli</string>
     <string name="klawo_app_language_summary">Langue de ces paramètres, indépendante de celle du téléphone</string>
+    <string name="klawo_layout_ukrainian_full">Touches en plus : ї ґ ’</string>
     <string name="klawo_crash_title">Klawo Keyboard a planté la dernière fois</string>
     <string name="klawo_crash_copy">Copier et continuer</string>
     <string name="klawo_crash_dismiss">Fermer</string>
     <string name="klawo_crash_copied">Rapport de plantage copié</string>
+    <string name="klawo_crash_report">Signaler</string>
+    <string name="klawo_crash_paste">Rapport de plantage copié. Collez-le dans le formulaire.</string>
 </resources>

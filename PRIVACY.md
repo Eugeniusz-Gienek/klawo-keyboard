@@ -10,7 +10,8 @@ What stays on your phone, inside the keyboard's own storage:
   Just the word and a number. No sentences, no order, no times, no apps. You can switch this off or
   delete it in Settings → Preferences ("Learn my favourite words", "Forget my favourite words")
 - Your settings
-- A crash report if the keyboard crashed. Only you see it, and it's gone once you've looked at it
+- A crash report if the keyboard crashed. Only you see it, and it's gone once you've looked at it. "Report"
+  copies it and opens this project's GitHub page in your browser, where you decide what to send
 
 The word counts are in the folder Android leaves out of backups and phone transfers. Other apps
 can't read it, and after a restart it's encrypted until you unlock the phone for the first time.

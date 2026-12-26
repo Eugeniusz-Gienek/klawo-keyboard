@@ -257,6 +257,7 @@ public final class SubtypeLocaleUtils {
     public static final String LAYOUT_THAI = "thai";
     public static final String LAYOUT_TURKISH_Q = "turkish_q";
     public static final String LAYOUT_TURKISH_F = "turkish_f";
+    public static final String LAYOUT_UKRAINIAN_FULL = "ukrainian_full";
     public static final String LAYOUT_URDU = "urdu";
     public static final String LAYOUT_UZBEK = "uzbek";
 
@@ -478,8 +479,11 @@ public final class SubtypeLocaleUtils {
                 case LOCALE_BELARUSIAN_BELARUS:
                 case LOCALE_KAZAKH:
                 case LOCALE_KYRGYZ:
+                    addLayout(LAYOUT_EAST_SLAVIC);
+                    break;
                 case LOCALE_UKRAINIAN:
                     addLayout(LAYOUT_EAST_SLAVIC);
+                    addLayout(LAYOUT_UKRAINIAN_FULL, R.string.klawo_layout_ukrainian_full);
                     break;
                 case LOCALE_BULGARIAN:
                     addLayout(LAYOUT_BULGARIAN);

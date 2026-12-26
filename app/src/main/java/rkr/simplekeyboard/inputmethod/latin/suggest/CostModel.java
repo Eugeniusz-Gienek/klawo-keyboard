@@ -68,15 +68,13 @@ public final class CostModel {
         switch (lang) {
             case "uk":
                 // the first two rows sit exactly above each other, the third starts one key later
-                m.addAlignedKeyboard("йцукенгшщзх", "фівапролджє", " ячсмитьбю");
+                m.addAlignedKeyboard(Languages.rowsOf(lang));
                 m.addPair('е', 'и', 0.5f); // unstressed, they sound the same (зелиний → зелений)
                 m.mSoftSign = SOFT_SIGN;
                 m.addPair('і', 'и', 0.4f);
                 m.addPair('і', 'ї', DIACRITIC);
                 m.addPair('е', 'є', DIACRITIC);
                 m.addPair('г', 'ґ', DIACRITIC);
-                m.addPair('и', 'ы', DIACRITIC);
-                m.addPair('е', 'э', DIACRITIC);
                 m.addPair('і', 'i', 0.1f); // Latin i typed instead of Cyrillic і
                 break;
             case "pl":

@@ -36,9 +36,14 @@
     <string name="klawo_password_short">Alespoň %1$d znaků</string>
     <string name="klawo_password_mismatch">Hesla se neshodují</string>
     <string name="klawo_backup_saved">Uloženo</string>
-    <string name="klawo_backup_failed">Nepovedlo se. Nic se nezměnilo.</string>
-    <string name="klawo_backup_wrong_password">Špatné heslo nebo poškozený soubor</string>
-    <string name="klawo_backup_not_one">Tohle není export z této klávesnice</string>
+    <string name="klawo_backup_failed">Nepovedlo se to. Zkuste to prosím znovu.</string>
+    <string name="klawo_backup_wrong_password">Nesprávné heslo, nebo je soubor poškozený. Zkontrolujte velká písmena a jazyk klávesnice a zkuste to znovu.</string>
+    <string name="klawo_backup_not_one">Tohle není export z této klávesnice. Její soubory končí na „.klawo“.</string>
+    <string name="klawo_backup_cant_save">Soubor se tam nepodařilo uložit. Vyberte jinou složku, například Stažené.</string>
+    <string name="klawo_backup_cant_open">Soubor se nepodařilo otevřít. Pokud je v cloudu, nejdřív ho stáhněte do telefonu.</string>
+    <string name="klawo_try_again">Zkusit znovu</string>
+    <string name="klawo_choose_file">Vybrat jiný soubor</string>
+    <string name="klawo_choose_folder">Vybrat jinou složku</string>
     <string name="klawo_import_words">Osobní slovník (%1$d)</string>
     <string name="klawo_import_counts">Oblíbená slova (%1$d)</string>
     <string name="klawo_import_settings">Nastavení</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">Zrušit</string>
     <string name="klawo_app_language">Jazyk aplikace</string>
     <string name="klawo_app_language_summary">Jazyk tohoto nastavení, nezávisle na jazyku telefonu</string>
+    <string name="klawo_layout_ukrainian_full">Klávesy navíc: ї ґ ’</string>
     <string name="klawo_crash_title">Klawo Keyboard minule spadla</string>
     <string name="klawo_crash_copy">Kopírovat a pokračovat</string>
     <string name="klawo_crash_dismiss">Zavřít</string>
     <string name="klawo_crash_copied">Hlášení o pádu zkopírováno</string>
+    <string name="klawo_crash_report">Nahlásit</string>
+    <string name="klawo_crash_paste">Zpráva o pádu zkopírována. Vložte ji do formuláře.</string>
 </resources>

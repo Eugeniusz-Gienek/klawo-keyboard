@@ -36,9 +36,14 @@
     <string name="klawo_password_short">%1$d자 이상 입력하세요</string>
     <string name="klawo_password_mismatch">비밀번호가 서로 다릅니다</string>
     <string name="klawo_backup_saved">저장됨</string>
-    <string name="klawo_backup_failed">실패했습니다. 아무것도 변경되지 않았습니다.</string>
-    <string name="klawo_backup_wrong_password">비밀번호가 틀렸거나 파일이 손상되었습니다</string>
-    <string name="klawo_backup_not_one">이 키보드에서 내보낸 파일이 아닙니다</string>
+    <string name="klawo_backup_failed">작업을 완료하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="klawo_backup_wrong_password">비밀번호가 틀렸거나 파일이 손상되었습니다. 대문자와 키보드 언어를 확인한 후 다시 시도해 주세요.</string>
+    <string name="klawo_backup_not_one">이 키보드에서 내보낸 파일이 아닙니다. 파일 이름은 ‘.klawo’로 끝납니다.</string>
+    <string name="klawo_backup_cant_save">그 위치에 파일을 저장할 수 없습니다. 다운로드 같은 다른 폴더를 선택해 주세요.</string>
+    <string name="klawo_backup_cant_open">파일을 열 수 없습니다. 클라우드에 있는 파일이라면 먼저 이 휴대전화에 다운로드해 주세요.</string>
+    <string name="klawo_try_again">다시 시도</string>
+    <string name="klawo_choose_file">다른 파일 선택</string>
+    <string name="klawo_choose_folder">다른 폴더 선택</string>
     <string name="klawo_import_words">개인 사전 (%1$d)</string>
     <string name="klawo_import_counts">자주 쓰는 단어 (%1$d)</string>
     <string name="klawo_import_settings">설정</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">취소</string>
     <string name="klawo_app_language">앱 언어</string>
     <string name="klawo_app_language_summary">휴대전화 언어와 별도로 이 설정의 언어를 지정합니다</string>
+    <string name="klawo_layout_ukrainian_full">추가 키: ї ґ ’</string>
     <string name="klawo_crash_title">지난번에 Klawo Keyboard가 비정상 종료되었습니다</string>
     <string name="klawo_crash_copy">복사 후 계속</string>
     <string name="klawo_crash_dismiss">닫기</string>
     <string name="klawo_crash_copied">오류 보고서를 복사했습니다</string>
+    <string name="klawo_crash_report">신고</string>
+    <string name="klawo_crash_paste">비정상 종료 보고서를 복사했습니다. 양식에 붙여넣어 주세요.</string>
 </resources>

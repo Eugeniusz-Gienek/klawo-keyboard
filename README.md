@@ -49,6 +49,8 @@ No ads, no account, no tracking.
 - The Ukrainian dictionary is a big one: 3.4 million word forms, with everyday words that the strict
   dictionaries don't like (`парковка`), IT slang (`задеплоїв`, `запушила`) and Galician words
   (`файна кобіта`, `ровер`, `філіжанка`) because those are words too
+- Two layouts for Ukrainian: the usual one with eleven keys in a row, and a fuller one where `ї`, `ґ`
+  and the apostrophe have their own keys (Settings → Languages → Ukrainian)
 - Swear words can be typed like any other word, but they are suggested only if you turn that on
 - Export and import of your words and settings, encrypted with your password
 - And what Simple Keyboard had: number row, height, your own colours, swipe on space to move the
@@ -66,8 +68,8 @@ one too many), so real life will differ a bit:
 | real words typed by mistake (neighbouring key) that got the right hint | 79% | 79% | 82% |
 | hints on words that were fine, per 1000 words | 0.2 | 1.3 | 1.0 |
 | typos autocorrect fixes right / makes worse | 79% / 5% | 79% / 4% | 73% / 4% |
-| lost spaces (`ofthe`) it fixes right / makes worse | 88% / 1% | 78% / 4% | 82% / 2% |
-| the same with typos in both words | 42% / 8% | 39% / 9% | 48% / 5% |
+| lost spaces (`ofthe`) it fixes right / makes worse | 88% / 1% | 78% / 4% | 78% / 5% |
+| the same with typos in both words | 42% / 8% | 39% / 9% | 47% / 7% |
 
 The other languages have no context check, so autocorrect sees just one word at a time. There it fixes
 between a half (Latvian, Galician) and three quarters (Greek, Dutch, Portuguese) of the typos and makes

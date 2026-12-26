@@ -1,0 +1,6 @@
+Ukrainian: a second layout where ї, ґ and the apostrophe have their own keys. Turn it on in Settings → Languages → Ukrainian. The layout you have now stays the default.
+
+Fixed:
+- Ukrainian: a letter hit instead of the space bar is now recognised ("йогомтато" → "його тато")
+- Autocorrect no longer eats the closing quote in 'word'
+- Error messages in export, import and crash reports now say what to do and have a button for it

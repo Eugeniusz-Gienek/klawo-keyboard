@@ -18,11 +18,13 @@ package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -33,7 +35,8 @@ import rkr.simplekeyboard.inputmethod.latin.settings.SettingsActivity;
 
 /**
  * What the app icon opens. Normally it goes straight to the settings; if the keyboard crashed
- * since last time, it first shows the crash report with a Copy button (nothing is sent anywhere).
+ * since last time, it first shows the crash report. "Report" copies it and opens the form for it in
+ * the browser; the keyboard itself never sends anything.
  */
 public final class StartActivity extends Activity {
 
@@ -58,9 +61,20 @@ public final class StartActivity extends Activity {
                 .setTitle(R.string.klawo_crash_title)
                 .setView(scroll)
                 .setCancelable(false)
-                .setPositiveButton(R.string.klawo_crash_copy, (d, w) -> {
-                    final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Klawo Keyboard crash", crash));
+                .setPositiveButton(R.string.klawo_crash_report, (d, w) -> {
+                    copy(crash);
+                    CrashLog.clear(this);
+                    openSettings();
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.klawo_report_url))));
+                        Toast.makeText(this, R.string.klawo_crash_paste, Toast.LENGTH_LONG).show();
+                    } catch (ActivityNotFoundException e) { // no browser: here's where to go
+                        Toast.makeText(this, getString(R.string.klawo_crash_copied) + "\n"
+                                + getString(R.string.klawo_report_url), Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNeutralButton(R.string.klawo_crash_copy, (d, w) -> {
+                    copy(crash);
                     Toast.makeText(this, R.string.klawo_crash_copied, Toast.LENGTH_SHORT).show();
                     CrashLog.clear(this);
                     openSettings();
@@ -70,6 +84,11 @@ public final class StartActivity extends Activity {
                     openSettings();
                 })
                 .show();
+    }
+
+    private void copy(final String crash) {
+        final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Klawo Keyboard crash", crash));
     }
 
     private void openSettings() {

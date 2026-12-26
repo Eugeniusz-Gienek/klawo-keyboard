@@ -36,9 +36,14 @@
     <string name="klawo_password_short">至少 %1$d 個字元</string>
     <string name="klawo_password_mismatch">兩次輸入的密碼不一致</string>
     <string name="klawo_backup_saved">已儲存</string>
-    <string name="klawo_backup_failed">操作失敗，未做任何變更。</string>
-    <string name="klawo_backup_wrong_password">密碼錯誤或檔案已損毀</string>
-    <string name="klawo_backup_not_one">這不是此鍵盤匯出的檔案</string>
+    <string name="klawo_backup_failed">操作未成功，請再試一次。</string>
+    <string name="klawo_backup_wrong_password">密碼錯誤，或檔案已損壞。請檢查大寫字母和鍵盤語言，然後再試一次。</string>
+    <string name="klawo_backup_not_one">這不是此鍵盤匯出的檔案。其檔名以「.klawo」結尾。</string>
+    <string name="klawo_backup_cant_save">無法將檔案儲存到該位置。請選擇其他資料夾，例如「下載」。</string>
+    <string name="klawo_backup_cant_open">無法開啟該檔案。如果檔案在雲端，請先下載到這支手機。</string>
+    <string name="klawo_try_again">再試一次</string>
+    <string name="klawo_choose_file">選擇其他檔案</string>
+    <string name="klawo_choose_folder">選擇其他資料夾</string>
     <string name="klawo_import_words">個人字典（%1$d）</string>
     <string name="klawo_import_counts">常用字詞（%1$d）</string>
     <string name="klawo_import_settings">設定</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">取消</string>
     <string name="klawo_app_language">應用程式語言</string>
     <string name="klawo_app_language_summary">這些設定的語言，與手機語言分開設定</string>
+    <string name="klawo_layout_ukrainian_full">額外按鍵：ї ґ ’</string>
     <string name="klawo_crash_title">Klawo Keyboard 上次發生當機</string>
     <string name="klawo_crash_copy">複製並繼續</string>
     <string name="klawo_crash_dismiss">關閉</string>
     <string name="klawo_crash_copied">已複製當機報告</string>
+    <string name="klawo_crash_report">回報</string>
+    <string name="klawo_crash_paste">已複製當機報告。請將其貼到表單中。</string>
 </resources>

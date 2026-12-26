@@ -78,6 +78,7 @@ public class BackupScreenTest {
         for (String locale : new String[] {"uk", "pl", "en_US"}) {
             imm.addSubtype(SubtypeLocaleUtils.getSubtypes(locale, mApp.getResources()).get(0));
         }
+        imm.addSubtype(SubtypeLocaleUtils.getSubtype("uk", SubtypeLocaleUtils.LAYOUT_UKRAINIAN_FULL, mApp.getResources()));
         final TreeSet<String> layouts = layouts(imm);
         mWords.getUserDictionary("uk").add("ґешефтик");
         mWords.getUserDictionary("pl").add("Klawo");
@@ -104,7 +105,13 @@ public class BackupScreenTest {
         assertEquals(mApp.getString(R.string.klawo_backup_wrong_password), message());
         assertTrue(mWords.getUserDictionary("uk").words().isEmpty());
 
-        pick(screen, file, PASSWORD);
+        final AlertDialog wrong = ShadowAlertDialog.getLatestAlertDialog();
+        press(AlertDialog.BUTTON_POSITIVE); // try again, without choosing the file again
+        waitFor(() -> ShadowAlertDialog.getLatestAlertDialog() != wrong);
+        final AlertDialog again = ShadowAlertDialog.getLatestAlertDialog();
+        fill(PASSWORD);
+        press(AlertDialog.BUTTON_POSITIVE);
+        waitFor(() -> ShadowAlertDialog.getLatestAlertDialog() != again);
         press(AlertDialog.BUTTON_POSITIVE); // words, favourites and settings are all ticked
         waitFor(() -> mApp.getString(R.string.klawo_import_done).equals(message()));
         assertEquals(Arrays.asList("ґешефтик"), mWords.getUserDictionary("uk").words());
@@ -113,6 +120,52 @@ public class BackupScreenTest {
         assertTrue(mPrefs.getBoolean(Settings.PREF_SWEAR_WORDS, false));
         assertEquals(7, mPrefs.getInt("some_number", 0));
         assertEquals(layouts, layouts(imm));
+    }
+
+    /** Every dead end has a button that leads out of it. */
+    @Test
+    public void whatHelps() throws Exception {
+        final BackupActivity screen = Robolectric.buildActivity(BackupActivity.class).setup().get();
+        final ShadowActivity shadow = Shadow.extract(screen);
+        final ShadowContentResolver files = Shadow.extract(mApp.getContentResolver());
+
+        files.registerInputStreamSupplier(FILE, () -> new ByteArrayInputStream("a shopping list".getBytes(StandardCharsets.UTF_8)));
+        button(screen, R.string.klawo_import).performClick();
+        shadow.receiveResult(shadow.getNextStartedActivityForResult().intent, Activity.RESULT_OK, new Intent().setData(FILE));
+        waitFor(() -> mApp.getString(R.string.klawo_backup_not_one).equals(message()));
+        press(AlertDialog.BUTTON_POSITIVE);
+        final Intent picker = shadow.getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.getAction());
+
+        files.registerInputStreamSupplier(FILE, () -> {
+            throw new IllegalStateException("no connection");
+        });
+        shadow.receiveResult(picker, Activity.RESULT_OK, new Intent().setData(FILE));
+        waitFor(() -> mApp.getString(R.string.klawo_backup_cant_open).equals(message()));
+        press(AlertDialog.BUTTON_NEGATIVE);
+
+        // the card is full: choose another place, without typing the password again
+        button(screen, R.string.klawo_export).performClick();
+        fill(PASSWORD, PASSWORD);
+        press(AlertDialog.BUTTON_POSITIVE);
+        waitFor(() -> shadow.peekNextStartedActivityForResult() != null);
+        files.registerOutputStream(FILE, new java.io.OutputStream() {
+            @Override
+            public void write(final int b) throws java.io.IOException {
+                throw new java.io.IOException("full");
+            }
+        });
+        shadow.receiveResult(shadow.getNextStartedActivityForResult().intent, Activity.RESULT_OK, new Intent().setData(FILE));
+        waitFor(() -> mApp.getString(R.string.klawo_backup_cant_save).equals(message()));
+        press(AlertDialog.BUTTON_POSITIVE);
+        final Intent place = shadow.getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, place.getAction());
+        final ByteArrayOutputStream file = new ByteArrayOutputStream();
+        files.registerOutputStream(FILE, file);
+        files.registerInputStreamSupplier(FILE, () -> new ByteArrayInputStream(file.toByteArray()));
+        shadow.receiveResult(place, Activity.RESULT_OK, new Intent().setData(FILE));
+        waitFor(() -> mApp.getString(R.string.klawo_backup_saved).equals(message()));
+        assertTrue(file.size() > 0);
     }
 
     private byte[] export() throws Exception {

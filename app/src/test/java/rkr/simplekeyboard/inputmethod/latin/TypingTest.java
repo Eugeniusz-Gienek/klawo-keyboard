@@ -270,6 +270,26 @@ public class TypingTest {
     }
 
     @Test
+    public void ukrainianWithAllTheKeys() {
+        final RichInputMethodManager imm = RichInputMethodManager.getInstance();
+        final Subtype full = SubtypeLocaleUtils.getSubtype("uk", SubtypeLocaleUtils.LAYOUT_UKRAINIAN_FULL,
+                mIme.getResources());
+        switchTo("uk");
+        imm.addSubtype(full);
+        imm.setCurrentSubtype(full);
+        ShadowLooper.idleMainLooper();
+        assertEquals(full, imm.getCurrentSubtype());
+        type("її сім'я має ґанок, 'їжак' каже добрийтвечір ");
+        assertEquals("її сім'я має ґанок, 'їжак' каже добрий вечір ", text());
+        // switching languages leads back to the layout you use, not to the first one
+        switchTo("en_US");
+        imm.removeSubtype(SubtypeLocaleUtils.getSubtypes("uk", mIme.getResources()).get(0));
+        imm.setCurrentSubtype(new java.util.Locale("uk"));
+        assertEquals(full, imm.getCurrentSubtype());
+        imm.removeSubtype(full);
+    }
+
+    @Test
     public void polish() {
         switchTo("pl");
         type("wiem, ze to ");

@@ -69,13 +69,13 @@ Lost spaces, fixed right (made worse), same kinds of sentences (`SpaceBench.java
 
 | | English | Polish | Ukrainian |
 |---|---|---|---|
-| no space (`ofthe`), no typos | 88% (1%) / 80% (1%) | 78% (4%) / 74% (3%) | 82% (2%) / 56% (6%) |
-| no space, a typo in one word | 61% (12%) / 48% (11%) | 57% (10%) / 57% (6%) | 63% (7%) / 41% (8%) |
-| no space, typos in both words | 42% (8%) / 29% (8%) | 39% (9%) / 38% (4%) | 48% (5%) / 25% (4%) |
-| wrong key (`ofbthe`), no typos | 93% (1%) / 92% (0%) | 90% (1%) / 84% (1%) | 91% (1%) / 75% (1%) |
-| wrong key, a typo in one word | 71% (7%) / 57% (7%) | 70% (5%) / 61% (4%) | 68% (5%) / 49% (5%) |
-| wrong key, typos in both words | 48% (7%) / 32% (9%) | 48% (5%) / 44% (5%) | 47% (4%) / 26% (5%) |
-| right words torn apart, per 1000 | 0.1 / 0.4 | 0.1 / 0.2 | 0.1 / 0.2 |
+| no space (`ofthe`), no typos | 88% (1%) / 80% (1%) | 78% (4%) / 74% (3%) | 78% (5%) / 56% (6%) |
+| no space, a typo in one word | 61% (12%) / 48% (11%) | 57% (10%) / 57% (6%) | 62% (8%) / 39% (7%) |
+| no space, typos in both words | 42% (8%) / 29% (8%) | 39% (9%) / 38% (4%) | 47% (7%) / 26% (7%) |
+| wrong key (`ofbthe`), no typos | 93% (1%) / 92% (0%) | 90% (1%) / 84% (1%) | 89% (1%) / 72% (3%) |
+| wrong key, a typo in one word | 71% (7%) / 57% (7%) | 70% (5%) / 61% (4%) | 68% (9%) / 49% (4%) |
+| wrong key, typos in both words | 48% (7%) / 32% (9%) | 48% (5%) / 44% (5%) | 53% (7%) / 26% (5%) |
+| right words torn apart, per 1000 | 0.1 / 0.4 | 0.1 / 0.2 | 0.1 / 0.3 |
 
 Without the space finder none of these were fixed, and up to a quarter turned into some wrong word.
 

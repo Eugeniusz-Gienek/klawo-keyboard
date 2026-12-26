@@ -3873,8 +3873,7 @@ public final class KeyboardTextsTable {
         /* keyspec_east_slavic_row2_11 */ "\u0454",
         // U+0438: "и" CYRILLIC SMALL LETTER I
         /* keyspec_east_slavic_row3_5 */ "\u0438",
-        // U+044A: "ъ" CYRILLIC SMALL LETTER HARD SIGN
-        /* morekeys_cyrillic_soft_sign */ "\u044A,\u044B",
+        /* morekeys_cyrillic_soft_sign */ null,
         /* keyspec_symbols_1 ~ */
         null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
         null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
@@ -3887,13 +3886,6 @@ public final class KeyboardTextsTable {
         /* morekeys_cyrillic_en */ null,
         // U+0491: "ґ" CYRILLIC SMALL LETTER GHE WITH UPTURN
         /* morekeys_cyrillic_ghe */ "\u0491",
-        /* morekeys_cyrillic_o */ null,
-        /* morekeys_cyrillic_i */ null,
-        null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null,
-        // U+044D: "э" CYRILLIC SMALL LETTER E
-        /* #119: morekeys_east_slavic_row2_11 */ "\u044d",
     };
 
     /* Locale ur: Urdu */

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+**
+** Copyright (C) 2026 Eugeniusz Gienek
+**
+** Licensed under the Apache License, Version 2.0 (the "License");
+** you may not use this file except in compliance with the License.
+** You may obtain a copy of the License at
+**
+**     http://www.apache.org/licenses/LICENSE-2.0
+**
+** Unless required by applicable law or agreed to in writing, software
+** distributed under the License is distributed on an "AS IS" BASIS,
+** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+** See the License for the specific language governing permissions and
+** limitations under the License.
+*/
+-->
+
+<!-- The Ukrainian layout with keys of their own for ї, ґ and the apostrophe. The symbols on long
+     press are where the QWERTY layout has them. -->
+<merge xmlns:latin="http://schemas.android.com/apk/res-auto">
+    <switch>
+        <case
+            latin:showNumberRow="true"
+            latin:showExtraChars="true">
+            <Key
+                latin:keySpec="й"
+                latin:keyHintLabel="_"
+                latin:additionalMoreKeys="_" />
+            <Key
+                latin:keySpec="ц"
+                latin:keyHintLabel="\\"
+                latin:additionalMoreKeys="\\\\" />
+            <Key
+                latin:keySpec="у"
+                latin:keyHintLabel="|"
+                latin:additionalMoreKeys="\\|" />
+            <Key
+                latin:keySpec="к"
+                latin:keyHintLabel="="
+                latin:additionalMoreKeys="=" />
+            <Key
+                latin:keySpec="е"
+                latin:keyHintLabel="["
+                latin:additionalMoreKeys="!text/keyspec_left_square_bracket" />
+            <Key
+                latin:keySpec="н"
+                latin:keyHintLabel="]"
+                latin:additionalMoreKeys="!text/keyspec_right_square_bracket" />
+            <Key
+                latin:keySpec="г"
+                latin:keyHintLabel="&lt;"
+                latin:additionalMoreKeys="&lt;"
+                latin:moreKeys="ґ" />
+            <Key
+                latin:keySpec="ш"
+                latin:keyHintLabel="&gt;"
+                latin:additionalMoreKeys="&gt;" />
+            <Key
+                latin:keySpec="щ"
+                latin:keyHintLabel="{"
+                latin:additionalMoreKeys="!text/keyspec_left_curly_bracket" />
+            <Key
+                latin:keySpec="з"
+                latin:keyHintLabel="}"
+                latin:additionalMoreKeys="!text/keyspec_right_curly_bracket" />
+            <Key
+                latin:keySpec="х"
+                latin:keyHintLabel="°"
+                latin:additionalMoreKeys="°" />
+            <Key
+                latin:keySpec="ї"
+                latin:keyHintLabel="`"
+                latin:additionalMoreKeys="`" />
+        </case>
+        <case latin:showNumberRow="true">
+            <Key
+                latin:keySpec="й" />
+            <Key
+                latin:keySpec="ц" />
+            <Key
+                latin:keySpec="у" />
+            <Key
+                latin:keySpec="к" />
+            <Key
+                latin:keySpec="е" />
+            <Key
+                latin:keySpec="н" />
+            <Key
+                latin:keySpec="г"
+                latin:moreKeys="ґ" />
+            <Key
+                latin:keySpec="ш" />
+            <Key
+                latin:keySpec="щ" />
+            <Key
+                latin:keySpec="з" />
+            <Key
+                latin:keySpec="х" />
+            <Key
+                latin:keySpec="ї" />
+        </case>
+        <default>
+            <Key
+                latin:keySpec="й"
+                latin:keyHintLabel="1"
+                latin:additionalMoreKeys="1" />
+            <Key
+                latin:keySpec="ц"
+                latin:keyHintLabel="2"
+                latin:additionalMoreKeys="2" />
+            <Key
+                latin:keySpec="у"
+                latin:keyHintLabel="3"
+                latin:additionalMoreKeys="3" />
+            <Key
+                latin:keySpec="к"
+                latin:keyHintLabel="4"
+                latin:additionalMoreKeys="4" />
+            <Key
+                latin:keySpec="е"
+                latin:keyHintLabel="5"
+                latin:additionalMoreKeys="5" />
+            <Key
+                latin:keySpec="н"
+                latin:keyHintLabel="6"
+                latin:additionalMoreKeys="6" />
+            <Key
+                latin:keySpec="г"
+                latin:keyHintLabel="7"
+                latin:additionalMoreKeys="7"
+                latin:moreKeys="ґ" />
+            <Key
+                latin:keySpec="ш"
+                latin:keyHintLabel="8"
+                latin:additionalMoreKeys="8" />
+            <Key
+                latin:keySpec="щ"
+                latin:keyHintLabel="9"
+                latin:additionalMoreKeys="9" />
+            <Key
+                latin:keySpec="з"
+                latin:keyHintLabel="0"
+                latin:additionalMoreKeys="0" />
+            <Key
+                latin:keySpec="х" />
+            <Key
+                latin:keySpec="ї" />
+        </default>
+    </switch>
+</merge>

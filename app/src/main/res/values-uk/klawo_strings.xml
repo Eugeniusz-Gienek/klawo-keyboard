@@ -36,9 +36,14 @@
     <string name="klawo_password_short">Щонайменше %1$d символів</string>
     <string name="klawo_password_mismatch">Паролі не збігаються</string>
     <string name="klawo_backup_saved">Збережено</string>
-    <string name="klawo_backup_failed">Не вдалося. Нічого не змінено.</string>
-    <string name="klawo_backup_wrong_password">Неправильний пароль або файл пошкоджено</string>
-    <string name="klawo_backup_not_one">Це не експорт із цієї клавіатури</string>
+    <string name="klawo_backup_failed">Не вдалося. Спробуйте ще раз.</string>
+    <string name="klawo_backup_wrong_password">Неправильний пароль або файл пошкоджено. Перевірте великі літери та мову клавіатури і спробуйте ще раз.</string>
+    <string name="klawo_backup_not_one">Це не експорт із цієї клавіатури. Її файли закінчуються на «.klawo».</string>
+    <string name="klawo_backup_cant_save">Не вдалося зберегти файл у цьому місці. Виберіть іншу теку, наприклад «Завантаження».</string>
+    <string name="klawo_backup_cant_open">Не вдалося відкрити файл. Якщо він у хмарі, спершу завантажте його на телефон.</string>
+    <string name="klawo_try_again">Спробувати ще раз</string>
+    <string name="klawo_choose_file">Вибрати інший файл</string>
+    <string name="klawo_choose_folder">Вибрати іншу теку</string>
     <string name="klawo_import_words">Особистий словник (%1$d)</string>
     <string name="klawo_import_counts">Улюблені слова (%1$d)</string>
     <string name="klawo_import_settings">Налаштування</string>
@@ -53,8 +58,11 @@
     <string name="klawo_cancel">Скасувати</string>
     <string name="klawo_app_language">Мова застосунку</string>
     <string name="klawo_app_language_summary">Мова цих налаштувань, окремо від мови телефона</string>
+    <string name="klawo_layout_ukrainian_full">Окремі клавіші: ї ґ ’</string>
     <string name="klawo_crash_title">Минулого разу Klawo Keyboard аварійно завершилася</string>
     <string name="klawo_crash_copy">Копіювати й продовжити</string>
     <string name="klawo_crash_dismiss">Закрити</string>
     <string name="klawo_crash_copied">Звіт про збій скопійовано</string>
+    <string name="klawo_crash_report">Повідомити</string>
+    <string name="klawo_crash_paste">Звіт про збій скопійовано. Вставте його у форму.</string>
 </resources>

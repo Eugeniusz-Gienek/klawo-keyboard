@@ -36,9 +36,14 @@
     <string name="klawo_password_short">At least %1$d characters, please</string>
     <string name="klawo_password_mismatch">The two passwords aren\'t the same</string>
     <string name="klawo_backup_saved">Saved</string>
-    <string name="klawo_backup_failed">That didn\'t work. Nothing was changed.</string>
-    <string name="klawo_backup_wrong_password">Wrong password, or the file is damaged</string>
-    <string name="klawo_backup_not_one">That\'s not an export from this keyboard</string>
+    <string name="klawo_backup_failed">That didn\'t work. Please try again.</string>
+    <string name="klawo_backup_wrong_password">Wrong password, or the file is damaged. Check the capital letters and the keyboard language, then try again.</string>
+    <string name="klawo_backup_not_one">That\'s not an export from this keyboard. Its files end with “.klawo”.</string>
+    <string name="klawo_backup_cant_save">The file couldn\'t be saved there. Choose another folder, for example Downloads.</string>
+    <string name="klawo_backup_cant_open">The file couldn\'t be opened. If it\'s in a cloud, download it to this phone first.</string>
+    <string name="klawo_try_again">Try again</string>
+    <string name="klawo_choose_file">Choose another file</string>
+    <string name="klawo_choose_folder">Choose another folder</string>
     <string name="klawo_import_words">Personal dictionary (%1$d)</string>
     <string name="klawo_import_counts">Favourite words (%1$d)</string>
     <string name="klawo_import_settings">Settings</string>
@@ -53,10 +58,14 @@
     <string name="klawo_cancel">Cancel</string>
     <string name="klawo_app_language">App language</string>
     <string name="klawo_app_language_summary">Language of these settings, separate from the phone\'s</string>
+    <string name="klawo_layout_ukrainian_full">Extra keys: ї ґ ’</string>
     <string name="klawo_crash_title">Klawo Keyboard crashed last time</string>
     <string name="klawo_crash_copy">Copy &amp; continue</string>
     <string name="klawo_crash_dismiss">Dismiss</string>
     <string name="klawo_crash_copied">Crash report copied</string>
+    <string name="klawo_crash_report">Report</string>
+    <string name="klawo_crash_paste">Crash report copied. Paste it into the form.</string>
     <string name="klawo_spell_checker_name" translatable="false">Klawo Keyboard</string>
+    <string name="klawo_report_url" translatable="false">https://github.com/Eugeniusz-Gienek/klawo-keyboard/issues/new</string>
     <string name="klawo_language_name" translatable="false">%s</string>
 </resources>
