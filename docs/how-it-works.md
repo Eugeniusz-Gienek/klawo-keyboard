@@ -58,7 +58,7 @@ Galician words learn from their standard twins: `велосипед` → `ров
 
 `LanguageFile.java`, `LanguageFiles.java`. The same models with a 32-byte header in front: `KLAWOLNG`,
 format (1 byte), language (3), number (4), length (4), 12 bytes for later. They are attached to the release
-"languages", and a page on GitHub Pages (`site/languages/`) shows them in the phone's language. The keyboard
+"languages", and a page on GitHub Pages (`web/languages/`) shows them in the phone's language. The keyboard
 opens that page in the browser and later gets the file through Android's file picker, so it needs neither
 internet nor storage permission.
 

@@ -13,6 +13,12 @@ set -euo pipefail
 site=$(realpath -m "$1")
 cd "$(dirname "$0")"
 
+# The folder is emptied first, so it can't be one with files from the repository
+if [ -n "$(git ls-files -- "$site" 2>/dev/null)" ]; then
+  echo "$site has files of the repository in it, choose another folder" >&2
+  exit 1
+fi
+
 declare -A fastlane=(
   [io.github.eugeniusz_gienek.klawo]=../fastlane/metadata/android
 )
@@ -64,7 +70,7 @@ cp -r repo "$site/fdroid/repo"
 rm -rf "$site/fdroid/repo/status"
 touch "$site/.nojekyll"
 # the page the keyboard opens to download a language file
-python3 ../site/languages/build.py "$site/languages"
+python3 ../web/languages/build.py "$site/languages"
 cat > "$site/index.html" <<HTML
 <!DOCTYPE html>
 <html>
