@@ -28,6 +28,12 @@
         android:dependency="pref_show_suggestions"
         android:defaultValue="true" />
     <SwitchPreference
+        android:key="pref_smart_keys"
+        android:title="@string/klawo_pref_smart_keys"
+        android:summary="@string/klawo_pref_smart_keys_summary"
+        android:dependency="pref_show_suggestions"
+        android:defaultValue="true" />
+    <SwitchPreference
         android:key="pref_context_hints"
         android:title="@string/klawo_pref_context_hints"
         android:summary="@string/klawo_pref_context_hints_summary"

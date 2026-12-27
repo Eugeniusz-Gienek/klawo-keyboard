@@ -53,7 +53,17 @@ No ads, no account, no tracking.
 - Two layouts for Ukrainian: the usual one with eleven keys in a row, and a fuller one where `ї`, `ґ`
   and the apostrophe have their own keys (Settings → Languages → Ukrainian)
 - Swear words can be typed like any other word, but they are suggested only if you turn that on
-- Export and import of your words and settings, encrypted with your password
+- Steadier typing while charging: chargers, wireless ones above all, can make the touch screen jumpy. The
+  keyboard notices the charger and stops trusting every twitch of the screen. It also learns where your taps
+  really land there, and moves them back to their keys (Settings → Key press). If a wireless charger stops
+  unnoticed, it recognises the stand by your taps after a few words
+- Taps between two keys: if only one of the two letters makes a word, you get that one. `th` and then the
+  border of `e` and `r` is `the`. If you did want the `r`, delete and tap again, then you get exactly the key you
+  touch. Can be switched off (Settings → Preferences)
+- Autocorrect knows where on the key your finger was: an `s` touched right at the edge of the `a` was
+  probably an `a`
+- Export and import of your words, the favourites it has learned and the settings, encrypted with your
+  password
 - And what Simple Keyboard had: number row, height, your own colours, swipe on space to move the
   cursor, swipe on delete to delete more
 

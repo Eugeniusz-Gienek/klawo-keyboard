@@ -135,6 +135,22 @@ public final class TrieDictionary {
         return node;
     }
 
+    /**
+     * For each of these letters: the bucket of the most frequent word that starts with the prefix and goes on
+     * with it, 0 if there's none.
+     */
+    int[] next(final CharSequence prefix, final char[] letters) {
+        final int[] out = new int[letters.length];
+        final int node = find(prefix);
+        if (node < 0) return out;
+        final int first = firstChild(node);
+        for (int k = 0; k < childCount(node); k++) {
+            final char c = mAlphabet[charIndex(first + k)];
+            for (int i = 0; i < letters.length; i++) if (letters[i] == c) out[i] = maxFreq(first + k);
+        }
+        return out;
+    }
+
     /** Frequency bucket (1..127) of an exact lowercase word, or 0 if it's not in the dictionary. */
     public int frequency(final CharSequence word) {
         if (word.length() == 0) return 0;

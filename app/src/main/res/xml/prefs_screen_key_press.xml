@@ -44,4 +44,19 @@
         latin:minValue="@integer/config_min_longpress_timeout"
         latin:maxValue="@integer/config_max_longpress_timeout"
         latin:stepValue="@integer/config_longpress_timeout_step" />
+    <ListPreference
+        android:key="pref_steady_typing"
+        android:title="@string/klawo_pref_steady_typing"
+        android:summary="@string/klawo_pref_steady_typing_summary"
+        android:entries="@array/klawo_steady_typing_entries"
+        android:entryValues="@array/klawo_steady_typing_values"
+        android:defaultValue="charging" />
+    <Preference
+        android:key="pref_touch_test"
+        android:title="@string/klawo_touch_test"
+        android:summary="@string/klawo_touch_test_summary">
+        <intent
+            android:targetPackage="io.github.eugeniusz_gienek.klawo"
+            android:targetClass="rkr.simplekeyboard.inputmethod.latin.suggest.TouchTestActivity" />
+    </Preference>
 </PreferenceScreen>

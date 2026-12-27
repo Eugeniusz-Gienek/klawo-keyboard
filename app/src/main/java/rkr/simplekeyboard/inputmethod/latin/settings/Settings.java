@@ -73,6 +73,11 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String LANGUAGE_DETECTION_OFF = "off";
     public static final String LANGUAGE_DETECTION_ASK = "ask";
     public static final String LANGUAGE_DETECTION_AUTO = "auto";
+    public static final String PREF_SMART_KEYS = "pref_smart_keys";
+    public static final String PREF_STEADY_TYPING = "pref_steady_typing";
+    public static final String STEADY_TYPING_CHARGING = "charging";
+    public static final String STEADY_TYPING_WIRELESS = "wireless";
+    public static final String STEADY_TYPING_OFF = "off";
     public static final String PREF_WORD_COUNTS = "pref_word_counts";
     public static final String PREF_FORGET_WORD_COUNTS = "pref_forget_word_counts";
     // Off unless you ask for it.

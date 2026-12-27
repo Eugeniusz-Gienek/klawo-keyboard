@@ -10,4 +10,14 @@
         <item>ask</item>
         <item>auto</item>
     </string-array>
+    <string-array name="klawo_steady_typing_entries">
+        <item>@string/klawo_steady_typing_charging</item>
+        <item>@string/klawo_steady_typing_wireless</item>
+        <item>@string/klawo_language_detection_off</item>
+    </string-array>
+    <string-array name="klawo_steady_typing_values" translatable="false">
+        <item>charging</item>
+        <item>wireless</item>
+        <item>off</item>
+    </string-array>
 </resources>

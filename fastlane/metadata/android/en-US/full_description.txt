@@ -13,7 +13,9 @@ It's a fork of Simple Keyboard, which I was using before and liked because it's 
 <li>Words you use often come first. It counts them on your phone only, and you can switch that off or wipe it</li>
 <li>Personal dictionary. Words get in there only when you add them</li>
 <li>System spell checker, so other apps get their red underlines from the same dictionaries</li>
-<li>Export and import of your words and settings, encrypted with your password</li>
+<li>If you tap between two keys and only one of them makes a word, you get that one</li>
+<li>Steadier typing while charging, because your taps often land beside the keys there. It learns that and moves them back. Can be switched off</li>
+<li>Export and import of your words, the favourites it has learned and the settings, encrypted with your password</li>
 <li>Everything Simple Keyboard has: number row, adjustable height, your own colours, swipe on space to move the cursor, swipe on delete</li>
 </ul>
 

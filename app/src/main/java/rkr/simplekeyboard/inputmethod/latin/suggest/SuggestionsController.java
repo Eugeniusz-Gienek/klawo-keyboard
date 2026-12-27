@@ -23,6 +23,7 @@ import android.view.inputmethod.EditorInfo;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -31,11 +32,16 @@ import java.util.Set;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
+import rkr.simplekeyboard.inputmethod.keyboard.Key;
+import rkr.simplekeyboard.inputmethod.keyboard.Keyboard;
+import rkr.simplekeyboard.inputmethod.keyboard.PointerTracker;
 import rkr.simplekeyboard.inputmethod.latin.InputAttributes;
 import rkr.simplekeyboard.inputmethod.latin.LatinIME;
+import rkr.simplekeyboard.inputmethod.latin.PowerSource;
 import rkr.simplekeyboard.inputmethod.latin.RichInputConnection;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
 import rkr.simplekeyboard.inputmethod.latin.Subtype;
+import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 import rkr.simplekeyboard.inputmethod.latin.settings.SettingsValues;
 import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
@@ -52,7 +58,7 @@ import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
  * off. In password, e-mail, URL and "no suggestions" fields the strip is hidden and nothing is
  * looked at; where an app asks keyboards not to learn (private tabs), nothing is counted.
  */
-public final class SuggestionsController implements SuggestionStripView.Listener {
+public final class SuggestionsController implements SuggestionStripView.Listener, PointerTracker.KeyChooser {
     private static final String CLOSING_PUNCTUATION = ".,!?:;)";
     private static final String NOT_A_WORD_START = "@/\\._-#:";
     // a hint stays on the bar while its word is one of the last few, then it goes away by itself
@@ -108,14 +114,23 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         String text;
         final String lang;
         boolean yours; // typed or picked by you, and in the dictionary
+        final double[] taps; // meant, touched, meant, touched… or null
 
-        FinishedWord(final String text, final String lang, final boolean yours) {
+        FinishedWord(final String text, final String lang, final boolean yours, final double[] taps) {
             this.text = text;
             this.lang = lang;
             this.yours = yours;
+            this.taps = taps;
         }
     }
 
+    private final TouchTrace mTouches = new TouchTrace();
+
+    private boolean mChoosesKeys;
+    // the start of this word, up to each letter where another key than the touched one was chosen
+    private final Set<String> mChosen = new HashSet<>();
+    private Keyboard mKeyboard; // the one the last key was on
+    private boolean mLearning;
     private boolean mCounting;
     private final Deque<FinishedWord> mFinishedWords = new ArrayDeque<>();
 
@@ -162,12 +177,16 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         clearHint();
         mOfferedWord = null;
         mSpaceFromPick = false;
+        mTouches.clear();
         clearUndo();
         applyColors();
         countFinishedWords(0);
         mDetection = mFieldAllowsSuggestions ? settings.mLanguageDetection : Settings.LANGUAGE_DETECTION_OFF;
         mStayWithLanguage = false;
-        mCounting = mFieldAllowsSuggestions && settings.mWordCounts && mayLearn();
+        mChoosesKeys = mFieldAllowsSuggestions && settings.mSmartKeys;
+        mChosen.clear();
+        mLearning = mFieldAllowsSuggestions && mayLearn();
+        mCounting = mLearning && settings.mWordCounts;
         dictionaries().setUseWordCounts(settings.mWordCounts);
         dictionaries().setSwear(settings.mSwearWords);
         setLanguage(layoutLocale);
@@ -224,10 +243,11 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     /** Suggestions for the word before the cursor, preferring those that fit what's before it. */
     private Suggester.Result suggest(final Suggester s, final String word) {
         final ContextChecker c = checker();
-        if (c == null) return s.suggest(word, 3);
+        final Touch[] touches = mTouches.of(lower(word));
+        if (c == null) return s.suggest(word, 3, null, touches);
         final String before = mConnection.getTextBeforeCursor();
         final int end = before.length() - word.length();
-        return s.suggest(word, 3, c.contextAfter(before.substring(Math.max(0, end - HINT_TEXT), end)));
+        return s.suggest(word, 3, c.contextAfter(before.substring(Math.max(0, end - HINT_TEXT), end)), touches);
     }
 
     private String lower(final String s) {
@@ -456,17 +476,19 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     // ------------------------------------------------------------------ counting your words
 
-    private void finished(final String word, final boolean yours) {
-        if (!mCounting || word.isEmpty()) return;
+    private void finished(final String word, final boolean yours, final double[] taps) {
+        if (!mLearning || word.isEmpty()) return;
         final int space = word.indexOf(' ');
         if (space > 0) { // two words, the space between them was lost
-            finished(word.substring(0, space), yours);
-            finished(word.substring(space + 1), yours);
+            finished(word.substring(0, space), yours, null);
+            finished(word.substring(space + 1), yours, null);
             return;
         }
         final Suggester s = suggester();
-        mFinishedWords.addLast(new FinishedWord(word, mLang, yours && word.length() > 1 && s != null && s.isKnown(word)));
+        final boolean known = word.length() > 1 && s != null && s.isKnown(word);
+        mFinishedWords.addLast(new FinishedWord(word, mLang, yours && known && mCounting, known ? taps : null));
         countFinishedWords(WORDS_BEFORE_COUNTING);
+        if (known && taps != null && Aims.typed(taps)) PowerSource.update(mIme);
     }
 
     /** Counts all but the last {@code keep} finished words. */
@@ -474,12 +496,14 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         String changed = null;
         while (mFinishedWords.size() > keep) {
             final FinishedWord w = mFinishedWords.removeFirst();
+            for (int i = 0; w.taps != null && i < w.taps.length; i += 2) Aims.learn(w.taps[i], w.taps[i + 1]);
             if (!w.yours) continue;
             final WordCounts counts = dictionaries().getWordCounts(w.lang);
             if (counts == null) continue;
             counts.add(Suggester.normalizeApostrophes(w.text).toLowerCase(new Locale(w.lang)));
             changed = w.lang;
         }
+        if (keep == 0) Aims.save(mIme);
         if (keep == 0 && changed != null) dictionaries().saveWordCounts(changed);
     }
 
@@ -569,6 +593,123 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         update();
     }
 
+    // ------------------------------------------------------------------ where the keys were touched
+
+    /**
+     * Close to the border of two letters: the key that was probably meant. If that was wrong and you delete it,
+     * you get exactly the key you touch.
+     */
+    @Override
+    public Key choose(final Key key, final int x, final int y, final Keyboard keyboard) {
+        final Suggester s = mChoosesKeys && x >= 0 && y >= 0 ? suggester() : null;
+        final char letter = s == null ? 0 : letter(key.getCode());
+        if (letter == 0) return key;
+        final String before = mConnection.getTextBeforeCursor();
+        final String word = currentWord();
+        if (word.isEmpty() ? !isWordStart(before) : word.length() > 1 && isAllUpper(word)) return key;
+        final String prefix = lower(word);
+        if (mChosen.contains(prefix)) return key; // it was deleted
+        final Touch touch = touch(letter, x, y, keyboard);
+        if (touch == null) return key;
+        final List<Suggester> others = new ArrayList<>();
+        for (String lang : otherLanguages()) {
+            final Suggester other = dictionaries().getIfLoaded(lang);
+            if (other != null) others.add(other);
+        }
+        final char meant = s.meant(prefix, touch, others);
+        if (meant == letter) return key;
+        for (Key other : keyboard.getNearestKeys(x, y)) {
+            if (letter(other.getCode()) == meant) return other;
+        }
+        return key;
+    }
+
+    /** Not in the middle of an address, a number, or something else that's no word. */
+    private boolean isWordStart(final String before) {
+        if (before == null || mConnection.hasSelection()) return false;
+        if (before.isEmpty()) return true;
+        final char last = before.charAt(before.length() - 1);
+        return !Character.isLetterOrDigit(last) && !isApostrophe(last) && NOT_A_WORD_START.indexOf(last) < 0;
+    }
+
+    @Override
+    public void onKeyChosen(final Key chosen, final Key hit) {
+        if (chosen != hit) mChosen.add(lower(currentWord()));
+    }
+
+    /** A key was pressed, there; called before anything happens to the text. */
+    public void onKey(final int code, final int x, final int y, final Keyboard keyboard) {
+        if (mLang == null) return;
+        if (code == Constants.CODE_DELETE) {
+            mTouches.removeLast();
+            return;
+        }
+        mKeyboard = keyboard;
+        final char letter = letter(code);
+        if (letter != 0) mTouches.add(letter, x < 0 || y < 0 || keyboard == null ? null : touch(letter, x, y, keyboard));
+    }
+
+    /** The letter of a key in lower case, or 0 if it isn't one. */
+    private char letter(final int code) {
+        if (code <= Constants.CODE_SPACE || code > Character.MAX_VALUE || !isWordChar((char) code)) return 0;
+        final String lower = lower(String.valueOf((char) code));
+        return lower.length() == 1 ? lower.charAt(0) : (char) code;
+    }
+
+    private Touch touch(final char letter, final int x, final int y, final Keyboard keyboard) {
+        final float width = keyboard.mMostCommonKeyWidth + keyboard.mHorizontalGap;
+        final float height = keyboard.mMostCommonKeyHeight + keyboard.mVerticalGap;
+        final StringBuilder near = new StringBuilder();
+        final List<Float> distances = new ArrayList<>();
+        float own = -1f;
+        for (Key key : keyboard.getNearestKeys(x, y)) {
+            final char other = letter(key.getCode());
+            if (other == 0) continue;
+            final float dx = (x - key.getX() - key.getWidth() / 2f) / width;
+            final float dy = (y - key.getY() - key.getHeight() / 2f) / height;
+            if (other == letter) {
+                own = dx * dx + dy * dy;
+            } else {
+                near.append(other);
+                distances.add(dx * dx + dy * dy);
+            }
+        }
+        if (own < 0f) return null;
+        final float[] d = new float[distances.size()];
+        for (int i = 0; i < d.length; i++) d[i] = distances.get(i);
+        final Touch touch = new Touch(letter, near.toString().toCharArray(), d, own);
+        if (Aims.wantsTaps()) {
+            final Aim aim = Aims.now();
+            final double where = x / (keyboard.mOccupiedWidth / 2.) - 1;
+            touch.where = aim == null ? where : aim.undo(where);
+        }
+        return touch;
+    }
+
+    /** Which keys were meant with this word, and where the finger was for each of them; null if nobody knows. */
+    private double[] taps(final String typed, final String word) {
+        final Touch[] touches = !Aims.wantsTaps() || !mLearning || mKeyboard == null
+                || typed.length() != word.length() ? null : mTouches.of(lower(typed));
+        final String meant = lower(word);
+        if (touches == null || meant.length() != touches.length) return null;
+        final double half = mKeyboard.mOccupiedWidth / 2.;
+        final double[] out = new double[2 * touches.length];
+        int n = 0;
+        for (int i = 0; i < touches.length; i++) {
+            if (touches[i] == null || Double.isNaN(touches[i].where)) continue;
+            for (Key key : mKeyboard.getSortedKeys()) {
+                if (letter(key.getCode()) != meant.charAt(i)) continue;
+                final double middle = (key.getX() + key.getWidth() / 2.) / half - 1;
+                // two keys away is another kind of mistake
+                if (Math.abs(touches[i].where - middle) * half > 1.6 * mKeyboard.mMostCommonKeyWidth) break;
+                out[n++] = middle;
+                out[n++] = touches[i].where;
+                break;
+            }
+        }
+        return Arrays.copyOf(out, n);
+    }
+
     // ------------------------------------------------------------------ hooks from InputLogic
 
     /** A letter or other non-separator was typed. */
@@ -579,6 +720,14 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     /** Called before a separator (space, punctuation, enter) is inserted. */
     public void onBeforeSeparator(final int codePoint) {
+        beforeSeparator(codePoint);
+        if (codePoint >= Character.MAX_VALUE || !isWordChar((char) codePoint)) {
+            mTouches.clear();
+            mChosen.clear();
+        }
+    }
+
+    private void beforeSeparator(final int codePoint) {
         clearUndo();
         if (mSpaceFromPick) {
             mSpaceFromPick = false;
@@ -592,7 +741,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         final String typed = lastWord(mConnection.getTextBeforeCursor());
         final boolean plain = !typed.isEmpty() && typed.equals(currentWord()); // not a piece of an address
         final String fix = autoCorrect(codePoint);
-        finished(fix == null ? typed : fix, fix == null && plain);
+        final String word = fix == null ? typed : fix;
+        finished(word, fix == null && plain, plain ? taps(typed, word) : null);
     }
 
     /** Autocorrects the word before the cursor if it needs it; returns what it became, or null. */
@@ -635,7 +785,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mKeptAsTyped.add(lower(original));
         // the way you want it after all
         for (int i = corrected.indexOf(' ') > 0 ? 2 : 1; i > 0 && !mFinishedWords.isEmpty(); i--) mFinishedWords.removeLast();
-        finished(original, true);
+        finished(original, true, null);
         offerToAdd(original);
         return true;
     }
@@ -659,8 +809,9 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mConnection.commitText(addSpace ? word + " " : word, 1);
         mConnection.endBatchEdit();
         mSpaceFromPick = addSpace;
+        mChosen.clear();
         clearUndo();
-        if (addSpace) finished(word, true);
+        if (addSpace) finished(word, true, null);
         if (isTypedWord) {
             mKeptAsTyped.add(lower(word));
             offerToAdd(word);

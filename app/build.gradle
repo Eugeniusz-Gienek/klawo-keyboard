@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 // Bump both for every release (F-Droid and Android go by versionCode).
-def klawoVersionCode = 4
-def klawoVersionName = "1.3.0"
+def klawoVersionCode = 5
+def klawoVersionName = "1.4.0"
 
 // Release signing comes from the environment (GitHub secrets in CI, or your own shell).
 // Without it the release APK is simply unsigned.

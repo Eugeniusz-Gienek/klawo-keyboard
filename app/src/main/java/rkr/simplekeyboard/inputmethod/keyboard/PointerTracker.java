@@ -30,11 +30,13 @@ import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.keyboard.internal.BogusMoveEventDetector;
 import rkr.simplekeyboard.inputmethod.keyboard.internal.DrawingProxy;
 import rkr.simplekeyboard.inputmethod.keyboard.internal.PointerTrackerQueue;
+import rkr.simplekeyboard.inputmethod.keyboard.internal.SteadyTouch;
 import rkr.simplekeyboard.inputmethod.keyboard.internal.TimerProxy;
 import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.common.CoordinateUtils;
 import rkr.simplekeyboard.inputmethod.latin.define.DebugFlags;
 import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
+import rkr.simplekeyboard.inputmethod.latin.suggest.Aim;
 
 public final class PointerTracker implements PointerTrackerQueue.Element {
     private static final String TAG = PointerTracker.class.getSimpleName();
@@ -112,6 +114,44 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
     // the more keys panel currently being shown. equals null if no panel is active.
     private MoreKeysPanel mMoreKeysPanel;
 
+    // Klawo Keyboard: chargers can make the touch screen nervous, then all of this is on
+    private static boolean sSteady;
+    private static final float DENSITY = Resources.getSystem().getDisplayMetrics().density;
+    // how far past its edge the finger may be while it's down, and when it's lifted
+    private static final int STEADY_HYSTERESIS = (int)(8 * DENSITY);
+    private static final int STEADY_HYSTERESIS_UP = (int)(3 * DENSITY);
+
+    /** Close to the border of two keys, the dictionary knows better which one was meant. */
+    public interface KeyChooser {
+        /** @return the same key, or the one next to it */
+        Key choose(Key hit, int x, int y, Keyboard keyboard);
+
+        /** This one is going to be typed. */
+        void onKeyChosen(Key chosen, Key hit);
+    }
+
+    private static KeyChooser sKeyChooser;
+    // where the finger lands compared to the keys; null if that doesn't matter
+    private static Aim sAim;
+    // a single picture of the screen: nobody taps that fast, but 15 ms are possible
+    private static final int GHOST_TIME = 10;
+    private static final int STEADY_NOISE_DISTANCE = (int)(20 * DENSITY);
+    // before the cursor starts to move with the finger on the space bar
+    private static final int STEADY_SWIPE = (int)(25 * DENSITY);
+    private final SteadyTouch mSteadyTouch = new SteadyTouch();
+    // true if this touch is being steadied; doesn't change while the finger is down
+    private boolean mIsSteady;
+    private Aim mAim;
+    // true if the key next to the finger was chosen when it came down
+    private boolean mIsChosen;
+    // true if this touch is only an echo of the last one
+    private boolean mIsEcho;
+    private long mDownTime;
+    // when and where this pointer was lifted
+    private long mUpTime;
+    private int mUpX;
+    private int mUpY;
+
     private static final int MULTIPLIER_FOR_LONG_PRESS_TIMEOUT_IN_SLIDING_INPUT = 3;
     // true if this pointer is in the dragging finger mode.
     boolean mIsInDraggingFinger;
@@ -146,6 +186,27 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         }
 
         return trackers.get(id);
+    }
+
+    /** For screens that get nervous, near a charger for example: calms down the touches from now on. */
+    public static void setSteady(final boolean steady, final Aim aim) {
+        sSteady = steady;
+        sAim = aim;
+    }
+
+    public static void setKeyChooser(final KeyChooser chooser) {
+        sKeyChooser = chooser;
+    }
+
+    private Key choose(final Key hit, final int x, final int y) {
+        return sKeyChooser == null || hit == null || mKeyboard == null || !isLetterKey(hit) ? hit
+                : sKeyChooser.choose(hit, mKeyDetector.getTouchX(x), mKeyDetector.getTouchY(y), mKeyboard);
+    }
+
+    /** Where the finger was meant to be. */
+    private int aimed(final float x) {
+        return mAim != null && mKeyboard != null
+                ? mAim.correct((int)x, mKeyboard.mOccupiedWidth) : (int)x;
     }
 
     public static boolean isAnyInDraggingFinger() {
@@ -241,8 +302,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         if (code == Constants.CODE_OUTPUT_TEXT) {
             sListener.onTextInput(key.getOutputText());
         } else if (code != Constants.CODE_UNSPECIFIED) {
-            sListener.onCodeInput(code,
-                Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, isKeyRepeat);
+            sListener.onCodeInput(code, Math.max(0, mKeyDetector.getTouchX(x)),
+                    Math.max(0, mKeyDetector.getTouchY(y)), isKeyRepeat);
         }
     }
 
@@ -429,12 +490,26 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
                 final int x = (int)me.getX(index);
                 final int y = (int)me.getY(index);
                 final PointerTracker tracker = getPointerTracker(id);
-                tracker.onMoveEvent(x, y, eventTime);
+                if (tracker.mIsSteady) {
+                    final SteadyTouch steady = tracker.mSteadyTouch;
+                    for (int h = 0; h < me.getHistorySize(); h++) {
+                        steady.add(tracker.aimed(me.getHistoricalX(index, h)), (int)me.getHistoricalY(index, h),
+                                me.getHistoricalEventTime(h));
+                    }
+                    steady.add(tracker.aimed(x), y, eventTime);
+                    tracker.onMoveEvent(steady.x(), steady.y(), eventTime);
+                } else {
+                    tracker.onMoveEvent(x, y, eventTime);
+                }
             }
             return;
         }
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            mIsSteady = sSteady;
+            mAim = sSteady ? sAim : null;
+        }
         final int index = me.getActionIndex();
-        final int x = (int)me.getX(index);
+        final int x = aimed(me.getX(index));
         final int y = (int)me.getY(index);
         switch (action) {
         case MotionEvent.ACTION_DOWN:
@@ -457,18 +532,15 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         if (DEBUG_EVENT) {
             printTouchEvent("onDownEvent:", x, y, eventTime);
         }
+        mDownTime = eventTime;
+        mSteadyTouch.start(x, y, eventTime);
         // Naive up-to-down noise filter.
-        final long deltaT = eventTime;
-        if (deltaT < sParams.mTouchNoiseThresholdTime) {
-            final int distance = getDistance(x, y, mLastX, mLastY);
-            if (distance < sParams.mTouchNoiseThresholdDistance) {
-                if (DEBUG_MODE)
-                    Log.w(TAG, String.format("[%d] onDownEvent:"
-                            + " ignore potential noise: time=%d distance=%d",
-                            mPointerId, deltaT, distance));
-                cancelTrackingForAction();
-                return;
-            }
+        mIsEcho = isEcho(x, y, eventTime);
+        if (mIsEcho) {
+            if (DEBUG_MODE)
+                Log.w(TAG, String.format("[%d] onDownEvent: ignore potential noise", mPointerId));
+            mIsTrackingForActionDisabled = true;
+            return;
         }
 
         final Key key = getKeyOn(x, y);
@@ -480,6 +552,25 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         }
         sPointerTrackerQueue.add(this);
         onDownEventInternal(x, y);
+    }
+
+    /** Down again at the same place right after a finger was lifted there: it never really was. */
+    private static boolean isEcho(final int x, final int y, final long eventTime) {
+        final int distance = sSteady ? STEADY_NOISE_DISTANCE : sParams.mTouchNoiseThresholdDistance;
+        for (int i = 0; i < sTrackers.size(); i++) {
+            final PointerTracker tracker = sTrackers.get(i);
+            if (tracker.mUpTime > 0 && eventTime - tracker.mUpTime < sParams.mTouchNoiseThresholdTime
+                    && getDistance(x, y, tracker.mUpX, tracker.mUpY) < distance) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void rememberUp(final int x, final int y, final long eventTime) {
+        mUpTime = eventTime;
+        mUpX = x;
+        mUpY = y;
     }
 
     /* package */ boolean isShowingMoreKeysPanel() {
@@ -495,6 +586,10 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
 
     private void onDownEventInternal(final int x, final int y) {
         Key key = onDownKey(x, y);
+        // show the right key at once, unless another finger is still about to type something before it
+        final Key hit = key;
+        if (sPointerTrackerQueue.size() == 1) key = onMoveToNewKey(choose(key, x, y), x, y);
+        mIsChosen = key != hit;
         // Key selection by dragging finger is allowed when 1) key selection by dragging finger is
         // enabled by configuration, 2) this pointer starts dragging from modifier key, or 3) this
         // pointer's KeyDetector always allows key selection by dragging finger, such as
@@ -511,10 +606,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
             // keyboard layout.
             if (callListenerOnPressAndCheckKeyboardLayoutChange(key, 0 /* repeatCount */)) {
                 key = onDownKey(x, y);
+                mIsChosen = false;
             }
 
             startRepeatKey(key);
-            startLongPressTimer(key);
+            startLongPressTimer(mIsChosen ? hit : key);
             setPressedKeyGraphics(key);
             mStartX = x;
             //mStartY = y;
@@ -620,6 +716,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
 
         if (oldKey != null && oldKey.getCode() == Constants.CODE_SPACE && Settings.getInstance().getCurrent().mSpaceSwipeEnabled) {
             //Pointer slider
+            if (mIsSteady && !mCursorMoved && Math.abs(x - mStartX) < STEADY_SWIPE) return;
             int steps = (x - mStartX) / sPointerStep;
             final int swipeIgnoreTime = Settings.getInstance().getCurrent().mKeyLongpressTimeout / MULTIPLIER_FOR_LONG_PRESS_TIMEOUT_IN_SLIDING_INPUT;
             if (steps != 0 && mStartTime + swipeIgnoreTime < System.currentTimeMillis()) {
@@ -632,6 +729,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
 
         if (oldKey != null && oldKey.getCode() == Constants.CODE_DELETE && Settings.getInstance().getCurrent().mDeleteSwipeEnabled) {
             //Delete slider
+            if (mIsSteady && !mCursorMoved && Math.abs(x - mStartX) < STEADY_SWIPE) return;
             int steps = (x - mStartX) / sPointerStep;
             if (steps != 0) {
                 sTimerProxy.cancelKeyTimersOf(this);
@@ -658,10 +756,31 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         }
     }
 
-    private void onUpEvent(final int x, final int y, final long eventTime) {
+    private void onUpEvent(final int upX, final int upY, final long eventTime) {
+        int x = upX, y = upY;
         if (DEBUG_EVENT) {
             printTouchEvent("onUpEvent  :", x, y, eventTime);
         }
+        if (mIsEcho) {
+            mIsEcho = false;
+            rememberUp(x, y, eventTime);
+            return;
+        }
+        if (mIsSteady) {
+            mSteadyTouch.add(x, y, eventTime);
+            x = mSteadyTouch.x();
+            y = mSteadyTouch.y();
+            // no time at all: that's not a screen but an app that taps for somebody
+            final long held = eventTime - mDownTime;
+            if (held > 0 && held < GHOST_TIME && mCurrentKey != null && !mCurrentKey.isModifier()
+                    && !isShowingMoreKeysPanel() && !mCursorMoved) {
+                onCancelEventInternal();
+                sPointerTrackerQueue.remove(this);
+                return;
+            }
+            settle(x, y);
+        }
+        rememberUp(x, y, eventTime);
 
         if (mCurrentKey != null && mCurrentKey.isModifier()) {
             // Before processing an up event of modifier key, all pointers already being
@@ -674,6 +793,29 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         sPointerTrackerQueue.remove(this);
     }
 
+    /** The finger is about to be lifted: which letter was it on for most of the time? */
+    private void settle(final int x, final int y) {
+        final Key key = getKeyOn(x, y);
+        if (mCurrentKey == null || key == null || key == mCurrentKey || !isLetterKey(mCurrentKey) || !isLetterKey(key)
+                || mIsTrackingForActionDisabled || isShowingMoreKeysPanel()
+                || mCurrentKey.squaredDistanceToHitboxEdge(x, y) < STEADY_HYSTERESIS_UP * STEADY_HYSTERESIS_UP) {
+            return;
+        }
+        setReleasedKeyGraphics(mCurrentKey, false /* withAnimation */);
+        onMoveToNewKey(key, x, y);
+        setPressedKeyGraphics(key);
+    }
+
+    /** Is the finger still where it came down, more or less? */
+    private boolean isTap(final int x, final int y) {
+        return getDistance(x, y, CoordinateUtils.x(mDownCoordinates), CoordinateUtils.y(mDownCoordinates))
+                < STEADY_HYSTERESIS;
+    }
+
+    private static boolean isLetterKey(final Key key) {
+        return key.getCode() > Constants.CODE_SPACE && !key.isModifier() && !key.isRepeatable();
+    }
+
     // Let this pointer tracker know that one of newer-than-this pointer trackers got an up event.
     // This pointer tracker needs to keep the key top graphics "pressed", but needs to get a
     // "virtual" up event.
@@ -682,6 +824,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         if (DEBUG_EVENT) {
             printTouchEvent("onPhntEvent:", mLastX, mLastY, eventTime);
         }
+        if (mIsSteady) settle(mLastX, mLastY);
         onUpEventInternal(mLastX, mLastY);
         cancelTrackingForAction();
     }
@@ -726,7 +869,20 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
                 && (currentKey.getCode() == currentRepeatingKeyCode) && !isInDraggingFinger) {
             return;
         }
-        detectAndSendKey(currentKey, mKeyX, mKeyY);
+        // where the finger came down says best which key was meant, unless it slid or the screen is nervous
+        final boolean byUp = isInDraggingFinger || mIsSteady;
+        final int atX = byUp ? x : mKeyX, atY = byUp ? y : mKeyY;
+        Key key = currentKey;
+        // a tap, no slide to another key
+        if (currentKey != null && isLetterKey(currentKey) && sKeyChooser != null
+                && (!isInDraggingFinger || (mIsSteady && isTap(atX, atY)))) {
+            final Key hit = mIsChosen && !isInDraggingFinger ? mKeyDetector.detectHitKey(atX, atY) : currentKey;
+            if (hit != null && isLetterKey(hit)) {
+                key = choose(hit, atX, atY);
+                sKeyChooser.onKeyChosen(key, hit);
+            }
+        }
+        detectAndSendKey(key, atX, atY);
         if (isInSlidingKeyInput) {
             callListenerOnFinishSlidingInput();
         }
@@ -747,6 +903,13 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         }
         if (mCursorMoved) {
             return;
+        }
+        if (mIsChosen && !mIsInDraggingFinger) {
+            // held on purpose: it's exactly the key under the finger
+            setReleasedKeyGraphics(mCurrentKey, false /* withAnimation */);
+            onMoveToNewKey(mKeyDetector.detectHitKey(mKeyX, mKeyY), mKeyX, mKeyY);
+            setPressedKeyGraphics(mCurrentKey);
+            mIsChosen = false;
         }
         final Key key = getKey();
         if (key == null) {
@@ -814,9 +977,16 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         if (curKey == null /* && newKey != null */) {
             return true;
         }
+        // The key next to the finger was meant: stay there until it really slides.
+        if (mIsChosen && !mIsInDraggingFinger && isTap(x, y)) return false;
+        // Nobody slides from a letter to Shift or delete, but a jumpy screen does.
+        if (mIsSteady && !mIsInSlidingKeyInput && newKey != null && isLetterKey(curKey) && !isLetterKey(newKey)
+                && newKey.getCode() != Constants.CODE_SPACE) {
+            return false;
+        }
         // Here curKey points to the different key from newKey.
-        final int keyHysteresisDistanceSquared = mKeyDetector.getKeyHysteresisDistanceSquared(
-                mIsInSlidingKeyInput);
+        final int keyHysteresisDistanceSquared = Math.max(mIsSteady ? STEADY_HYSTERESIS * STEADY_HYSTERESIS : 0,
+                mKeyDetector.getKeyHysteresisDistanceSquared(mIsInSlidingKeyInput));
         final int distanceFromKeyEdgeSquared = curKey.squaredDistanceToHitboxEdge(x, y);
         if (distanceFromKeyEdgeSquared >= keyHysteresisDistanceSquared) {
             if (DEBUG_MODE) {

@@ -261,6 +261,16 @@ public final class SubtypeLocaleUtils {
     public static final String LAYOUT_URDU = "urdu";
     public static final String LAYOUT_UZBEK = "uzbek";
 
+    private static final List<String> ENGLISH_LETTERS = Arrays.asList(LAYOUT_AZERTY, LAYOUT_BEPO, LAYOUT_ERGOL,
+            LAYOUT_HCESAR, LAYOUT_NORDIC, LAYOUT_QWERTY, LAYOUT_QWERTZ, LAYOUT_SERBIAN_QWERTZ, LAYOUT_SPANISH,
+            LAYOUT_SWISS, LAYOUT_TURKISH_F, LAYOUT_TURKISH_Q, LAYOUT_UZBEK);
+
+    /** Can you type English with it, w and all, without a long press? */
+    public static boolean hasEnglishLetters(final Subtype subtype) {
+        return ENGLISH_LETTERS.contains(subtype.getKeyboardLayoutSet())
+                && !LOCALE_ESPERANTO.equals(subtype.getLocale()); // ŝ, ĝ, ĉ and ŭ instead of q, w, x and y
+    }
+
     /**
      * Get a list of all of the supported subtypes for a locale.
      * @param locale the locale string for the subtypes to look up.

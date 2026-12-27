@@ -28,7 +28,7 @@
     <string name="klawo_personal_dictionary">Personal dictionary</string>
     <string name="klawo_personal_dictionary_summary">Words you added. Nothing is ever added automatically.</string>
     <string name="klawo_backup">Export and import</string>
-    <string name="klawo_backup_summary">Your words and settings in one encrypted file</string>
+    <string name="klawo_backup_summary">Your words, the favourites it has learned and the settings, in one encrypted file</string>
     <string name="klawo_backup_about">Puts your personal dictionary, your favourite words and the settings into one file, encrypted with a password you choose. Nobody can open the file without that password, so keep it somewhere safe: it can\'t be recovered.</string>
     <string name="klawo_export">Export</string>
     <string name="klawo_import">Import</string>
@@ -109,4 +109,32 @@
     <string name="klawo_languages_url" translatable="false">https://eugeniusz-gienek.github.io/klawo-keyboard/languages/</string>
     <string name="klawo_report_url" translatable="false">https://github.com/Eugeniusz-Gienek/klawo-keyboard/issues/new</string>
     <string name="klawo_language_name" translatable="false">%s</string>
+    <string name="klawo_pref_steady_typing">Steadier typing while charging</string>
+    <string name="klawo_steady_typing_charging">On any charger</string>
+    <string name="klawo_steady_typing_wireless">Only on a wireless charger</string>
+    <string name="klawo_pref_steady_typing_summary">%s\nTyping on a charger often goes wrong: the screen gets jumpy, or your taps land beside the keys. This calms the screen and learns where you really aim. It goes on if a wireless charger stops unnoticed.</string>
+    <string name="klawo_touch_test">Touch test</string>
+    <string name="klawo_touch_test_summary">Where do your taps land on a charger, and what does the keyboard make of it?</string>
+    <string name="klawo_touch_test_about">Type six short sentences without a charger, and the same ones again on it. Type the way you always do. You can correct mistakes or leave them, they count either way.\n\nThis screen writes down where you touch the keyboard, only here and only while you type these sentences. It stays on this phone unless you save it as a file.</string>
+    <string name="klawo_touch_test_power">Right now: %s</string>
+    <string name="klawo_touch_test_battery">on battery</string>
+    <string name="klawo_touch_test_wireless">on a wireless charger</string>
+    <string name="klawo_touch_test_cable">on a cable</string>
+    <string name="klawo_touch_test_start">Start</string>
+    <string name="klawo_touch_test_type">Sentence %1$d of %2$d. Type this, then tap Next:</string>
+    <string name="klawo_touch_test_next">Next</string>
+    <string name="klawo_touch_test_keyboard">The test only works with Klawo Keyboard, and another one is active right now.</string>
+    <string name="klawo_touch_test_choose">Choose Klawo Keyboard</string>
+    <string name="klawo_touch_test_save">Save the results as a file</string>
+    <string name="klawo_touch_test_delete">Delete the results</string>
+    <string name="klawo_touch_test_saved">Saved. You can send the file now, or attach it somewhere.</string>
+    <string name="klawo_touch_test_not_saved">The file couldn\'t be saved there. Choose another folder.</string>
+    <string name="klawo_touch_test_broken">The old results can\'t be read any more. Delete them and start again.</string>
+    <string name="klawo_touch_test_result">— %1$s, %2$d letters —\nMistyped, before → now: %3$d → %4$d\n(wrong %5$d → %6$d, missing %7$d → %8$d, extra %9$d → %10$d)\nWords still wrong after autocorrect: %11$d → %12$d of %13$d\nThe finger seems to move by %14$.1f dp, at worst %15$.1f dp\nDouble touches %16$d, ghosts %17$d, taken back %18$d</string>
+    <string name="klawo_touch_test_shift">Off the middle of the keys: %1$+.0f dp on the left side, %2$+.0f dp on the right side. Plus is too far right, minus too far left.</string>
+    <string name="klawo_touch_test_learned">The keyboard knows that now and moves them back while the phone is on this kind of charger.</string>
+    <string name="klawo_touch_test_stand">The phone wasn\'t charging, but your taps land where they do on the wireless charger. The keyboard notices that after a few words and moves them back.</string>
+    <string name="klawo_touch_test_letters">The sentences are in English, and your layout has other letters. Switch to one with English letters and start again.</string>
+    <string name="klawo_pref_smart_keys">Help between two keys</string>
+    <string name="klawo_pref_smart_keys_summary">If you tap close to the border of two letters, the one that makes a word wins. Delete it and tap again to get exactly the key you touched.</string>
 </resources>

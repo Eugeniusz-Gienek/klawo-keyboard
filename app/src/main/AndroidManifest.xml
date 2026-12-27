@@ -92,6 +92,14 @@
             android:exported="false"
             android:theme="@style/platformSettingsTheme" />
 
+        <activity
+            android:name=".latin.suggest.TouchTestActivity"
+            android:label="@string/klawo_touch_test"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/platformSettingsTheme" />
+
         <receiver
             android:name=".latin.SystemBroadcastReceiver"
             android:exported="false">

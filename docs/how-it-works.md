@@ -54,6 +54,65 @@ away. Pairs where both are right (`solo` and `sólo`) are left alone, too.
 Subtitles have no IT slang, so for Ukrainian it's put into real sentences in place of other words, and
 Galician words learn from their standard twins: `велосипед` → `ровер`.
 
+## Touches
+
+`PointerTracker.java`, `SteadyTouch.java`, `PowerSource.java`. Electrical noise from a charger does three
+things to a touch screen: it reports a still finger at jumping positions, it breaks one touch into two, and
+it reports touches nobody made.
+
+Always:
+
+- A finger that comes down again within 40 ms and 12.6 dp of where one was just lifted is the same touch, not
+  a second one
+
+While charging (Settings → Key press → Steadier typing while charging):
+
+- The position is the median of the last 100 ms, so a few wild ones in between don't matter. That's also
+  what counts when the finger is lifted
+- A key keeps the finger until it's 8 dp past the edge, instead of 5
+- A finger that came down on a letter can slide to another one, but not to Shift, delete or `?123`
+- Touches shorter than 10 ms are ignored, that's a single picture of the screen. Real taps can take 15 ms, and the double touch filter reaches 20 dp
+- Swiping on space and delete starts after 25 dp, instead of 10
+
+`Touch.java`, `TouchTrace.java`: autocorrect gets the position of every touch, too. Another letter instead of
+the typed one gets cheaper the closer its key was, from 1 (far away) down to 0.05 (right at the border).
+Words that are right stay as they are, wherever they were touched. With simulated imprecise fingers (standard
+deviation of 0.24 key widths), typos fixed right went from 73 to 79% in English, 78 to 86% in Ukrainian and 74
+to 82% in German, and fewer got worse.
+
+`Aim.java`, `Aims.java`: on a charger the taps can land beside their keys, always the same way. On the first
+phone this was tried with they were pulled to the middle of the keyboard, by 10 dp on the right and 6 dp on the
+left. It seems to be more the way the phone stands there than the electricity: another day the charger had stopped
+unnoticed, and they landed in the same places. The keyboard fits a straight line to where the finger was and which key was meant (from finished words
+that are in the dictionary, after autocorrect) and moves the taps back before looking for the key. One line for
+wireless chargers and one for cables, each also for the phone lying sideways. Older taps fade out, and it's
+never more than about a third of a key in the middle, half a key at the edges. On that first
+phone about half of the wrong letters went away, with the line learned from another day's typing.
+
+`Stance.java`: wireless chargers stop without telling, and then Android says "not charging" while the phone is still
+on the stand. So on battery the keyboard compares each finished word with the line it has learned on the wireless
+charger: do these taps fit that better than taps that aren't shifted? That's a likelihood ratio (spread of 0.041 half
+keyboards, at most a factor of e per tap), added up over the words, with a 1% chance per word that the phone
+was moved. From 70% on it counts as on the stand, with everything that's done while charging, except that nothing is
+learned from it. When charging stops it starts at 50%, after a break of a minute it's at most that. In the recordings
+from the first phone it took three or four words to find out, and in the hands it was wrong for one word of 70.
+Always moving the taps back would be a bad idea: in the hands that made 11 wrong letters out of 1.
+
+`Suggester.meant()`: near the border of two keys the dictionary has a say, before the letter is typed. For the
+touched letter and the ones around it, it takes the most frequent word that goes on with that letter after what's
+there already, and how far the finger was from the middle of the key (a normal distribution, standard deviation of
+0.22 key sizes). Another letter needs to be e² times as likely as the touched one, so at most about a fifth of a
+key at its edge can go to the neighbour, and only if the touched letter makes little sense there. If no word starts
+like that, nothing changes, that's how names and new words stay typable. Personal words count, and so do your
+other languages with the same letters. A letter that was deleted isn't decided again: the second time you get
+exactly the key you touch. The same goes for long presses. With simulated fingers (0.25 key widths) wrong letters went from 4.9 to 2.5%
+in English, 4.2 to 1.9% in Polish and 5.3 to 2.4% in Ukrainian, and words still wrong after autocorrect from 3.9 to 3.0%, 3.2 to
+1.9% and 3.1 to 1.6%.
+
+`TouchTestActivity.java`, `TouchTest.java`: the touch test in the settings. It writes down the raw touches of
+six given sentences and types them again with the old and the new rules, so the difference is only the rules.
+Mistakes count even if they were corrected right away. The keyboard learns the line above from it, too.
+
 ## Language files
 
 `LanguageFile.java`, `LanguageFiles.java`. The same models with a 32-byte header in front: `KLAWOLNG`,

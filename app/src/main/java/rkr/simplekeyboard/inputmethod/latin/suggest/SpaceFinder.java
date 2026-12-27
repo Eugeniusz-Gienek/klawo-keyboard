@@ -95,17 +95,15 @@ final class SpaceFinder {
 
     private final Suggester mSuggester;
     private final TrieDictionary mDict;
-    private final CostModel mCosts;
     private final UserDictionary mUser;
     private final String mAboveSpace;
     private final String mOneLetterWords;
     private final boolean mGluesWords;
 
-    SpaceFinder(final Suggester suggester, final TrieDictionary dict, final CostModel costs, final UserDictionary user) {
+    SpaceFinder(final Suggester suggester, final TrieDictionary dict, final UserDictionary user) {
         final String lang = suggester.getLanguage();
         mSuggester = suggester;
         mDict = dict;
-        mCosts = costs;
         mUser = user;
         mAboveSpace = Languages.aboveSpace(lang);
         mOneLetterWords = Languages.oneLetterWords(lang);
@@ -117,18 +115,18 @@ final class SpaceFinder {
      *
      * @param oneWord the score of the best single word it could be, or -Float.MAX_VALUE
      */
-    Split find(final String lower, final Suggester.Context context, final float oneWord) {
+    Split find(final String lower, final Suggester.Context context, final float oneWord, final CostModel costs) {
         final int n = lower.length();
         if (n < MIN_LENGTH || n > MAX_LENGTH) return null;
         final Split[] best = new Split[2]; // and the second best
         final List<List<Part>> rights = new ArrayList<>(); // by where they start
         for (int i = 0; i < n; i++) rights.add(null);
         for (int i = 1; i < n; i++) {
-            final List<Part> lefts = parts(lower.substring(0, i));
+            final List<Part> lefts = parts(lower.substring(0, i), costs.part(0, i));
             if (lefts.isEmpty()) continue;
-            combine(lefts, rights, lower, i, i, NO_SPACE, context, best);
+            combine(lefts, rights, lower, i, i, NO_SPACE, context, best, costs);
             if (i + 1 < n && mAboveSpace.indexOf(lower.charAt(i)) >= 0) {
-                combine(lefts, rights, lower, i, i + 1, WRONG_KEY, context, best);
+                combine(lefts, rights, lower, i, i + 1, WRONG_KEY, context, best, costs);
             }
         }
         if (best[0] != null) {
@@ -138,10 +136,11 @@ final class SpaceFinder {
     }
 
     private void combine(final List<Part> lefts, final List<List<Part>> allRights, final String lower, final int leftEnd,
-            final int rightStart, final float penalty, final Suggester.Context context, final Split[] best) {
+            final int rightStart, final float penalty, final Suggester.Context context, final Split[] best,
+            final CostModel costs) {
         List<Part> rights = allRights.get(rightStart);
         if (rights == null) {
-            rights = parts(lower.substring(rightStart));
+            rights = parts(lower.substring(rightStart), costs.part(rightStart, lower.length()));
             allRights.set(rightStart, rights);
         }
         if (rights.isEmpty()) return;
@@ -197,19 +196,19 @@ final class SpaceFinder {
     }
 
     /** The words this half may be, best first. */
-    private List<Part> parts(final String typed) {
+    private List<Part> parts(final String typed, final CostModel costs) {
         final int n = typed.length();
         final Map<String, Part> found = new HashMap<>();
         if (n == 1) {
             if (mOneLetterWords.contains(typed)) put(found, typed, typed, mDict.frequency(typed), 0f);
         } else if (mDict.canSpell(typed)) {
-            mDict.fuzzy(typed, maxCost(n), mCosts, (w, f, cost) -> {
+            mDict.fuzzy(typed, maxCost(n), costs, (w, f, cost) -> {
                 if (w.length() > 1 && mSuggester.isInUse(w) && (cost == 0f || f >= MIN_FREQ)) put(found, typed, w, f, cost);
             });
         }
         for (String u : mUser.lowercaseWords()) {
             if (u.length() < 2 || Math.abs(u.length() - n) > 1) continue;
-            final float cost = mCosts.distance(u, typed, maxCost(n));
+            final float cost = costs.distance(u, typed, maxCost(n));
             if (cost <= maxCost(n)) put(found, typed, u, PERSONAL_FREQ, cost);
         }
         final List<Part> out = new ArrayList<>(found.values());

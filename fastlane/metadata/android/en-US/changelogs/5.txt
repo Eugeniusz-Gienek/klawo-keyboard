@@ -1,0 +1,10 @@
+Fewer wrong letters: if you tap between two keys and only one of them makes a word, you get that one. Delete it and tap again to get the key you touched.
+
+On a charger, taps often land beside the keys or the screen gets jumpy. The keyboard learns the first and calms the second, even if a wireless charger stops unnoticed.
+
+Both can be switched off.
+
+Also:
+- No double letters from a jumpy screen
+- Autocorrect knows where on the key you touched
+- Touch test: see where your taps land

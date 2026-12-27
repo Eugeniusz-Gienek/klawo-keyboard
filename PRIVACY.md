@@ -13,13 +13,20 @@ What stays on your phone, inside the keyboard's own storage:
 - A crash report if the keyboard crashed. Only you see it, and it's gone once you've looked at it. "Report"
   copies it and opens this project's GitHub page in your browser, where you decide what to send
 
-The word counts are in the folder Android leaves out of backups and phone transfers. Other apps
+- Where your taps land on a charger compared to the keys: five numbers for each kind of charger, no letters
+  and no single taps. "Delete the results" in the touch test removes them. On battery, the keyboard compares your taps
+  with that to notice a wireless charger that has stopped. That's one more number, and it's only kept in memory
+- The touch test (Settings → Key press), if you do it: where you touched the keyboard while you typed its
+  six given sentences. Nothing is written down outside of that screen, and "Delete the results" removes it
+
+The word counts and the touch test are in the folder Android leaves out of backups and phone transfers. Other apps
 can't read it, and after a restart it's encrypted until you unlock the phone for the first time.
 
 **Export** (Settings → Preferences → Export and import) puts all of the above except the crash report
-into one file, in a place you choose. That's the only way anything leaves the keyboard. The file is
-encrypted with your password (AES-256-GCM, the key comes from the password through PBKDF2 with 600,000
-rounds of HMAC-SHA256). Without the password it can't be opened, not by me either.
+and the touch test into one file, in a place you choose. The file is encrypted with your password
+(AES-256-GCM, the key comes from the password through PBKDF2 with 600,000 rounds of HMAC-SHA256). Without
+the password it can't be opened, not by me either. The touch test has its own "Save the results as a file",
+a plain text file with positions and the six sentences. Nothing else ever leaves the keyboard.
 
 **Language files** (Settings → Languages → a language → Get smarter suggestions): your browser downloads
 them from GitHub, the keyboard only opens the page and tells it which language you want. That part of

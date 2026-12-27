@@ -17,6 +17,7 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,11 +35,31 @@ public final class CostModel {
     private static final float DIAGONAL = 0.7f;
     private static final float SOFT_SIGN = 0.5f;
 
-    private final Map<Long, Float> mPairs = new HashMap<>();
+    private final Map<Long, Float> mPairs;
     // a forgotten or needless ь (меньше → менше)
     private float mSoftSign = 1f;
+    // where the letters of one typed word were touched; null, or null for some of them, if nobody knows
+    private final Touch[] mTouches;
 
     private CostModel() {
+        mPairs = new HashMap<>();
+        mTouches = null;
+    }
+
+    private CostModel(final CostModel model, final Touch[] touches) {
+        mPairs = model.mPairs;
+        mSoftSign = model.mSoftSign;
+        mTouches = touches;
+    }
+
+    /** The same for one word whose letters were touched there; only good for that word. */
+    CostModel touched(final Touch[] touches) {
+        return touches == null ? this : new CostModel(this, touches);
+    }
+
+    /** For a part of that word. */
+    CostModel part(final int from, final int to) {
+        return mTouches == null ? this : new CostModel(this, Arrays.copyOfRange(mTouches, from, to));
     }
 
     /** @param letters all letters of the language, to pair the accented ones with the plain ones */
@@ -150,10 +171,21 @@ public final class CostModel {
         final float[][] table = new float[typed.length][alphabet.length];
         for (int j = 0; j < typed.length; j++) {
             for (int a = 0; a < alphabet.length; a++) {
-                table[j][a] = substitution(alphabet[a], typed[j]);
+                table[j][a] = substitution(alphabet[a], typed, j);
             }
         }
         return table;
+    }
+
+    /** The cost of the word having this letter instead of typed[j]. */
+    private float substitution(final char wordChar, final char[] typed, final int j) {
+        final float usual = substitution(wordChar, typed[j]);
+        final Touch touch = mTouches == null || mTouches.length != typed.length ? null : mTouches[j];
+        if (touch == null || touch.typed != typed[j] || wordChar == typed[j]) return usual;
+        final float here = touch.cost(wordChar);
+        if (here < 0f) return usual;
+        // look-alikes and sound-alikes (і and и) get mixed up wherever you touch them
+        return usual < NEIGHBOUR ? Math.min(usual, here) : here;
     }
 
     float substitution(final char wordChar, final char typedChar) {
@@ -202,7 +234,7 @@ public final class CostModel {
             d[i][0] = d[i - 1][0] + del;
             float best = d[i][0];
             for (int j = 1; j <= m; j++) {
-                float v = d[i - 1][j - 1] + substitution(c, t[j - 1]);
+                float v = d[i - 1][j - 1] + substitution(c, t, j - 1);
                 v = Math.min(v, d[i - 1][j] + del);
                 v = Math.min(v, d[i][j - 1] + ins[j - 1]);
                 if (i > 1 && j > 1 && c == t[j - 2] && prev == t[j - 1]) {

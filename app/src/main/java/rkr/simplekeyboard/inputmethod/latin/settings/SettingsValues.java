@@ -51,8 +51,10 @@ public class SettingsValues {
     public final boolean mDeleteSwipeEnabled;
     public final boolean mShowSuggestions;
     public final boolean mAutoCorrect;
+    public final boolean mSmartKeys;
     public final boolean mContextHints;
     public final String mLanguageDetection;
+    public final String mSteadyTyping;
     public final boolean mWordCounts;
     public final boolean mSwearWords;
 
@@ -99,8 +101,10 @@ public class SettingsValues {
         mDeleteSwipeEnabled = Settings.readDeleteSwipeEnabled(prefs);
         mShowSuggestions = prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, true);
         mAutoCorrect = prefs.getBoolean(Settings.PREF_AUTO_CORRECT, true);
+        mSmartKeys = prefs.getBoolean(Settings.PREF_SMART_KEYS, true);
         mContextHints = prefs.getBoolean(Settings.PREF_CONTEXT_HINTS, true);
         mLanguageDetection = prefs.getString(Settings.PREF_LANGUAGE_DETECTION, Settings.LANGUAGE_DETECTION_ASK);
+        mSteadyTyping = prefs.getString(Settings.PREF_STEADY_TYPING, Settings.STEADY_TYPING_CHARGING);
         mWordCounts = prefs.getBoolean(Settings.PREF_WORD_COUNTS, true);
         mSwearWords = prefs.getBoolean(Settings.PREF_SWEAR_WORDS, false);
     }

@@ -55,6 +55,13 @@ public final class Suggester {
     private static final float COMPLETION_PENALTY = 15f;
     private static final float COMPLETION_LENGTH_PENALTY = 1f;
     private static final int PERSONAL_FREQ = 100;
+    // which letter was meant (see tools/context/TouchBench.java): how far fingers miss the middle of a key, in
+    // key sizes, and natural logarithms of how likely things are
+    private static final double INACCURACY = 0.22;
+    private static final double PER_POINT = Math.log(10) / 18; // a frequency bucket
+    private static final double UNKNOWN = -6;
+    private static final double SURE_ENOUGH = 2;
+    private static final int OTHER_LANGUAGE = 10;
     // Autocorrect only to reasonably common words (short words need even more common ones)...
     private static final int MIN_AUTOCORRECT_FREQ = 30;
     private static final int MIN_AUTOCORRECT_FREQ_SHORT = 55;
@@ -112,7 +119,7 @@ public final class Suggester {
         mDict = dict;
         mCosts = CostModel.forLanguage(lang, dict.mAlphabet);
         mUser = user;
-        mSpaces = new SpaceFinder(this, dict, mCosts, user);
+        mSpaces = new SpaceFinder(this, dict, user);
     }
 
     public String getLanguage() {
@@ -208,6 +215,55 @@ public final class Suggester {
         return last > 0 && mDict.isCapitalized(lower.substring(last));
     }
 
+    // ------------------------------------------------------------------ between two keys
+
+    /**
+     * Which letter was meant with this touch, after these ones? The one that was hit, unless it was close to
+     * the border and only the other one makes sense: "wr" and "we" are both possible, but "we" is a lot more
+     * likely, so the r has to be hit properly.
+     *
+     * @param others your other languages with the same letters: what's fine there isn't touched either
+     */
+    char meant(final String prefix, final Touch touch, final List<Suggester> others) {
+        final char[] letters = new char[touch.near.length + 1];
+        letters[0] = touch.typed;
+        System.arraycopy(touch.near, 0, letters, 1, touch.near.length);
+        final int[] most = next(prefix, letters);
+        for (Suggester other : others) {
+            final int[] there = other.next(prefix, letters);
+            for (int i = 0; i < most.length; i++) most[i] = Math.max(most[i], there[i] - OTHER_LANGUAGE);
+        }
+        int top = 0;
+        for (int f : most) top = Math.max(top, f);
+        if (top == 0) return touch.typed; // no word starts like that: a name, or something new
+        char best = touch.typed;
+        double score = likely(most[0], top, touch.own) + SURE_ENOUGH;
+        for (int i = 1; i < letters.length; i++) {
+            final double s = likely(most[i], top, touch.distances[i - 1]);
+            if (s <= score) continue;
+            score = s;
+            best = letters[i];
+        }
+        return best;
+    }
+
+    private static double likely(final int frequency, final int top, final float distance) {
+        final double word = frequency == 0 ? UNKNOWN : Math.max(UNKNOWN, (frequency - top) * PER_POINT);
+        return word - distance / (2 * INACCURACY * INACCURACY);
+    }
+
+    /** For each letter, how frequent the words are that go on with it; 0 if there are none. */
+    private int[] next(final String prefix, final char[] letters) {
+        final int[] out = mDict.next(prefix, letters);
+        for (String w : mUser.lowercaseWords()) {
+            if (w.length() <= prefix.length() || !w.startsWith(prefix)) continue;
+            for (int i = 0; i < letters.length; i++) {
+                if (letters[i] == w.charAt(prefix.length())) out[i] = Math.max(out[i], PERSONAL_FREQ);
+            }
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ for ContextChecker
 
     /** Is it a word the texts had, too, so that there are statistics about it? */
@@ -272,7 +328,13 @@ public final class Suggester {
 
     /** @param context prefers words that fit what's already written, or null to judge the word alone */
     Result suggest(final String typed, final int maxSuggestions, final Context context) {
-        final Result r = suggest(typed, maxSuggestions, context, false);
+        return suggest(typed, maxSuggestions, context, null);
+    }
+
+    /** @param touches where each letter was touched, or null; single ones may be null, too */
+    Result suggest(final String typed, final int maxSuggestions, final Context context, final Touch[] touches) {
+        final CostModel costs = mCosts.touched(touches);
+        final Result r = suggest(typed, maxSuggestions, context, false, costs);
         final int end = typed == null ? 0 : typed.length() - 1;
         if (r.autoCorrection == null || end < 1 || lower(typed).charAt(end) != '\'') return r;
         // the end of a 'quotation', or an apostrophe in the wrong place (dont' → don't)?
@@ -281,14 +343,15 @@ public final class Suggester {
         String fix = null;
         if (!isKnown(bare)) {
             if (r.autoCorrection.startsWith(bare)) return r; // ' is next to є: сво' → своє
-            fix = suggest(bare, maxSuggestions, context, false).autoCorrection;
+            fix = suggest(bare, maxSuggestions, context, false, costs.part(0, end)).autoCorrection;
             if (fix != null) fix += typed.charAt(end);
         }
         return new Result(typed, r.typedKnown, r.suggestions, fix);
     }
 
     /** @param leaning there's a l' or d' before it, so it can only start with a vowel or an h */
-    private Result suggest(final String typed, final int maxSuggestions, final Context context, final boolean leaning) {
+    private Result suggest(final String typed, final int maxSuggestions, final Context context, final boolean leaning,
+            final CostModel costs) {
         if (typed == null || typed.isEmpty() || typed.length() > TrieDictionary.MAX_WORD) return Result.EMPTY;
         final String lower = lower(typed);
         final boolean personal = mUser.containsLower(lower);
@@ -296,7 +359,7 @@ public final class Suggester {
         if (cut > 0) { // l'hmme: the l' is fine, look at the rest
             final String little = typed.substring(0, cut);
             final Context after = context == null ? null : context.then(lower.substring(0, cut));
-            final Result r = suggest(typed.substring(cut), maxSuggestions, after, true);
+            final Result r = suggest(typed.substring(cut), maxSuggestions, after, true, costs.part(cut, typed.length()));
             final List<String> whole = new ArrayList<>();
             for (String s : r.suggestions) whole.add(little + s);
             return new Result(typed, r.typedKnown, whole, r.autoCorrection == null ? null : little + r.autoCorrection);
@@ -318,7 +381,7 @@ public final class Suggester {
 
         if (mDict.canSpell(lower)) {
             if (maxCost > 0f) {
-                mDict.fuzzy(lower, maxCost, mCosts, (w, f, cost) -> {
+                mDict.fuzzy(lower, maxCost, costs, (w, f, cost) -> {
                     if (w.equals(lower)) return;
                     offer(scores, w, f - COST_PENALTY * cost + boost(context, w) + favour(counts, w, f));
                     final Float old = correctionCost.get(w);
@@ -359,7 +422,7 @@ public final class Suggester {
             if (u.startsWith(lower)) {
                 offer(scores, u, PERSONAL_FREQ - COMPLETION_PENALTY);
             } else if (maxCost > 0f) {
-                final float c = mCosts.distance(u, lower, maxCost);
+                final float c = costs.distance(u, lower, maxCost);
                 if (c <= maxCost) {
                     offer(scores, u, PERSONAL_FREQ - COST_PENALTY * c);
                     correctionCost.put(u, c);
@@ -374,8 +437,8 @@ public final class Suggester {
         }
 
         final SpaceFinder.Split split = leaning ? null : typedFreq == 0
-                ? mSpaces.find(lower, context, bestCorrection(lower, scores, correctionCost, correctionFreq))
-                : splitRealWord(typed, lower, typedFreq, context);
+                ? mSpaces.find(lower, context, bestCorrection(lower, scores, correctionCost, correctionFreq), costs)
+                : splitRealWord(typed, lower, typedFreq, context, costs);
         final String twoWords = split == null || split.sureness < SpaceFinder.WORTH_OFFERING || isUnwelcome(split, lower)
                 ? null : display(typed, split);
 
@@ -490,11 +553,12 @@ public final class Suggester {
      * "isa", "togo" and "żenie" are words, or names, but hardly ever the ones that were meant. Only
      * when both halves are typed right and the sentence speaks for them.
      */
-    private SpaceFinder.Split splitRealWord(final String typed, final String lower, final int typedFreq, final Context context) {
+    private SpaceFinder.Split splitRealWord(final String typed, final String lower, final int typedFreq, final Context context,
+            final CostModel costs) {
         // with a capital letter it's probably a name: Mary isn't mar y
         if (context == null || typedFreq >= SPLIT_MAX_FREQ || !typed.equals(lower)) return null;
         final float own = typedFreq + context.boost(lower);
-        final SpaceFinder.Split s = mSpaces.find(lower, context, own);
+        final SpaceFinder.Split s = mSpaces.find(lower, context, own, costs);
         return s != null && s.typos == 0 && lower.startsWith(s.left) && lower.endsWith(s.right) && s.score - own >= SPLIT_MARGIN ? s : null;
     }
 

@@ -22,6 +22,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.util.Log;
+import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -54,7 +55,8 @@ abstract class FileActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // edge-to-edge on new Android: keep clear of the status bar and nav bar
             scroll.setOnApplyWindowInsetsListener((v, insets) -> {
-                final android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                final android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return WindowInsets.CONSUMED;
             });
@@ -77,12 +79,17 @@ abstract class FileActivity extends Activity {
         mButtons.clear();
     }
 
-    void addText(final CharSequence text) {
+    TextView addText(final CharSequence text) {
         final TextView v = new TextView(this);
         v.setText(text);
         v.setTextSize(16);
         v.setPadding(0, 0, 0, dp(16));
         mRoot.addView(v);
+        return v;
+    }
+
+    void addView(final View view) {
+        mRoot.addView(view);
     }
 
     void addButton(final CharSequence text, final Runnable action) {

@@ -62,6 +62,7 @@ import rkr.simplekeyboard.inputmethod.keyboard.KeyboardActionListener;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardId;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardSwitcher;
 import rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView;
+import rkr.simplekeyboard.inputmethod.keyboard.PointerTracker;
 import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.define.DebugFlags;
 import rkr.simplekeyboard.inputmethod.latin.inputlogic.InputLogic;
@@ -102,6 +103,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private AlertDialog mOptionsDialog;
 
     public final UIHandler mHandler = new UIHandler(this);
+
+    private final PowerSource mPowerSource = new PowerSource();
 
     public static final class UIHandler extends LeakGuardHandlerWrapper<LatinIME> {
         private static final int MSG_UPDATE_SHIFT_STATE = 0;
@@ -274,6 +277,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final IntentFilter filter = new IntentFilter();
         filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
         registerReceiver(mRingerModeChangeReceiver, filter);
+        mPowerSource.start(this);
+        PointerTracker.setKeyChooser(mSuggestions);
     }
 
     private void loadSettings() {
@@ -289,6 +294,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onDestroy() {
         mSettings.onDestroy();
         unregisterReceiver(mRingerModeChangeReceiver);
+        mPowerSource.stop(this);
+        PointerTracker.setKeyChooser(null);
         super.onDestroy();
     }
 
@@ -469,6 +476,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
 
         mSuggestions.onStartInput(mSettings.getCurrent(), mLocale);
+        PowerSource.update(this);
 
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }
@@ -745,6 +753,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
+        mSuggestions.onKey(codePoint, x, y, mKeyboardSwitcher.getKeyboard());
         final Event event = createSoftwareKeypressEvent(getCodePointForKeyboard(codePoint), isKeyRepeat);
         onEvent(event);
     }
