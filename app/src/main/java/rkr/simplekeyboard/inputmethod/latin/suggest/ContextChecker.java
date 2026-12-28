@@ -453,6 +453,10 @@ public final class ContextChecker {
                     }
                 }
                 if (i == n) break; // still being typed: neither checked nor used as a neighbour
+                if (plain && Expressive.isRepeated(text.substring(start, i).toLowerCase(mLocale))) {
+                    endSentence(out, i); // haha: something new begins, and it says nothing about the language
+                    continue;
+                }
                 final boolean first = isLast(out, ContextModel.START);
                 final int cut = plain ? mSuggester.elision(text.substring(start, i)) : 0;
                 if (cut > 0) out.add(little(text.substring(start, start + cut), start));
@@ -532,13 +536,16 @@ public final class ContextChecker {
         t.name = (typed.length() > 1 && isAllUpper(typed)) || (Character.isUpperCase(typed.charAt(0)) && !first
                 && !(inDictionary && "de".equals(mSuggester.getLanguage())));
         final boolean personal = plain && mSuggester.isPersonal(t.text);
-        t.known = inDictionary;
-        t.hash = ContextModel.hash(inDictionary ? t.text : ContextModel.UNKNOWN);
+        final boolean stretched = plain && !glued && !personal && mSuggester.isExpressive(t.text);
+        // soooo good is just so good
+        final String word = inDictionary ? t.text : stretched ? mSuggester.unstretched(t.text) : null;
+        t.known = word != null;
+        t.hash = ContextModel.hash(word != null ? word : ContextModel.UNKNOWN);
         final boolean hyphenated = (prev == '-' && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
                 || (next == '-' && end + 1 < text.length() && Character.isLetter(text.charAt(end + 1)));
         // a name in the dictionary, first in the sentence; German nouns look the same
         final boolean named = Character.isUpperCase(typed.charAt(0)) && mSuggester.isName(t.text);
-        t.checkable = inDictionary && !personal && !hyphenated && !t.name && !named;
+        t.checkable = inDictionary && !personal && !stretched && !hyphenated && !t.name && !named;
         return t;
     }
 

@@ -49,7 +49,7 @@ public final class MultiLanguageSpellCheck {
         Suggester speller = null;
         for (Suggester s : suggesters) {
             if (s == null) continue;
-            if (s.isKnown(word)) return KNOWN;
+            if (s.isKnown(word) || s.isExpressive(word)) return KNOWN;
             if (speller == null && s.canSpell(word)) speller = s;
         }
         if (speller == null) return KNOWN;

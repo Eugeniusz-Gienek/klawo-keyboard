@@ -25,6 +25,25 @@ Ukrainian forms fit into 3 MB.
 The typo search is cheap for things people really do: missing accents, neighbouring keys, swapped and
 doubled letters, missing apostrophes. Autocorrect needs one word to win clearly.
 
+## Aaaah, sooooo, ахахаха
+
+`Expressive.java`: words people stretch or repeat on purpose. No dictionary has all lengths of them, so there are
+rules instead, the same for all languages:
+
+- The same letter four times or more, or three times if a real word is behind it: `cooool`, `таааак`, `нііі`
+- Little sounds, even with only one doubled letter: `ohh`, `heyy`, `ойй`, `brr`
+- Two letters that take turns, with whatever people put around them: `hahahah`, `ахахпхах`, `muahaha`, `ойойой`, `lalala`
+- Anything that's there three times: `blablabla`, `rsrsrs`
+- `xd`, `xddd`, `хд`
+
+They are never corrected, underlined or offered for the dictionary. The bar offers the plain word, or a longer laugh.
+For the words around them, `soooo` counts as `so`, and laughter as the start of something new.
+
+Three in a row may also be a slip. So it's still corrected if two belong there and the word is too long to shout
+(`streeet`, `koskaaan`), or if a neighbouring key explains it better (`зробиии` → `зробити`). Of all possible slips in
+common words, 0.01 to 0.13% look stretched, and autocorrect fixes at most 0.3 points fewer typos than before. In the test
+texts it had changed 12 to 63% of the stretched words, now it's next to none.
+
 ## Lost spaces
 
 `SpaceFinder.java`: when something isn't a word, it tries every place where a space may be missing, or

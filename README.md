@@ -28,6 +28,8 @@ No ads, no account, no tracking.
 
 - Suggestion bar above the keys: what you typed, the best guess, the second best. When the middle one
   is bold, space will apply it. Backspace right after brings your own word back
+- `Aaaah`, `sooooo`, `ахахаха`: stretch words and laugh as long as you like, nobody corrects it. One tap makes the
+  laugh longer
 - Autocorrect only when it's fairly sure. In doubt the typo stays, because it's easier to notice than a
   wrong word that looks fine. Names in the middle of a sentence and ALL-CAPS are left alone
 - Context check: finds real words that don't fit the sentence, `one if the` → `of`. Tap the hint to fix

@@ -81,6 +81,9 @@ public final class Suggester {
     private static final float REAL_WORD_MARGIN_UK = 70f;
     private static final float REAL_WORD_SCORE_UK = 60f;
     private static final int MIN_USES = 2;
+    // of two words somebody may have stretched, this one isn't worth offering
+    private static final int MUCH_RARER = 25;
+    private static final int SLIP_MARGIN = 10;
     private static final float WITHOUT_ACCENTS = 25f;
     private static final float EVEN_ODDS = 0f;
     // a real word only gives way to two if it's uncommon and they're nearly 1000 times likelier
@@ -164,6 +167,68 @@ public final class Suggester {
         if (mUser.containsLower(lower) || frequency(word, lower) > 0) return true;
         final int cut = Languages.elision(mLang, lower);
         return cut > 0 && isKnown(word.substring(cut));
+    }
+
+    /** aaaah, sooooo, ахахаха: written like that on purpose, so there's nothing to correct. */
+    boolean isExpressive(final String word) {
+        return isExpressiveLower(lower(word));
+    }
+
+    private boolean isExpressiveLower(final String lower) {
+        return Expressive.isRepeated(lower) || Expressive.stretched(lower, mDict::frequency) != Expressive.NO;
+    }
+
+    /** Three in a row, but there's a much more common word with a neighbouring key instead: робиии → робити. */
+    private boolean isSlipInRow(final String lower, final CostModel costs) {
+        if (Expressive.stretched(lower, mDict::frequency) != Expressive.PROBABLY || !mDict.canSpell(lower)) return false;
+        final String base = unstretched(lower);
+        final int[] best = {0};
+        mDict.fuzzy(lower, 1f, costs, (w, f, cost) -> {
+            if (f > best[0] && Expressive.isSlipInRow(lower, w)) best[0] = f;
+        });
+        return best[0] >= MIN_AUTOCORRECT_FREQ && best[0] >= (base == null ? 0 : commonness(base)) + SLIP_MARGIN;
+    }
+
+    /** The word somebody stretched: soooo → so, cooool → cool; null if there's none. */
+    String unstretched(final String lower) {
+        final List<String> words = shorter(lower);
+        return words.isEmpty() ? null : words.get(0);
+    }
+
+    /** All words it could be without the stretching, the most common one first. */
+    private List<String> shorter(final String lower) {
+        final List<String> out = new ArrayList<>();
+        for (String w : Expressive.shorter(lower)) {
+            if (!w.equals(lower) && (mUser.containsLower(w) || mDict.frequency(w) > OBSCURE_FREQ)) out.add(w);
+        }
+        Collections.sort(out, (a, b) -> commonness(b) - commonness(a));
+        // cool, but not col
+        out.removeIf(w -> commonness(w) < commonness(out.get(0)) - MUCH_RARER);
+        return out;
+    }
+
+    private int commonness(final String lower) {
+        return mUser.containsLower(lower) ? PERSONAL_FREQ : mDict.frequency(lower);
+    }
+
+    /** ахах: ахахах and ахахахах; таааак: так. Never corrects anything. */
+    private Result expressive(final String typed, final String lower, final boolean known, final int maxSuggestions) {
+        final List<String> words = new ArrayList<>();
+        if (Expressive.isRepeated(lower)) {
+            final String more = Expressive.longer(lower);
+            if (more != null) words.add(more);
+            if (more != null && Expressive.longer(more) != null) words.add(Expressive.longer(more));
+        } else {
+            words.addAll(shorter(lower));
+        }
+        for (String u : mUser.lowercaseWords()) {
+            if (u.startsWith(lower) && !u.equals(lower) && !words.contains(u)) words.add(u);
+        }
+        final List<String> out = new ArrayList<>();
+        for (String w : words) {
+            if (out.size() < maxSuggestions && !isUnwelcome(w)) out.add(display(typed, w));
+        }
+        return new Result(typed, known, out, null);
     }
 
     /** The word list has no English possessives ("user's"): they're as good as the word itself. */
@@ -255,6 +320,10 @@ public final class Suggester {
     /** For each letter, how frequent the words are that go on with it; 0 if there are none. */
     private int[] next(final String prefix, final char[] letters) {
         final int[] out = mDict.next(prefix, letters);
+        final char more = Expressive.next(prefix);
+        for (int i = 0; i < letters.length; i++) {
+            if (letters[i] == more) out[i] = Math.max(out[i], PERSONAL_FREQ);
+        }
         for (String w : mUser.lowercaseWords()) {
             if (w.length() <= prefix.length() || !w.startsWith(prefix)) continue;
             for (int i = 0; i < letters.length; i++) {
@@ -373,6 +442,11 @@ public final class Suggester {
         // and nobody swears by accident
         if (freq > 0 && Rude.isRude(lower, mLang)) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
         final int typedFreq = freq;
+        // but a Kukuck is a Kukuck
+        if (!(typedFreq > 0 && isCapitalised(lower)) && isExpressiveLower(lower)
+                && !isSlipInRow(lower, costs)) {
+            return expressive(typed, lower, typedFreq > 0, maxSuggestions);
+        }
 
         final Map<String, Float> scores = new HashMap<>();
         final Map<String, Float> correctionCost = new HashMap<>();
@@ -465,7 +539,10 @@ public final class Suggester {
                 best = null;
                 if (twoWords != null && split.sureness >= SpaceFinder.SURE) auto = twoWords;
             } else if (typedFreq == 0) {
-                best = pickClearWinner(lower, 0f, scores, correctionCost, correctionFreq);
+                final String winner = pickClearWinner(lower, 0f, scores, correctionCost, correctionFreq);
+                // blabla isn't Balboa, but anfanf is Anfang
+                best = winner != null && Expressive.isTwice(lower) && (isInUse(lower.substring(lower.length() / 2))
+                        || Expressive.onlyDifference(lower, winner) < 0) ? null : winner;
             } else if (typedFreq > 0 && context != null && "uk".equals(mLang)) {
                 best = typedFreq >= KNOWN_WORD_MAX_FREQ ? null : pickClearWinner(lower,
                         Math.max(REAL_WORD_SCORE_UK, typedFreq + context.boost(lower) + REAL_WORD_MARGIN_UK),

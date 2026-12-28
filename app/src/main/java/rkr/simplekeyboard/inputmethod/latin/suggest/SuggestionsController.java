@@ -792,7 +792,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     private void offerToAdd(final String word) {
         final Suggester s = suggester();
-        if (mStrip == null || s == null || s.isKnown(word)) return;
+        if (mStrip == null || s == null || s.isKnown(word) || s.isExpressive(word)) return;
         mOfferedWord = word;
         mStrip.showAddPrompt(word);
     }

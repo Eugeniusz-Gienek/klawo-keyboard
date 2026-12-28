@@ -1,6 +1,7 @@
 package rkr.simplekeyboard.inputmethod.latin;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -231,6 +232,29 @@ public class TypingTest {
         assertEquals("one of teh ", text());
         type("my iPhone ");
         assertEquals("one of teh my iPhone ", text());
+    }
+
+    /** Laughing out loud, as long as you like: not corrected, and not a word for the dictionary either. */
+    @Test
+    public void stretchedWords() {
+        switchTo("uk");
+        type("Ахахахаха ");
+        assertEquals("Ахахахаха ", text());
+        for (int i = 0; i < mBar.getChildCount(); i++) {
+            if (!(mBar.getChildAt(i) instanceof TextView)) continue;
+            assertFalse(String.valueOf(((TextView) mBar.getChildAt(i)).getText()).contains("+"));
+        }
+        type("ніііі, ооооо ааа ");
+        assertEquals("Ахахахаха ніііі, ооооо ааа ", text());
+        type("хаха");
+        slot("хахахаха").performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("Ахахахаха ніііі, ооооо ааа хахахаха ", text());
+        // the way back to the plain word is one tap
+        type("таааак");
+        slot("так").performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("Ахахахаха ніііі, ооооо ааа хахахаха так ", text());
     }
 
     @Test
