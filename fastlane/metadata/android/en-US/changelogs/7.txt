@@ -1,6 +1,11 @@
-- A smiley after a word picked from the bar keeps its space: "nice :)" and not "nice:)"
-- P.s. becomes P.S.
-- English: eg becomes e.g., and ie becomes i.e.
-- English: knows c'mon, y'know, who've, shoulda and more
-- English: a lonely i becomes I more reliably if you also write in Polish
-- English: finds more mixed-up little words, like "end if the world"
+- Smileys after a word from the bar keep their space: "nice :)"
+- Brackets stick to the last word, dashes get their space
+- No more double spaces after a word from the bar
+- P.s. and Ps become P.S.
+- Ukrainian: a lone ч becomes я, працю' becomes працює
+
+English:
+- Id becomes I'd (but "my id" stays), eg becomes e.g.
+- Knows c'mon, who've, shoulda and more
+- A lone i becomes I more reliably if you also write in Polish
+- Finds more mixed-up little words, like "end if the world"

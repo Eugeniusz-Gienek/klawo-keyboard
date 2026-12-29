@@ -80,6 +80,19 @@ public final class Suggester {
     // into another takes overwhelming evidence. Anything less is left to ContextChecker's hint.
     private static final float REAL_WORD_MARGIN_UK = 70f;
     private static final float REAL_WORD_SCORE_UK = 60f;
+    /**
+     * Real words that are mostly something else without its apostrophe: id (I'd), ill (I'll). How far ahead the other
+     * one has to be after the words before it: "Id " is I'd, but "my id", "the shell" and "user id" stay. Measured with
+     * real sentences: at most 1 in 70 of the right ones is changed. Well, hell and were are too common for that.
+     */
+    private static final Map<String, Object[]> WITHOUT_APOSTROPHE = new HashMap<>();
+    static {
+        WITHOUT_APOSTROPHE.put("id", new Object[] {"i'd", 34f});
+        WITHOUT_APOSTROPHE.put("ill", new Object[] {"i'll", 45f});
+        WITHOUT_APOSTROPHE.put("wed", new Object[] {"we'd", 34f});
+        WITHOUT_APOSTROPHE.put("shed", new Object[] {"she'd", 34f});
+        WITHOUT_APOSTROPHE.put("shell", new Object[] {"she'll", 45f});
+    }
     private static final int MIN_USES = 2;
     // of two words somebody may have stretched, this one isn't worth offering
     private static final int MUCH_RARER = 25;
@@ -280,6 +293,38 @@ public final class Suggester {
         return last > 0 && mDict.isCapitalized(lower.substring(last));
     }
 
+    // ------------------------------------------------------------------ Ukrainian keys
+
+    private static final String VOWELS_UK = "аеєиіїоуюя";
+    // of two words, one has to be about 4 times as likely
+    private static final float APOSTROPHE_LEAD = 10f;
+    // what there was to learn from жо: the д is closer than the щ
+    private static final float CLOSER = 20f;
+
+    /**
+     * The apostrophe has its own key, right next to є and ї. It only ever stands between a consonant and a vowel
+     * (м'ясо), so in працю' and зна'ш it must have been one of those. And жо is до or що, the words before it tell.
+     * @return the word that was meant, both if it could be either, null if it's nothing of this kind
+     */
+    private String[] ukrainianSlip(final String lower, final Context context) {
+        if (mUser.containsLower(lower)) return null;
+        if (lower.equals("жо")) {
+            return mDict.frequency("до") + boost(context, "до") + CLOSER >= mDict.frequency("що") + boost(context, "що")
+                    ? new String[] {"до"} : new String[] {"що"};
+        }
+        final int at = lower.indexOf('\'');
+        final int n = lower.length();
+        if (at < 1 || lower.indexOf('\'', at + 1) >= 0 || mDict.frequency(lower) > 0) return null;
+        if (at < n - 1 && VOWELS_UK.indexOf(lower.charAt(at - 1)) < 0 && VOWELS_UK.indexOf(lower.charAt(at + 1)) >= 0) return null;
+        final String e = lower.substring(0, at) + 'є' + lower.substring(at + 1);
+        final String yi = lower.substring(0, at) + 'ї' + lower.substring(at + 1);
+        final boolean hasE = mDict.frequency(e) > OBSCURE_FREQ, hasYi = mDict.frequency(yi) > OBSCURE_FREQ;
+        if (!hasE || !hasYi) return hasE ? new String[] {e} : hasYi ? new String[] {yi} : null;
+        final float ahead = mDict.frequency(e) + boost(context, e) - mDict.frequency(yi) - boost(context, yi);
+        return ahead >= APOSTROPHE_LEAD ? new String[] {e} : ahead <= -APOSTROPHE_LEAD ? new String[] {yi}
+                : ahead >= 0 ? new String[] {e, yi} : new String[] {yi, e};
+    }
+
     // ------------------------------------------------------------------ between two keys
 
     /**
@@ -411,12 +456,31 @@ public final class Suggester {
             if (out.size() > maxSuggestions) out.remove(out.size() - 1);
             return new Result(typed, false, out, display(typed, stops));
         }
+        final String lonely = typed == null || typed.length() != 1 ? null : Languages.lonelyNeighbour(mLang, lower(typed));
+        if (lonely != null && !mUser.containsLower(lower(typed))) {
+            final List<String> out = new ArrayList<>(r.suggestions);
+            out.remove(display(typed, lonely));
+            out.add(0, display(typed, lonely));
+            if (out.size() > maxSuggestions) out.remove(out.size() - 1);
+            return new Result(typed, false, out, display(typed, lonely));
+        }
+        final String[] slip = typed == null || !"uk".equals(mLang) ? null : ukrainianSlip(lower(typed), context);
+        if (slip != null) {
+            final List<String> out = new ArrayList<>(r.suggestions);
+            for (int i = slip.length - 1; i >= 0; i--) {
+                out.remove(display(typed, slip[i]));
+                out.add(0, display(typed, slip[i]));
+            }
+            while (out.size() > maxSuggestions) out.remove(out.size() - 1);
+            // моє or мої? if the words before don't tell, both are there to choose from
+            return new Result(typed, false, out, slip.length == 1 ? display(typed, slip[0]) : null);
+        }
         if (typed != null && lower(typed).equals("ps") && !mUser.containsLower("ps")) {
-            // could be the one at the end of a letter, or a command, or a console: only offer it
             final List<String> out = new ArrayList<>(r.suggestions);
             out.add(0, "P.S.");
             if (out.size() > maxSuggestions) out.remove(out.size() - 1);
-            return new Result(typed, r.typedKnown, out, null);
+            // with small letters it could be a command, with capitals a console: there it's only offered
+            return new Result(typed, r.typedKnown, out, typed.equals("Ps") ? "P.S." : null);
         }
         final int end = typed == null ? 0 : typed.length() - 1;
         if (r.autoCorrection == null || end < 1 || lower(typed).charAt(end) != '\'') return r;
@@ -567,6 +631,17 @@ public final class Suggester {
             }
             // If it was meant to be a swear word, leave it as it is: any other word would be wrong.
             if (best != null && !isUnwelcome(best)) auto = display(typed, best);
+        }
+        final Object[] other = auto != null || personal || context == null || !"en".equals(mLang) || typed.equals("Wed") ? null
+                : WITHOUT_APOSTROPHE.get(lower);
+        if (other != null) {
+            final String w = (String) other[0];
+            if (mDict.frequency(w) + context.boost(w) - mDict.frequency(lower) - context.boost(lower) >= (Float) other[1]) {
+                auto = display(typed, w);
+                out.remove(auto);
+                out.add(0, auto);
+                if (out.size() > maxSuggestions) out.remove(out.size() - 1);
+            }
         }
         if (auto == null && typedFreq > 0 && typed.equals(lower) && isCapitalised(lower)
                 && (lower.length() >= ("de".equals(mLang) ? 3 : 4) || ("en".equals(mLang) && (lower.equals("i") || lower.startsWith("i'"))))) {

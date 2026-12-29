@@ -272,6 +272,108 @@ public class TypingTest {
         assertEquals("nice)", text());
     }
 
+    /** A closing bracket belongs to the last word, whoever typed the space. A smile without one doesn't. */
+    @Test
+    public void brackets() {
+        type("hello (my friend ) ");
+        assertEquals("hello (my friend) ", text());
+        send();
+        type("a [b c ] d {e f } (one (two ) three ) ");
+        assertEquals("a [b c] d {e f} (one (two) three) ", text());
+        send();
+        type("(it was nice :) ) ");
+        assertEquals("(it was nice :) ) ", text());
+        send();
+        type("(it was nice :) really ) ");
+        assertEquals("(it was nice :) really) ", text());
+        for (String smile : new String[] {"thanks ) ", "thanks :( ) ", "(no) thanks ) ", "( ) "}) {
+            send();
+            type(smile);
+            assertEquals(smile, text());
+        }
+        // from the bar, with a space typed by habit
+        assertEquals("nice day", after("nice", " day"));
+        assertEquals("nice  day", after("nice", "  day"));
+        assertEquals("nice :) ", after("nice", " :) "));
+        assertEquals("nice) ", after("nice", ") "));
+    }
+
+    /** я is every 20th word, and ч is right next to it. */
+    @Test
+    public void lonelyLetters() {
+        switchTo("uk");
+        type("Ч думаю, ч хочу кави ф чаю ");
+        assertEquals("Я думаю, я хочу кави і чаю ", text());
+        for (String stays : new String[] {"дивись ч. 2 ", "5 ч роботи ", "о 20 ч ", "пункт ч) ", "це ч-подібне "}) {
+            send();
+            type(stays);
+            // digits are sent as key presses, and there's no app here that would write them down
+            assertEquals(stays.replaceAll("[0-9]", ""), text());
+        }
+        send();
+        type("буква ч ");
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("буква ч ", text());
+        type("ч ");
+        assertEquals("буква ч ч ", text());
+    }
+
+    @Test
+    public void apostropheNextToTheKey() {
+        switchTo("uk");
+        type("Навіть українською працю' жо ранку ");
+        assertEquals("Навіть українською працює до ранку ", text());
+        send();
+        type("слово 'працю' тут ");
+        assertEquals("слово 'працю' тут ", text());
+        send();
+        type("він сказав 'люблю працю' і пішов ");
+        assertEquals("він сказав 'люблю працю' і пішов ", text());
+    }
+
+    /** No word ends with a dash. */
+    @Test
+    public void dashes() {
+        type("nice- but well-known - and e-mail ");
+        assertEquals("nice - but well-known - and e-mail ", text());
+        assertEquals("nice - but ", after("nice", "- but "));
+        for (String stays : new String[] {"- nice ", "5- nice ", "nice-- ", "ls -la ", "xqzt- ", "nice-", "A- "}) {
+            send();
+            type(stays);
+            // digits are sent as key presses, and there's no app here that would write them down
+            assertEquals(stays.replaceAll("[0-9]", ""), text());
+        }
+        send();
+        type("high- ");
+        assertEquals("high - ", text());
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("high- ", text());
+        for (int i = 0; i < mBar.getChildCount(); i++) { // and it's nothing for the dictionary
+            if (!(mBar.getChildAt(i) instanceof TextView)) continue;
+            assertFalse(String.valueOf(((TextView) mBar.getChildAt(i)).getText()).contains("+"));
+        }
+        type("and low-end ");
+        assertEquals("high- and low-end ", text());
+        switchTo("uk");
+        send();
+        type("добре- але будь-який ");
+        assertEquals("добре - але будь-який ", text());
+    }
+
+    @Test
+    public void lostApostrophe() {
+        type("Id say so ");
+        assertEquals("I'd say so ", text());
+        send();
+        type("my id is ");
+        assertEquals("my id is ", text());
+        send();
+        type("Id ");
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        type("number ");
+        assertEquals("Id number ", text());
+    }
+
     @Test
     public void postscript() {
         type("Bye! P.s. c'mon ");
@@ -279,6 +381,16 @@ public class TypingTest {
         send();
         type("P.s: hi");
         assertEquals("P.S: hi", text());
+        for (String ps : new String[] {"Ps also ", "nice :) Ps also ", "Bye. Ps, also ", "Ps. also ", "Ps: also "}) {
+            send();
+            type(ps);
+            assertEquals(ps.replace("Ps.", "P.S.").replace("Ps", "P.S."), text());
+        }
+        for (String stays : new String[] {"run ps aux ", "my PS is ", "Pss come here "}) {
+            send();
+            type(stays);
+            assertEquals(stays, text());
+        }
         send();
         type("p.s. all small on purpose");
         assertEquals("p.s. all small on purpose", text());

@@ -25,6 +25,17 @@ Ukrainian forms fit into 3 MB.
 The typo search is cheap for things people really do: missing accents, neighbouring keys, swapped and
 doubled letters, missing apostrophes. Autocorrect needs one word to win clearly.
 
+In Ukrainian a lone `ч` becomes `я`, `ф` becomes `і` and `щ` becomes `з`: `я` is 5% of all words, and in 900,000 words of
+text there wasn't a single lone `ч` before a space. After a number (`20 ч`) or before a full stop (`ч. 2`) it stays.
+
+The Ukrainian apostrophe has a key of its own, next to `є` and `ї`. It only ever stands between a consonant and a vowel
+(`м'ясо`), so in `працю'` and `зна'ш` it was meant to be one of them. That's 96% of the missed `є` and 92% of the missed `ї`
+(54 and 37% before). A quotation mark at the end stays if there's one at the start. `жо` is `до` or `що`, the words
+before it decide: 96 and 98% right.
+
+`word- ` becomes `word - `, except in languages that write `Vor- und Nachteile` (those with compounds). There it's 614 to
+1908 in the German test text, in Ukrainian it's 0 to 4384.
+
 ## Aaaah, sooooo, ахахаха
 
 `Expressive.java`: words people stretch or repeat on purpose. No dictionary has all lengths of them, so there are
@@ -76,6 +87,10 @@ In English a few slips happen all the time, because the keys are neighbours and 
 and at most 0.14% of the right ones are questioned. `form` → `from` and `or` → `of` stay as they were, there it would
 be too many. Words people say but rarely write (`c'mon`, `shoulda`) aren't in the statistics, so the check leaves
 them and their neighbours alone.
+
+`id`, `ill`, `wed`, `shed` and `shell` are words, but mostly they're `I'd`, `I'll`, `we'd`, `she'd` and `she'll` without
+the apostrophe. The words before them tell: 97% of the `id`s that were meant to be `I'd` are corrected as soon as you
+press space, while `my id`, `the shell` and `user id` stay.
 
 Subtitles have no IT slang, so for Ukrainian it's put into real sentences in place of other words, and
 Galician words learn from their standard twins: `велосипед` → `ровер`.

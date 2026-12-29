@@ -17,6 +17,7 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +92,9 @@ final class SpaceFinder {
     private static final float COST_PENALTY = 35f;
     private static final float TYPO_PENALTY = 12f;
     private static final int PREFIXED = 5;
+    // what's left of I've and didn't in the subtitles: never one of two words
+    private static final List<String> LEFTOVERS = Arrays.asList("ve", "ll", "re", "isn", "didn", "doesn", "wasn", "couldn",
+            "wouldn", "shouldn", "hasn", "hadn", "aren", "weren", "ain");
     private static final float MIN_BOND = 10f;
 
     private final Suggester mSuggester;
@@ -99,6 +103,7 @@ final class SpaceFinder {
     private final String mAboveSpace;
     private final String mOneLetterWords;
     private final boolean mGluesWords;
+    private final boolean mEnglish;
 
     SpaceFinder(final Suggester suggester, final TrieDictionary dict, final UserDictionary user) {
         final String lang = suggester.getLanguage();
@@ -108,6 +113,7 @@ final class SpaceFinder {
         mAboveSpace = Languages.aboveSpace(lang);
         mOneLetterWords = Languages.oneLetterWords(lang);
         mGluesWords = Languages.linksOf(lang) != null;
+        mEnglish = "en".equals(lang);
     }
 
     /**
@@ -203,7 +209,8 @@ final class SpaceFinder {
             if (mOneLetterWords.contains(typed)) put(found, typed, typed, mDict.frequency(typed), 0f);
         } else if (mDict.canSpell(typed)) {
             mDict.fuzzy(typed, maxCost(n), costs, (w, f, cost) -> {
-                if (w.length() > 1 && mSuggester.isInUse(w) && (cost == 0f || f >= MIN_FREQ)) put(found, typed, w, f, cost);
+                if (w.length() > 1 && mSuggester.isInUse(w) && (cost == 0f || f >= MIN_FREQ)
+                        && !(mEnglish && LEFTOVERS.contains(w))) put(found, typed, w, f, cost);
             });
         }
         for (String u : mUser.lowercaseWords()) {

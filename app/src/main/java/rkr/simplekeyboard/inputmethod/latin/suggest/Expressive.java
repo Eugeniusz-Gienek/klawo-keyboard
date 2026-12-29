@@ -47,7 +47,7 @@ final class Expressive {
     /** Little sounds that aren't typos either when just one letter is doubled: ohh, heyy, ойй, brr. */
     private static final Set<String> SOUNDS = new HashSet<>(Arrays.asList(
             "a", "o", "ah", "oh", "eh", "uh", "ach", "och", "ech", "ugh", "argh", "ew", "aw", "oj", "ej", "aj", "hej", "hey", "yay",
-            "wow", "ups", "lol", "no", "yes", "yeah", "bye", "hi", "boah", "m", "hm", "br", "gr", "pf", "uf", "sh", "pst",
+            "wow", "ups", "lol", "no", "yes", "yeah", "bye", "hi", "boah", "m", "hm", "br", "gr", "pf", "uf", "sh", "pst", "ps",
             "а", "о", "ах", "ох", "ех", "ух", "ой", "ай", "ей", "гей", "ага", "угу", "ого", "ура", "вау", "фу", "ну", "тю", "фух", "ні", "так",
             "м", "гм", "хм", "бр", "гр", "пф", "тс", "кх"));
 

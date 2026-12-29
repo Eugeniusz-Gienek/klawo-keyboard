@@ -54,6 +54,20 @@ public class SuggesterTest {
         assertEquals("P.S.", en.suggest("Ps", 3).suggestions.get(0));
         assertEquals("P.S.", en.suggest("PS", 3).suggestions.get(0));
         assertNull(en.suggest("ps", 3).autoCorrection);
+        assertNull(en.suggest("PS", 3).autoCorrection);
+        assertNull(en.suggest("Pss", 3).autoCorrection);
+        for (String lang : new String[] {"en", "pl", "de"}) assertEquals(lang, "P.S.", load(lang).suggest("Ps", 3).autoCorrection);
+    }
+
+    @Test
+    public void lonelyLetters() throws IOException {
+        final Suggester uk = load("uk");
+        assertEquals("я", uk.suggest("ч", 3).autoCorrection);
+        assertEquals("Я", uk.suggest("Ч", 3).autoCorrection);
+        assertEquals("я", uk.suggest("ч", 1).suggestions.get(0));
+        for (String w : "я у з в є і б а й ж о к с м т".split(" ")) assertNull(w, uk.suggest(w, 3).autoCorrection);
+        assertEquals("який", uk.suggest("чкий", 3).autoCorrection);
+        assertNull(load("bg").suggest("ч", 3).autoCorrection);
     }
 
     @Test

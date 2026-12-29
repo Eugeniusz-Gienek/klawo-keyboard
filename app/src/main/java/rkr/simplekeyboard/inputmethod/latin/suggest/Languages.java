@@ -139,6 +139,15 @@ public final class Languages {
     private Languages() {
     }
 
+    /**
+     * A lone letter that's no word, but the key next to one: я is every 20th word in Ukrainian, and ч never stands
+     * alone. Null for all others.
+     */
+    static String lonelyNeighbour(final String lang, final String letter) {
+        if (!"uk".equals(lang)) return null;
+        return "ч".equals(letter) ? "я" : "ф".equals(letter) ? "і" : "щ".equals(letter) ? "з" : null;
+    }
+
     /** An abbreviation typed without its full stops (eg: e.g.), or null. Only those that aren't words. */
     static String withFullStops(final String lang, final String lower) {
         if (!"en".equals(lang)) return null;

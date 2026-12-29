@@ -316,6 +316,20 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         return c != '.' && c != '!' && c != '?' && c != '\n';
     }
 
+    /** WHO, but not the Я at the start of a sentence. */
+    private static boolean isShouted(final String word) {
+        return word.length() > 1 && isAllUpper(word);
+    }
+
+    /** 5 л, 20 ч: a single letter after a number. */
+    private boolean isUnit(final String word) {
+        if (word.length() != 1) return false;
+        final String before = mConnection.getTextBeforeCursor();
+        int i = before.length() - 2;
+        while (i >= 0 && Character.isWhitespace(before.charAt(i))) i--;
+        return i >= 0 && Character.isDigit(before.charAt(i));
+    }
+
     private static boolean isAllUpper(final String s) {
         for (int i = 0; i < s.length(); i++) {
             final char c = s.charAt(i);
@@ -353,9 +367,10 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mOfferedWord = null;
         final Suggester.Result r = suggest(s, word);
         final boolean autoAllowed = mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word))
-                && !isAllUpper(word) && !hasInnerCapital(word) && !looksLikeName(word);
+                && !isShouted(word) && !hasInnerCapital(word) && (word.equals("Ps") || !looksLikeName(word)) && !isUnit(word);
         mStrip.showSuggestions(word, r.suggestions,
-                autoAllowed && !isForeignWord(word, r.autoCorrection) ? r.autoCorrection : null, offer);
+                autoAllowed && !isForeignWord(word, r.autoCorrection) && !isQuoted(word, r.autoCorrection)
+                        ? r.autoCorrection : null, offer);
     }
 
     /** What the bar should offer right now, the most useful thing first; null for nothing. */
@@ -469,7 +484,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private boolean isForeignWord(final String word, final String fix) {
         final ContextChecker active = checker();
         if (fix == null || active == null) return false;
-        if (Languages.withFullStops(mLang, lower(word)) != null) return false; // i.e. isn't the Polish ie
+        if (Languages.withFullStops(mLang, lower(word)) != null || word.equals("Ps")) return false; // i.e. isn't the Polish ie
         String before = null;
         for (String lang : otherLanguages()) {
             final ContextChecker other = dictionaries().getContextIfLoaded(lang);
@@ -479,6 +494,17 @@ public final class SuggestionsController implements SuggestionStripView.Listener
                 before = sinceSwitch(text.substring(0, text.length() - word.length()));
             }
             if (LanguageDetector.isForeignWord(active, other, before, word, fix)) return true;
+        }
+        return false;
+    }
+
+    /** 'він любить працю': this apostrophe ends what another one has begun, so it's no missed є. */
+    private boolean isQuoted(final String word, final String fix) {
+        if (fix == null || !isApostrophe(word.charAt(word.length() - 1)) || fix.length() != word.length()) return false;
+        final String before = mConnection.getTextBeforeCursor();
+        for (int i = before.length() - 3; i >= 0 && before.charAt(i) != '\n'; i--) {
+            if (isApostrophe(before.charAt(i)) && Character.isLetter(before.charAt(i + 1))
+                    && (i == 0 || !Character.isLetter(before.charAt(i - 1)))) return true;
         }
         return false;
     }
@@ -755,6 +781,30 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mConnection.endBatchEdit();
     }
 
+    /**
+     * No word ends with a dash, so "word- " was meant to be "word - ". But Vor- und Nachteile: languages that glue
+     * words together write that all the time.
+     */
+    private boolean makeRoomForDash(final int codePoint) {
+        if (codePoint != ' ' || !mFieldAllowsAutoCorrect || mConnection.hasSelection() || Languages.linksOf(mLang) != null) return false;
+        final Suggester s = suggester();
+        final String before = mConnection.getTextBeforeCursor();
+        if (s == null || before == null || !before.endsWith("-")) return false;
+        final String text = before.substring(0, before.length() - 1);
+        final String word = lastWord(text);
+        if (word.length() < 2 || !s.isKnown(word) || mKeptAsTyped.contains(lower(word) + "-")) return false;
+        final int start = text.length() - word.length();
+        if (start > 0 && (Character.isDigit(text.charAt(start - 1)) || NOT_A_WORD_START.indexOf(text.charAt(start - 1)) >= 0)) return false;
+        mConnection.beginBatchEdit();
+        mConnection.deleteTextBeforeCursor(1);
+        mConnection.commitText(" -", 1);
+        mConnection.endBatchEdit();
+        mUndoOriginal = word + "-";
+        mUndoCorrected = word + " -";
+        mUndoSeparator = " ";
+        return true;
+    }
+
     /** At the start of a line the P gets its capital letter by itself, and then it's P.s. */
     private boolean finishPostscript(final int codePoint) {
         if (!mFieldAllowsAutoCorrect || " .,:".indexOf(codePoint) < 0 || mConnection.hasSelection()
@@ -773,21 +823,59 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         return true;
     }
 
+    /**
+     * Is there a space before the cursor that's in the way of this bracket? Only if there's one to close: without
+     * that it's a smile, and then the space was typed on purpose.
+     */
+    static boolean closesBracket(final int codePoint, final String before) {
+        final int kind = ")]}".indexOf(codePoint);
+        if (kind < 0 || before == null) return false;
+        final int n = before.length();
+        if (n < 3 || before.charAt(n - 1) != ' ' || Character.isWhitespace(before.charAt(n - 2))) return false;
+        final char open = "([{".charAt(kind), close = (char) codePoint;
+        if (before.charAt(n - 2) == open || isSmile(before, n - 2)) return false; // (nice :) )
+        int depth = 0;
+        for (int i = n - 2; i >= 0 && before.charAt(i) != '\n'; i--) {
+            final char c = before.charAt(i);
+            if ((c != open && c != close) || isSmile(before, i)) continue;
+            if (c == close) {
+                depth++;
+            } else if (depth-- == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Is this bracket the mouth of a face? */
+    private static boolean isSmile(final String text, final int at) {
+        if ("()[]".indexOf(text.charAt(at)) < 0 || at == 0) return false;
+        final char nose = text.charAt(at - 1);
+        return ":;=".indexOf(nose) >= 0 || (nose == '-' && at > 1 && ":;=".indexOf(text.charAt(at - 2)) >= 0);
+    }
+
     private void beforeSeparator(final int codePoint) {
         clearUndo();
         if (mSpaceFromPick) {
             mSpaceFromPick = false;
             final String before = mConnection.getTextBeforeCursor();
-            if (CLOSING_PUNCTUATION.indexOf(codePoint) >= 0 && before != null && before.endsWith(" ")) {
-                mConnection.deleteTextBeforeCursor(1); // "word ." → "word."
+            // "word ." → "word.", and no second space if you type one anyway
+            if ((codePoint == ' ' || CLOSING_PUNCTUATION.indexOf(codePoint) >= 0 || closesBracket(codePoint, before))
+                    && before != null && before.endsWith(" ")) {
+                mConnection.deleteTextBeforeCursor(1);
                 if (codePoint == ':' || codePoint == ';') mFaceAt = mConnection.getExpectedSelectionStart() + 1;
             }
             return; // a picked word is never autocorrected
         }
+        if (mFieldAllowsSuggestions && !mConnection.hasSelection()
+                && closesBracket(codePoint, mConnection.getTextBeforeCursor())) {
+            mConnection.deleteTextBeforeCursor(1); // (the last word )
+            return;
+        }
         if (codePoint < Character.MAX_VALUE && isApostrophe((char) codePoint)) return; // still the same word
         final String typed = lastWord(mConnection.getTextBeforeCursor());
         final boolean plain = !typed.isEmpty() && typed.equals(currentWord()); // not a piece of an address
-        if (finishPostscript(codePoint)) return;
+        if (finishPostscript(codePoint) || makeRoomForDash(codePoint)) return;
         final String fix = autoCorrect(codePoint);
         final String word = fix == null ? typed : fix;
         finished(word, fix == null && plain, plain ? taps(typed, word) : null);
@@ -799,12 +887,16 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         final Suggester s = suggester();
         if (s == null) return null;
         final String word = currentWord();
-        if (word.isEmpty() || mKeptAsTyped.contains(lower(word)) || isAllUpper(word) || hasInnerCapital(word)
-                || looksLikeName(word)) {
+        if (word.isEmpty() || mKeptAsTyped.contains(lower(word)) || isShouted(word) || hasInnerCapital(word)
+                || (looksLikeName(word) && !word.equals("Ps")) || isUnit(word)) {
             return null;
         }
+        // ч. 2 is a part of something, and ч) is an item of a list
+        if (codePoint != ' ' && codePoint != ',' && codePoint != '!' && codePoint != '?' && codePoint != Constants.CODE_ENTER
+                && Languages.lonelyNeighbour(mLang, lower(word)) != null) return null;
         final Suggester.Result r = suggest(s, word);
-        if (r.autoCorrection == null || r.autoCorrection.equals(word) || isForeignWord(word, r.autoCorrection)) return null;
+        if (r.autoCorrection == null || r.autoCorrection.equals(word) || isForeignWord(word, r.autoCorrection)
+                || isQuoted(word, r.autoCorrection)) return null;
         String fix = r.autoCorrection;
         // "eg." → "e.g.", there's one full stop already
         if (codePoint == '.' && fix.endsWith(".")) fix = fix.substring(0, fix.length() - 1);
@@ -835,6 +927,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mConnection.commitText(original + separator, 1);
         mConnection.endBatchEdit();
         mKeptAsTyped.add(lower(original));
+        if (!lastWord(original).equals(original)) return true; // P.s, or a dash: that's no word
         // the way you want it after all
         for (int i = corrected.indexOf(' ') > 0 ? 2 : 1; i > 0 && !mFinishedWords.isEmpty(); i--) mFinishedWords.removeLast();
         finished(original, true, null);

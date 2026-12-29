@@ -69,6 +69,48 @@ public class ContextCheckerTest {
         assertEquals("", hints("Look at if.example.com or IF you like. "));
     }
 
+    /** The apostrophe is the key next to є and ї. */
+    @Test
+    public void ukrainianKeys() throws IOException {
+        load("uk");
+        assertEquals("працює", autoCorrect("Навіть українською ", "працю'"));
+        assertEquals("Працює", autoCorrect("", "Працю'"));
+        assertEquals("знаєш", autoCorrect("ти ", "зна'ш"));
+        assertEquals("має", autoCorrect("він ", "ма'"));
+        assertEquals("маємо", autoCorrect("", "ма'мо"));
+        assertEquals("немає", autoCorrect("чому цього слова ", "нема'"));
+        assertEquals("її", autoCorrect("я бачив ", "ї'"));
+        for (String w : "м'ясо п'ять сім'я об'єкт комп'ютер п'є м'яч".split(" ")) assertEquals(w, null, autoCorrect("", w));
+        // the words before it decide
+        assertEquals("до", autoCorrect("їду ", "жо"));
+        assertEquals("до", autoCorrect("з ранку ", "жо"));
+        assertEquals("що", autoCorrect("думаю, ", "жо"));
+        assertEquals("що", autoCorrect("я знаю, ", "жо"));
+    }
+
+    /** Words that are mostly something else without its apostrophe. */
+    @Test
+    public void withoutApostrophe() throws IOException {
+        load("en");
+        for (String before : new String[] {"", "Yes, ", "I think ", "once more, "}) {
+            assertEquals(before, "I'd", autoCorrect(before, "id"));
+        }
+        assertEquals("I'd", autoCorrect("", "Id"));
+        assertEquals("I'll", autoCorrect("", "Ill"));
+        assertEquals("we'd", autoCorrect("I think ", "wed"));
+        for (String before : new String[] {"my ", "the ", "your ", "user ", "the user ", "session ", "photo ", "this ", "new ", "device "}) {
+            assertEquals(before, null, autoCorrect(before, "id"));
+        }
+        assertEquals(null, autoCorrect("she is ", "ill"));
+        assertEquals(null, autoCorrect("in the ", "shell"));
+        assertEquals(null, autoCorrect("the garden ", "shed"));
+        assertEquals(null, autoCorrect("", "Wed")); // could be a day
+        for (String before : new String[] {"", "and ", "so ", "think ", "if "}) assertEquals("I've", autoCorrect(before, "ive"));
+        assertEquals("didn't", autoCorrect("she ", "didnt"));
+        mSuggester.getUserDictionary().add("id");
+        assertEquals(null, autoCorrect("", "id"));
+    }
+
     @Test
     public void polish() throws IOException {
         load("pl");
