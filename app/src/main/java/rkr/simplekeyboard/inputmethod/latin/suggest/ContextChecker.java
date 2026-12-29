@@ -77,6 +77,17 @@ public final class ContextChecker {
         {"your", "you're"}, {"their", "there"}, {"their", "they're"}, {"there", "they're"},
         {"whose", "who's"}, {"to", "too"}, {"then", "than"},
     };
+    // Keys next to each other that make another word everybody uses. They happen all the time, and the sentence
+    // nearly always tells, so they need less proof than other slips (0.6). See the README for what that means.
+    private static final Map<String, Float> CLOSE_EN = new HashMap<>();
+    static {
+        CLOSE_EN.put("if of", 0.2f);
+        CLOSE_EN.put("of if", -0.2f);
+        CLOSE_EN.put("is us", -0.2f);
+        CLOSE_EN.put("us is", 0f);
+        CLOSE_EN.put("in on", 0f);
+        CLOSE_EN.put("on in", 0.2f);
+    }
     private static final String[][] CONFUSED_FR = {
         {"ces", "c'est"}, {"ses", "c'est"}, {"ces", "s'est"}, {"ses", "s'est"},
     };
@@ -101,6 +112,15 @@ public final class ContextChecker {
         EQUAL.put("fi", new String[][] {
             {"paljoa", "paljon"}, {"kauankaan", "kauaakaan"},
         });
+    }
+
+    /** Hardly ever in the texts the statistics are from, and nobody types them by mistake: never questioned. */
+    private static final Map<String, List<String>> EXCLAMATIONS = new HashMap<>();
+    static {
+        EXCLAMATIONS.put("en", Arrays.asList("yay", "wow", "whoa", "nope", "yep", "yup", "hi", "hey", "pls", "thx", "gee", "ha",
+                "meh", "huh", "oops", "ouch", "phew", "jeez", "yikes", "duh", "boo", "ugh", "ooh", "aww", "eww", "lol"));
+        EXCLAMATIONS.put("pl", Arrays.asList("wow", "oj", "ojej", "hej", "ej", "ups", "ech", "och", "ach", "fuj", "uff", "aha"));
+        EXCLAMATIONS.put("uk", Arrays.asList("вау", "ура", "упс", "ого", "ага", "угу", "ой", "йой", "ех", "ух", "ох", "ах", "тьфу"));
     }
 
     private static final class Token {
@@ -222,6 +242,8 @@ public final class ContextChecker {
 
     // log10 likelihood of a word this language doesn't have
     private static final float NOT_A_WORD = -7f;
+    // how likely it is that a sentence starts without a full stop before it
+    private static final float NO_FULL_STOP = -1.5f;
 
     /**
      * How likely each finished word of the text is in this language (log10), after the words
@@ -263,7 +285,14 @@ public final class ContextChecker {
             tokens.add(t);
             lower = lower.substring(cut);
         }
-        return little + likelihood(tokens, tokens.size(), mSuggester.isInUse(lower), ContextModel.hash(lower), lower);
+        final boolean known = mSuggester.isInUse(lower);
+        final long hash = ContextModel.hash(lower);
+        final float p = likelihood(tokens, tokens.size(), known, hash, lower);
+        if (cut > 0) return little + p;
+        // Yay i guess: maybe something new begins here, and nobody bothered with a full stop
+        final List<Token> start = new ArrayList<>();
+        start.add(marker(ContextModel.START, 0));
+        return Math.max(p, likelihood(start, 1, known, hash, lower) + NO_FULL_STOP);
     }
 
     private float likelihood(final List<Token> tokens, final int i, final boolean known, final long hash,
@@ -343,6 +372,12 @@ public final class ContextChecker {
         final String[] confused = mConfused.get(t.text);
         if (confused != null) {
             for (String w : confused) collect.add(w, 0, CONFUSED_COST);
+        }
+        if ("en".equals(lang)) {
+            for (Map.Entry<String, Float> close : CLOSE_EN.entrySet()) {
+                final String pair = close.getKey();
+                if (pair.startsWith(t.text + " ")) collect.add(pair.substring(t.text.length() + 1), 0, close.getValue());
+            }
         }
         if (best[0] == null) return null;
         final String typed = text.substring(t.start, t.end);
@@ -538,14 +573,19 @@ public final class ContextChecker {
         final boolean personal = plain && mSuggester.isPersonal(t.text);
         final boolean stretched = plain && !glued && !personal && mSuggester.isExpressive(t.text);
         // soooo good is just so good
-        final String word = inDictionary ? t.text : stretched ? mSuggester.unstretched(t.text) : null;
+        String word = inDictionary ? t.text : stretched ? mSuggester.unstretched(t.text) : null;
+        // the way people talk (c'mon, shoulda) isn't in the English texts, so there's nothing to say about it;
+        // elsewhere a word that never came up is most likely a slip
+        if (word != null && "en".equals(mSuggester.getLanguage()) && !mModel.has(ContextModel.hash(word))) word = null;
         t.known = word != null;
         t.hash = ContextModel.hash(word != null ? word : ContextModel.UNKNOWN);
         final boolean hyphenated = (prev == '-' && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
                 || (next == '-' && end + 1 < text.length() && Character.isLetter(text.charAt(end + 1)));
         // a name in the dictionary, first in the sentence; German nouns look the same
         final boolean named = Character.isUpperCase(typed.charAt(0)) && mSuggester.isName(t.text);
-        t.checkable = inDictionary && !personal && !stretched && !hyphenated && !t.name && !named;
+        final List<String> exclamations = EXCLAMATIONS.get(mSuggester.getLanguage());
+        t.checkable = t.known && inDictionary && !personal && !stretched
+                && !(exclamations != null && exclamations.contains(t.text)) && !hyphenated && !t.name && !named;
         return t;
     }
 

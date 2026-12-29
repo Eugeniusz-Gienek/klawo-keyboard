@@ -43,6 +43,7 @@ public final class LanguageDetector {
     // How far the best of several other languages has to be ahead of the second best.
     private static final float CLEAR_LEAD = 2f;
     private static final float TYPO_COST = 2.5f;
+    private static final int LAST_WORDS = 3;
 
     private LanguageDetector() {
     }
@@ -107,6 +108,22 @@ public final class LanguageDetector {
         return new float[] {sum, words};
     }
 
+    /** What the text says about the next word: over 0 if it's the other language, below if it's the active one. */
+    private static float before(final ContextChecker active, final ContextChecker other, final String text) {
+        final float e = evidence(active, other, text)[0];
+        if (e > 0) return e;
+        final float[] a = active.likelihoods(text);
+        final float[] b = other.likelihoods(text);
+        float sum = 0;
+        int words = 0;
+        for (int i = Math.min(a.length, b.length) - 1; i >= 0 && words < LAST_WORDS; i--) {
+            if (Float.isNaN(a[i]) || Float.isNaN(b[i])) continue;
+            sum += Math.max(-MAX_VOTE, Math.min(MAX_VOTE, b[i] - a[i]));
+            words++;
+        }
+        return Math.max(-MAX_VOTE, Math.min(0, sum));
+    }
+
     /**
      * Autocorrect wants to turn {@code typed} into {@code fix}. Is it rather a word of the
      * {@code other} language that should stay ("this" on the Polish layout, not "his")?
@@ -114,7 +131,7 @@ public final class LanguageDetector {
     static boolean isForeignWord(final ContextChecker active, final ContextChecker other, final String textBefore,
             final String typed, final String fix) {
         if (!other.knows(typed)) return false;
-        final float foreign = evidence(active, other, textBefore)[0] + other.likelihood(textBefore, typed);
+        final float foreign = before(active, other, textBefore) + other.likelihood(textBefore, typed);
         final float typo = active.likelihood(textBefore, fix) - TYPO_COST * active.slipCost(typed, fix);
         return foreign > typo + FOREIGN_WORD;
     }

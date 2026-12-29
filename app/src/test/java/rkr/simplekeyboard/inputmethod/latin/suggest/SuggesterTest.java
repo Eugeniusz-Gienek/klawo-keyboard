@@ -44,6 +44,33 @@ public class SuggesterTest {
     }
 
     @Test
+    public void theWayPeopleTalk() throws IOException {
+        final Suggester en = load("en");
+        for (String w : "c'mon C'mon c’mon y'know d'you who've what've what'll g'day s'pose shoulda y'all ma'am o'clock".split(" ")) {
+            assertTrue(w, en.isKnown(w));
+            assertNull(w, en.suggest(w, 3).autoCorrection);
+        }
+        assertEquals("c'mon", en.suggest("cmon", 3).autoCorrection);
+        assertEquals("P.S.", en.suggest("Ps", 3).suggestions.get(0));
+        assertEquals("P.S.", en.suggest("PS", 3).suggestions.get(0));
+        assertNull(en.suggest("ps", 3).autoCorrection);
+    }
+
+    @Test
+    public void fullStops() throws IOException {
+        final Suggester en = load("en");
+        assertEquals("e.g.", en.suggest("eg", 3).autoCorrection);
+        assertEquals("E.g.", en.suggest("Eg", 3).autoCorrection);
+        assertEquals("i.e.", en.suggest("ie", 3).autoCorrection);
+        assertEquals("e.g.", en.suggest("eg", 1).suggestions.get(0));
+        assertNull(en.suggest("etc", 3).autoCorrection);
+        // unless you've added it to your words
+        en.getUserDictionary().add("eg");
+        assertNull(en.suggest("eg", 3).autoCorrection);
+        assertFalse("e.g.".equals(load("pl").suggest("eg", 3).autoCorrection));
+    }
+
+    @Test
     public void polish() throws IOException {
         final Suggester s = load("pl");
         assertEquals("żółw", s.suggest("zolw", 3).autoCorrection);

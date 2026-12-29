@@ -234,6 +234,91 @@ public class TypingTest {
         assertEquals("one of teh my iPhone ", text());
     }
 
+    /** Picks the word on the bar, which adds a space, and types on. */
+    private String after(final String word, final String more) {
+        send();
+        type(word);
+        slot(word).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(word + " ", text());
+        type(more);
+        return text();
+    }
+
+    /** The space after a picked word gives way to a full stop or a colon, but not to a smile. */
+    @Test
+    public void smiles() {
+        for (String face : new String[] {":)", ";)", ":(", ":-)", ";-)", ":D", ":P", ":p", ":/", ":*", ":'(", ":))", ":O", ":|"}) {
+            assertEquals("nice " + face + " ", after("nice", face + " "));
+        }
+        assertEquals("nice: a, b", after("nice", ": a, b"));
+        assertEquals("nice; and", after("nice", "; and"));
+        assertEquals("nice. ", after("nice", ". "));
+        assertEquals("nice) ", after("nice", ") "));
+        assertEquals("nice:d", after("nice", ":d"));
+        assertEquals("https://x", after("https", "://x"));
+        // you typed no space, so there's none
+        send();
+        type("nice:) ");
+        assertEquals("nice:) ", text());
+        // the colon was deleted, or came back later
+        send();
+        type("nice");
+        slot("nice").performClick();
+        ShadowLooper.idleMainLooper();
+        type(":");
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        type(")");
+        assertEquals("nice)", text());
+    }
+
+    @Test
+    public void postscript() {
+        type("Bye! P.s. c'mon ");
+        assertEquals("Bye! P.S. c'mon ", text());
+        send();
+        type("P.s: hi");
+        assertEquals("P.S: hi", text());
+        send();
+        type("p.s. all small on purpose");
+        assertEquals("p.s. all small on purpose", text());
+        send();
+        type("MP.s. ");
+        assertEquals("MP.s. ", text());
+        // backspace brings yours back, and it stays
+        send();
+        type("P.s.");
+        assertEquals("P.S.", text());
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("P.s.", text());
+        type(" P.s. ");
+        assertEquals("P.s. P.s. ", text());
+    }
+
+    @Test
+    public void fullStops() {
+        type("fruit, eg ");
+        assertEquals("fruit, e.g. ", text());
+        type("apples, ie, eg. pears");
+        assertEquals("fruit, e.g. apples, i.e., e.g. pears", text());
+        // backspace right after it brings yours back, and then it stays
+        send();
+        type("some eg ");
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("some eg ", text());
+        type("eg ");
+        assertEquals("some eg eg ", text());
+        send();
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE); // in another field it's corrected again
+        type("some eg.");
+        assertEquals("some e.g.", text());
+        mIme.onCodeInput(Constants.CODE_DELETE, 0, 0, false);
+        assertEquals("some eg.", text());
+        send();
+        type("some e.g. pears");
+        assertEquals("some e.g. pears", text());
+    }
+
     /** Laughing out loud, as long as you like: not corrected, and not a word for the dictionary either. */
     @Test
     public void stretchedWords() {
@@ -363,6 +448,12 @@ public class TypingTest {
         open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         type("to jest kawa i herbata ");
         assertEquals("to jest kawa i herbata ", text());
+        send();
+        type("Not the end of the world works. Yay i guess, but it proposed to rename Yay to may xDddd ");
+        assertEquals("Not the end of the world works. Yay I guess, but it proposed to rename Yay to may xDddd ", text());
+        send();
+        type("Yay i guess And xDddd ");
+        assertEquals("Yay I guess And xDddd ", text());
         switchTo("pl");
         mText.getEditable().clear();
         open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);

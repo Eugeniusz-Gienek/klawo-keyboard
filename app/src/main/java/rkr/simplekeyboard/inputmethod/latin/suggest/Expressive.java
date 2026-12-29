@@ -235,6 +235,7 @@ final class Expressive {
     /** The letter that goes on with it: a after aaa, х after аха; 0 if it isn't one of these words yet. */
     static char next(final String prefix) {
         final int n = prefix.length();
+        if (n > 0 && prefix.charAt(0) == 'x' && (n == 1 || (prefix.charAt(1) == 'd' && run(prefix, 1) == n - 1))) return 'd';
         if (n < 2) return 0;
         final char last = prefix.charAt(n - 1);
         int run = 1;

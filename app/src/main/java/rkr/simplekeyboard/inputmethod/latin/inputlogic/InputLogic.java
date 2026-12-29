@@ -289,7 +289,7 @@ public final class InputLogic {
      * @param event The event to handle.
      */
     private void handleNonSeparatorEvent(final Event event) {
-        mLatinIME.mSuggestions.onCharacterTyped();
+        mLatinIME.mSuggestions.onCharacterTyped(event.mCodePoint);
         sendKeyCodePoint(event.mCodePoint);
     }
 

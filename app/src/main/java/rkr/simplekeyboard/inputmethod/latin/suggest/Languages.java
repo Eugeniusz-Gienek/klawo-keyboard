@@ -139,6 +139,12 @@ public final class Languages {
     private Languages() {
     }
 
+    /** An abbreviation typed without its full stops (eg: e.g.), or null. Only those that aren't words. */
+    static String withFullStops(final String lang, final String lower) {
+        if (!"en".equals(lang)) return null;
+        return "eg".equals(lower) ? "e.g." : "ie".equals(lower) ? "i.e." : null;
+    }
+
     /** The language of a layout or a locale ("pt_BR" → "pt"), or null if there are no words for it. */
     public static String of(final String locale) {
         if (locale == null) return null;

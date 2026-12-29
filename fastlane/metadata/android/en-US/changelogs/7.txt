@@ -1,0 +1,6 @@
+- A smiley after a word picked from the bar keeps its space: "nice :)" and not "nice:)"
+- P.s. becomes P.S.
+- English: eg becomes e.g., and ie becomes i.e.
+- English: knows c'mon, y'know, who've, shoulda and more
+- English: a lonely i becomes I more reliably if you also write in Polish
+- English: finds more mixed-up little words, like "end if the world"

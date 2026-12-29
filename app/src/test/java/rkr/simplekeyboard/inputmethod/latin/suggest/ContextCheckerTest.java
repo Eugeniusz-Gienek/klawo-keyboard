@@ -52,6 +52,17 @@ public class ContextCheckerTest {
         assertEquals("your→you're", hints("I hope your having fun. "));
         assertEquals("", hints("Let me know if the meeting works for you. "));
         assertEquals("", hints("Most of the time it's fine, but I don't know if it helps. "));
+        assertEquals("if→of", hints("Not end if the world but not ideal. "));
+        assertEquals("if→of", hints("It's not the end if the world. "));
+        assertEquals("of→if", hints("I don't know of you can come. "));
+        assertEquals("us→is", hints("What us the matter? "));
+        assertEquals("", hints("What if the world ends? The end is near if the world gets hotter. "));
+        assertEquals("", hints("Tell us if one of us is late. "));
+        for (String w : "Yay Wow Whoa Nope Yep Hi Hey Pls Gee Ha Oops xDddd".split(" ")) {
+            for (String next : "i it we you that the guess nice works".split(" ")) assertEquals("", hints(w + " " + next + " "));
+        }
+        // not in the statistics, so nothing to say about it or its neighbours
+        assertEquals("", hints("Oh, c'mon, who've you seen? C'mon man, you shoulda come. "));
         // still being typed: no opinion yet
         assertEquals("", hints("one if"));
         // names, addresses and acronyms are left alone

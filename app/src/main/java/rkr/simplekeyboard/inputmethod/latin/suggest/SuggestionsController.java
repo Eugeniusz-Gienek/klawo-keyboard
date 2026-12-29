@@ -60,6 +60,11 @@ import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
  */
 public final class SuggestionsController implements SuggestionStripView.Listener, PointerTracker.KeyChooser {
     private static final String CLOSING_PUNCTUATION = ".,!?:;)";
+    // what makes a face of a colon or a semicolon: :) ;) :-) :D :P :/ :* :3
+    private static final String FACES = ")(]['-DPpOo/\\|*3";
+    private static final String POSTSCRIPT = "p.s";
+    // https://
+    private static final List<String> ADDRESSES = Arrays.asList("http", "https", "ftp", "sftp", "ssh", "file", "smb");
     private static final String NOT_A_WORD_START = "@/\\._-#:";
     // a hint stays on the bar while its word is one of the last few, then it goes away by itself
     private static final int HINT_WORDS = 5;
@@ -88,6 +93,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private final Set<String> mKeptAsTyped = new HashSet<>();
     // we added a space after a picked suggestion; punctuation typed next replaces it
     private boolean mSpaceFromPick;
+    // a colon or semicolon just did that, and the cursor is here now; -1 if not
+    private int mFaceAt = -1;
     // word currently offered for "Add to dictionary"
     private String mOfferedWord;
     // the hint on the bar and the finished text it was found in (its positions refer to that)
@@ -177,6 +184,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         clearHint();
         mOfferedWord = null;
         mSpaceFromPick = false;
+        mFaceAt = -1;
         mTouches.clear();
         clearUndo();
         applyColors();
@@ -461,6 +469,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private boolean isForeignWord(final String word, final String fix) {
         final ContextChecker active = checker();
         if (fix == null || active == null) return false;
+        if (Languages.withFullStops(mLang, lower(word)) != null) return false; // i.e. isn't the Polish ie
         String before = null;
         for (String lang : otherLanguages()) {
             final ContextChecker other = dictionaries().getContextIfLoaded(lang);
@@ -713,18 +722,55 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     // ------------------------------------------------------------------ hooks from InputLogic
 
     /** A letter or other non-separator was typed. */
-    public void onCharacterTyped() {
+    public void onCharacterTyped(final int codePoint) {
+        makeRoomForFace(codePoint);
         clearUndo();
         mSpaceFromPick = false;
     }
 
     /** Called before a separator (space, punctuation, enter) is inserted. */
     public void onBeforeSeparator(final int codePoint) {
+        makeRoomForFace(codePoint);
         beforeSeparator(codePoint);
         if (codePoint >= Character.MAX_VALUE || !isWordChar((char) codePoint)) {
             mTouches.clear();
             mChosen.clear();
         }
+    }
+
+    /** "nice:" may be the start of a list, but "nice:)" was meant to be "nice :)": the space comes back. */
+    private void makeRoomForFace(final int codePoint) {
+        final int at = mFaceAt;
+        mFaceAt = -1;
+        if (at < 0 || FACES.indexOf(codePoint) < 0 || mConnection.hasSelection()
+                || at != mConnection.getExpectedSelectionStart()) return;
+        final String before = mConnection.getTextBeforeCursor();
+        if (before == null || !(before.endsWith(":") || before.endsWith(";"))) return;
+        final String eyes = before.substring(before.length() - 1);
+        final String word = lastWord(before.substring(0, before.length() - 1)).toLowerCase(Locale.ROOT);
+        if (word.isEmpty() || (codePoint == '/' && ADDRESSES.contains(word))) return;
+        mConnection.beginBatchEdit();
+        mConnection.deleteTextBeforeCursor(1);
+        mConnection.commitText(" " + eyes, 1);
+        mConnection.endBatchEdit();
+    }
+
+    /** At the start of a line the P gets its capital letter by itself, and then it's P.s. */
+    private boolean finishPostscript(final int codePoint) {
+        if (!mFieldAllowsAutoCorrect || " .,:".indexOf(codePoint) < 0 || mConnection.hasSelection()
+                || mKeptAsTyped.contains(POSTSCRIPT)) return false;
+        final String before = mConnection.getTextBeforeCursor();
+        if (before == null || !before.endsWith("P.s")) return false;
+        final int start = before.length() - 3;
+        if (start > 0 && !Character.isWhitespace(before.charAt(start - 1)) && before.charAt(start - 1) != '(') return false;
+        mConnection.beginBatchEdit();
+        mConnection.deleteTextBeforeCursor(1);
+        mConnection.commitText("S", 1);
+        mConnection.endBatchEdit();
+        mUndoOriginal = "P.s";
+        mUndoCorrected = "P.S";
+        mUndoSeparator = new String(Character.toChars(codePoint));
+        return true;
     }
 
     private void beforeSeparator(final int codePoint) {
@@ -734,12 +780,14 @@ public final class SuggestionsController implements SuggestionStripView.Listener
             final String before = mConnection.getTextBeforeCursor();
             if (CLOSING_PUNCTUATION.indexOf(codePoint) >= 0 && before != null && before.endsWith(" ")) {
                 mConnection.deleteTextBeforeCursor(1); // "word ." → "word."
+                if (codePoint == ':' || codePoint == ';') mFaceAt = mConnection.getExpectedSelectionStart() + 1;
             }
             return; // a picked word is never autocorrected
         }
         if (codePoint < Character.MAX_VALUE && isApostrophe((char) codePoint)) return; // still the same word
         final String typed = lastWord(mConnection.getTextBeforeCursor());
         final boolean plain = !typed.isEmpty() && typed.equals(currentWord()); // not a piece of an address
+        if (finishPostscript(codePoint)) return;
         final String fix = autoCorrect(codePoint);
         final String word = fix == null ? typed : fix;
         finished(word, fix == null && plain, plain ? taps(typed, word) : null);
@@ -757,19 +805,23 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         }
         final Suggester.Result r = suggest(s, word);
         if (r.autoCorrection == null || r.autoCorrection.equals(word) || isForeignWord(word, r.autoCorrection)) return null;
+        String fix = r.autoCorrection;
+        // "eg." → "e.g.", there's one full stop already
+        if (codePoint == '.' && fix.endsWith(".")) fix = fix.substring(0, fix.length() - 1);
         mConnection.beginBatchEdit();
         mConnection.deleteTextBeforeCursor(word.length());
-        mConnection.commitText(r.autoCorrection, 1);
+        mConnection.commitText(fix, 1);
         mConnection.endBatchEdit();
         mUndoOriginal = word;
-        mUndoCorrected = r.autoCorrection;
+        mUndoCorrected = fix;
         mUndoSeparator = new String(Character.toChars(codePoint));
-        return r.autoCorrection;
+        return fix;
     }
 
     /** Called on backspace (no selection, not a key repeat). True if it undid an autocorrection. */
     public boolean onBackspace() {
         mSpaceFromPick = false;
+        mFaceAt = -1;
         if (mUndoCorrected == null) return false;
         final String original = mUndoOriginal;
         final String separator = mUndoSeparator;

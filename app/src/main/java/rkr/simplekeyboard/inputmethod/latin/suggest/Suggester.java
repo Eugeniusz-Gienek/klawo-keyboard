@@ -404,6 +404,20 @@ public final class Suggester {
     Result suggest(final String typed, final int maxSuggestions, final Context context, final Touch[] touches) {
         final CostModel costs = mCosts.touched(touches);
         final Result r = suggest(typed, maxSuggestions, context, false, costs);
+        final String stops = typed == null ? null : Languages.withFullStops(mLang, lower(typed));
+        if (stops != null && !mUser.containsLower(lower(typed))) {
+            final List<String> out = new ArrayList<>(r.suggestions);
+            out.add(0, display(typed, stops));
+            if (out.size() > maxSuggestions) out.remove(out.size() - 1);
+            return new Result(typed, false, out, display(typed, stops));
+        }
+        if (typed != null && lower(typed).equals("ps") && !mUser.containsLower("ps")) {
+            // could be the one at the end of a letter, or a command, or a console: only offer it
+            final List<String> out = new ArrayList<>(r.suggestions);
+            out.add(0, "P.S.");
+            if (out.size() > maxSuggestions) out.remove(out.size() - 1);
+            return new Result(typed, r.typedKnown, out, null);
+        }
         final int end = typed == null ? 0 : typed.length() - 1;
         if (r.autoCorrection == null || end < 1 || lower(typed).charAt(end) != '\'') return r;
         // the end of a 'quotation', or an apostrophe in the wrong place (dont' → don't)?

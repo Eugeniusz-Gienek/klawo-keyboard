@@ -70,6 +70,13 @@ from 280 million words at most, but people download those, see below. French eli
 Accents are typed on purpose, so in these languages a hint can add a forgotten one, but never takes one
 away. Pairs where both are right (`solo` and `sólo`) are left alone, too.
 
+In English a few slips happen all the time, because the keys are neighbours and both words are everywhere: `if` and
+`of`, `is` and `us`, `in` and `on`. They need less proof than other slips. Measured on 60,000 of each: slips found for
+`if` → `of` went from 73 to 80%, `of` → `if` from 56 to 83%, `is` → `us` from 47 to 85%, `in` → `on` from 13 to 29%,
+and at most 0.14% of the right ones are questioned. `form` → `from` and `or` → `of` stay as they were, there it would
+be too many. Words people say but rarely write (`c'mon`, `shoulda`) aren't in the statistics, so the check leaves
+them and their neighbours alone.
+
 Subtitles have no IT slang, so for Ukrainian it's put into real sentences in place of other words, and
 Galician words learn from their standard twins: `велосипед` → `ровер`.
 

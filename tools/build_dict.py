@@ -66,6 +66,13 @@ EN_CONTRACTIONS = {
     "there's": 700000, "here's": 200000, "let's": 800000, "who's": 200000, "where's": 150000,
     "how's": 60000, "everyone's": 10000, "somebody's": 10000, "someone's": 10000,
     "o'clock": 50000, "ma'am": 80000, "y'all": 20000,
+    # the way people talk
+    "c'mon": 60000, "y'know": 10000, "d'you": 8000, "what'll": 8000, "this'll": 3000, "how'll": 500,
+    "who've": 3000, "what've": 3000, "who're": 4000, "why're": 1000, "when'd": 1000, "how've": 1000,
+    "there've": 1000, "those're": 300, "these're": 300, "one'll": 300, "nobody'd": 300,
+    "somebody'd": 300, "everybody'd": 300, "mightn't": 500, "oughtn't": 500, "daren't": 300,
+    "i'd've": 300, "you'd've": 300, "it'd've": 300, "couldn't've": 300, "wouldn't've": 300,
+    "shouldn't've": 300, "g'day": 3000, "s'pose": 2000, "coulda": 4000, "shoulda": 5000, "woulda": 4000,
 }
 # Chat words subtitles don't have (or Hunspell rejects), so autocorrect leaves them alone.
 EXTRA = {

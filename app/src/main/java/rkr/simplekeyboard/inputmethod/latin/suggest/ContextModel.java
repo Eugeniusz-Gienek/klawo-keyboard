@@ -113,6 +113,11 @@ public final class ContextModel {
 
     // ------------------------------------------------------------------ probabilities
 
+    /** Is this word in the statistics at all? */
+    boolean has(final long w) {
+        return find(1, w) >= 0;
+    }
+
     float unigram(final long w) {
         final int cell = find(1, w);
         return prob(cell < 0 ? find(1, mUnknown) : cell);

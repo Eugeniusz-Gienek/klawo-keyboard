@@ -61,7 +61,7 @@ public class ExpressiveTest {
     public void laughingFaces() throws IOException {
         for (String lang : Languages.ALL) {
             final Suggester s = load(lang);
-            for (String w : "xd xdd xddddd xD xDDD XD хд хдд хД ХД".split(" ")) {
+            for (String w : "xd xdd xddddd xD xDDD xDdd xDddd XD хд хдд хД ХД".split(" ")) {
                 assertNull(lang + ": " + w, s.suggest(w, 3).autoCorrection);
                 assertTrue(lang + ": " + w, s.isExpressive(w));
             }
@@ -142,6 +142,9 @@ public class ExpressiveTest {
         assertEquals('х', Expressive.next("аха"));
         assertEquals('а', Expressive.next("ахах"));
         assertEquals('o', Expressive.next("sooo"));
+        assertEquals('d', Expressive.next("x"));
+        assertEquals('d', Expressive.next("xdd"));
+        assertEquals('d', Expressive.next("xdddd"));
         assertEquals(0, Expressive.next("so"));
         assertEquals(0, Expressive.next("hell"));
         assertEquals(0, Expressive.next("tat"));
