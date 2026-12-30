@@ -57,6 +57,8 @@ public class SettingsValues {
     public final String mSteadyTyping;
     public final boolean mWordCounts;
     public final boolean mSwearWords;
+    public final String mYou;
+    public final boolean mPrivate;
 
     // From the input box
     public final InputAttributes mInputAttributes;
@@ -107,6 +109,8 @@ public class SettingsValues {
         mSteadyTyping = prefs.getString(Settings.PREF_STEADY_TYPING, Settings.STEADY_TYPING_CHARGING);
         mWordCounts = prefs.getBoolean(Settings.PREF_WORD_COUNTS, true);
         mSwearWords = prefs.getBoolean(Settings.PREF_SWEAR_WORDS, false);
+        mYou = prefs.getString(Settings.PREF_YOU, Settings.YOU_UNSAID);
+        mPrivate = prefs.getBoolean(Settings.PREF_PRIVATE, false);
     }
 
     public boolean isWordSeparator(final int code) {

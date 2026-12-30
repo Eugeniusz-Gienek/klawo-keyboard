@@ -293,4 +293,51 @@ public class SuggesterTest {
         for (int i = 0; i < pairs.length; i += 2) assertEquals(pairs[i + 1], uk.suggest(pairs[i], 3).autoCorrection);
         assertEquals("зв'язок", uk.suggest("зєязок", 3).autoCorrection); // ' is next to є
     }
+
+    /** Whose past tense it is: він зробив, вона зробила... and nouns that only look like one stay out of it. */
+    @Test
+    public void pastTense() throws IOException {
+        final Suggester uk = load("uk");
+        for (String w : "зробив пішов був сподівався прийшов".split(" ")) assertEquals(w, Suggester.HE, uk.pastOf(w));
+        for (String w : "зробила пішла була сподівалася сподівалась прийшла".split(" ")) assertEquals(w, Suggester.SHE, uk.pastOf(w));
+        for (String w : "зробило було заснуло".split(" ")) assertEquals(w, Suggester.IT, uk.pastOf(w));
+        for (String w : "зробили пішли були сподівалися".split(" ")) assertEquals(w, Suggester.THEY, uk.pastOf(w));
+        for (String w : "сила слова школа його".split(" ")) assertEquals(w, Suggester.NOBODY, uk.pastOf(w));
+        final Suggester pl = load("pl");
+        for (String w : "zrobił był miał chciał".split(" ")) assertEquals(w, Suggester.HE, pl.pastOf(w));
+        for (String w : "zrobiła była miała".split(" ")) assertEquals(w, Suggester.SHE, pl.pastOf(w));
+        for (String w : "zrobili zrobiły mieli chcieli".split(" ")) assertEquals(w, Suggester.THEY, pl.pastOf(w));
+        for (String w : "szkoła ale zrobiłem".split(" ")) assertEquals(w, Suggester.NOBODY, pl.pastOf(w));
+    }
+
+    /** What you write about yourself: я зробив, я вже зробила; zrobiłem, zrobiłam. */
+    @Test
+    public void aboutYourself() throws IOException {
+        final Suggester uk = load("uk");
+        assertEquals(Suggester.HE, uk.selfOf(null, "я", "зробив"));
+        assertEquals(Suggester.SHE, uk.selfOf("я", "вже", "зробила"));
+        assertEquals(Suggester.HE, uk.selfOf(null, "я", "радий"));
+        assertEquals(Suggester.SHE, uk.selfOf(null, "я", "сама"));
+        assertEquals(Suggester.NOBODY, uk.selfOf(null, "він", "зробив")); // that's somebody else
+        assertEquals(Suggester.NOBODY, uk.selfOf("ти", "вже", "зробила"));
+        final Suggester pl = load("pl");
+        assertEquals(Suggester.HE, pl.selfOf(null, null, "zrobiłem"));
+        assertEquals(Suggester.SHE, pl.selfOf("wczoraj", "to", "zrobiłam"));
+        assertEquals(Suggester.SHE, pl.selfOf(null, null, "zrobiłabym"));
+        assertEquals(Suggester.NOBODY, pl.selfOf(null, "on", "zrobił"));
+        // learned from a few of them, or said in the settings
+        final WordCounts counts = new WordCounts(null);
+        uk.setWordCounts(counts);
+        assertEquals(Suggester.NOBODY, uk.you());
+        for (int i = 0; i < 3; i++) counts.add(Suggester.COUNTED_SHE);
+        assertEquals(Suggester.SHE, uk.you());
+        counts.add(Suggester.COUNTED_HE);
+        assertEquals(Suggester.SHE, uk.you());
+        for (int i = 0; i < 3; i++) counts.add(Suggester.COUNTED_HE);
+        assertEquals(Suggester.NOBODY, uk.you()); // not clear any more
+        uk.setYou(Suggester.HE);
+        assertEquals(Suggester.HE, uk.you());
+        uk.setYou(Suggester.NOBODY); // they
+        assertEquals(Suggester.NOBODY, uk.you());
+    }
 }

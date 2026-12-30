@@ -9,6 +9,8 @@ What stays on your phone, inside the keyboard's own storage:
 - **Favourite words**: how often you used words the keyboard already knows, one list per language.
   Just the word and a number. No sentences, no order, no times, no apps. You can switch this off or
   delete it in Settings → Preferences ("Learn my favourite words", "Forget my favourite words")
+- With "Writing about yourself" on "Prefer not to say": how often you wrote `я зробив` and how often `я зробила` (or
+  `zrobiłem` / `zrobiłam`). Two numbers in the same list, so they go with it
 - Your settings
 - A crash report if the keyboard crashed. Only you see it, and it's gone once you've looked at it. "Report"
   copies it and opens this project's GitHub page in your browser, where you decide what to send
@@ -39,6 +41,8 @@ What the keyboard doesn't look at:
 - Password, e-mail address, web address and "no suggestions" fields
 - Fields where an app asks keyboards not to learn, like private browser tabs: you get suggestions
   there but nothing is counted
+- Anything while private mode is on (the button at the left of the bar): the same, everywhere, until you
+  switch it off
 - Words that autocorrect wrote and words you deleted or changed right away aren't counted either
 
 The only permission is `VIBRATE`, for the key press vibration. Uninstalling the keyboard removes

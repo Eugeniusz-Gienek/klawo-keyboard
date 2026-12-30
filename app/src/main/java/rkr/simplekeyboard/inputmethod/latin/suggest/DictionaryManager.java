@@ -47,6 +47,7 @@ import java.util.zip.GZIPInputStream;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
 import rkr.simplekeyboard.inputmethod.latin.Subtype;
+import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 
 /**
  * Loads the bundled dictionaries (assets/dicts/xx.dict.gz) on demand and keeps them, together
@@ -82,8 +83,10 @@ public final class DictionaryManager {
     private final Map<String, WordCounts> mWordCounts = new HashMap<>();
     private boolean mUseWordCounts;
     private boolean mSwear;
+    private int mYou = -1;
     private final Map<String, Suggester> mSuggesters = new HashMap<>();
     private final Map<String, ContextModel> mContextModels = new HashMap<>();
+    private final Map<String, GrammarModel> mGrammarModels = new HashMap<>();
     private final Map<Suggester, ContextChecker> mCheckers = new WeakHashMap<>();
     private final Set<String> mLoading = new HashSet<>();
 
@@ -143,6 +146,15 @@ public final class DictionaryManager {
         for (Suggester s : mSuggesters.values()) s.setSwear(swear);
     }
 
+    /** Who you are when you write about yourself: one of Settings.YOU_*. */
+    public synchronized void setYou(final String you) {
+        final int who = Settings.YOU_HE.equals(you) ? Suggester.HE : Settings.YOU_SHE.equals(you) ? Suggester.SHE
+                : Settings.YOU_THEY.equals(you) ? Suggester.NOBODY : -1;
+        if (who == mYou) return;
+        mYou = who;
+        for (Suggester s : mSuggesters.values()) s.setYou(who);
+    }
+
     public void saveWordCounts(final String lang) {
         final WordCounts c = getWordCounts(lang);
         if (c != null) mLoader.execute(c::save);
@@ -178,6 +190,7 @@ public final class DictionaryManager {
             s = new Suggester(lang, d, getUserDictionary(lang));
             if (mUseWordCounts) s.setWordCounts(getWordCounts(lang));
             s.setSwear(mSwear);
+            s.setYou(mYou);
             mSuggesters.put(lang, s);
         }
         return s;
@@ -191,7 +204,7 @@ public final class DictionaryManager {
         if (s == null || model == null) return null;
         ContextChecker c = mCheckers.get(s);
         if (c == null) {
-            c = new ContextChecker(s, model);
+            c = new ContextChecker(s, model, mGrammarModels.get(lang));
             mCheckers.put(s, c);
         }
         return c;
@@ -222,13 +235,26 @@ public final class DictionaryManager {
         });
     }
 
-    /** The model is stored uncompressed in the APK, so it can be used right from there. */
     private ContextModel openAsset(final String lang) throws IOException {
-        final String name = "context/" + lang + ".ctx";
+        return new ContextModel(mapAsset("context/" + lang + ".ctx"));
+    }
+
+    /** Which endings go together, for the languages that have so many of them; null for the others. */
+    private GrammarModel openGrammarModel(final String lang) {
+        if (!Languages.WITH_GRAMMAR.contains(lang)) return null;
+        try {
+            return new GrammarModel(mapAsset("context/" + lang + ".gram"), lang);
+        } catch (IOException e) {
+            Log.e(TAG, "Can't load grammar model " + lang, e); // the word model still works
+            return null;
+        }
+    }
+
+    /** The models are stored uncompressed in the APK, so they can be used right from there. */
+    private ByteBuffer mapAsset(final String name) throws IOException {
         try (AssetFileDescriptor fd = mContext.getAssets().openFd(name);
                 FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
-            return new ContextModel(in.getChannel().map(FileChannel.MapMode.READ_ONLY,
-                    fd.getStartOffset(), fd.getLength()));
+            return in.getChannel().map(FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getLength());
         } catch (IOException e) {
             // compressed after all (a different build tool?): fall back to a copy in memory
             try (InputStream in = mContext.getAssets().open(name)) {
@@ -236,7 +262,7 @@ public final class DictionaryManager {
                 final byte[] buf = new byte[1 << 16];
                 int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                return new ContextModel(ByteBuffer.wrap(out.toByteArray()));
+                return ByteBuffer.wrap(out.toByteArray());
             }
         }
     }
@@ -284,8 +310,10 @@ public final class DictionaryManager {
             Log.e(TAG, "Can't load dictionary " + lang, e);
         }
         final ContextModel m = openContextModel(lang);
+        final GrammarModel g = m == null ? null : openGrammarModel(lang);
         synchronized (this) {
             if (m != null && !mContextModels.containsKey(lang)) mContextModels.put(lang, m);
+            if (g != null && !mGrammarModels.containsKey(lang)) mGrammarModels.put(lang, g);
             if (d != null && !mDictionaries.containsKey(lang)) mDictionaries.put(lang, d);
             return getIfLoaded(lang);
         }

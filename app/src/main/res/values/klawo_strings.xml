@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Word suggestions</string>
     <string name="klawo_pref_show_suggestions_summary">Show suggestions above the keys</string>
     <string name="klawo_pref_auto_correct">Autocorrect</string>
-    <string name="klawo_pref_auto_correct_summary">Fix obvious typos when you press space. Backspace right after brings your word back.</string>
+    <string name="klawo_pref_auto_correct_summary">Fixes obvious typos when you press space. Backspace right after brings your word back. If the next word shows what was meant, it looks once more: ↩ on the bar brings back what you typed.</string>
     <string name="klawo_pref_context_hints">Context check</string>
-    <string name="klawo_pref_context_hints_summary">Points out real words that don\'t fit the sentence (“one if the” → of). Tap the coloured hint to fix it. Nothing changes by itself.</string>
+    <string name="klawo_pref_context_hints_summary">Points out real words that don\'t fit the sentence (“one if the” → of). Tap the coloured hint to fix it. Only when it\'s very sure does it put a word right by itself, once the next word is there. ↩ on the bar brings back what you typed.</string>
     <string name="klawo_so_far">So far for: %1$s</string>
     <string name="klawo_pref_language_detection">Language detection</string>
     <string name="klawo_language_detection_off">Off</string>
@@ -137,4 +137,14 @@
     <string name="klawo_touch_test_letters">The sentences are in English, and your layout has other letters. Switch to one with English letters and start again.</string>
     <string name="klawo_pref_smart_keys">Help between two keys</string>
     <string name="klawo_pref_smart_keys_summary">If you tap close to the border of two letters, the one that makes a word wins. Delete it and tap again to get exactly the key you touched.</string>
+    <string name="klawo_pref_you">Writing about yourself</string>
+    <string name="klawo_pref_you_summary">%s\nFor Ukrainian and Polish: я зробив or я зробила, zrobiłem or zrobiłam. With “Prefer not to say” it learns this from what you write, only on this phone.</string>
+    <string name="klawo_you_unsaid">Prefer not to say</string>
+    <string name="klawo_you_he">He / him</string>
+    <string name="klawo_you_she">She / her</string>
+    <string name="klawo_you_they">They / them</string>
+    <string name="klawo_private_mode">Private mode</string>
+    <string name="klawo_private_on">Private mode: nothing you type is learned now</string>
+    <string name="klawo_private_off">Private mode off: learning again</string>
+    <string name="klawo_private_app">This app asked for private typing: nothing is learned here</string>
 </resources>

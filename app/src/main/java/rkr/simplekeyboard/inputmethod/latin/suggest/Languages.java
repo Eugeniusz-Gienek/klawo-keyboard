@@ -39,6 +39,9 @@ public final class Languages {
      */
     public static final List<String> WITH_CONTEXT = Collections.unmodifiableList(Arrays.asList("en", "pl", "uk"));
 
+    /** ...and which of them also have a {@link GrammarModel}, for their many endings. */
+    static final List<String> WITH_GRAMMAR = Collections.unmodifiableList(Arrays.asList("pl", "uk"));
+
     private static final String[] QWERTY = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
     private static final String[] QWERTZ = {"qwertzuiop", "asdfghjkl", "yxcvbnm"};
 

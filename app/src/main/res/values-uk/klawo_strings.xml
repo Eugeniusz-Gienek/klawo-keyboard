@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Підказки слів</string>
     <string name="klawo_pref_show_suggestions_summary">Показувати підказки над клавішами</string>
     <string name="klawo_pref_auto_correct">Автовиправлення</string>
-    <string name="klawo_pref_auto_correct_summary">Виправляє очевидні помилки, коли ви натискаєте пробіл. Backspace одразу після цього повертає ваше слово.</string>
+    <string name="klawo_pref_auto_correct_summary">Виправляє очевидні помилки, коли ви натискаєте пробіл. Backspace одразу після цього повертає ваше слово. Якщо наступне слово підказує, що малося на увазі, клавіатура дивиться ще раз: ↩ на панелі повертає те, що ви набрали.</string>
     <string name="klawo_pref_context_hints">Перевірка контексту</string>
-    <string name="klawo_pref_context_hints_summary">Показує правильні слова, які не пасують до речення («під пас вечері» → час). Торкніться кольорової підказки, щоб виправити. Само нічого не змінюється.</string>
+    <string name="klawo_pref_context_hints_summary">Показує правильні слова, які не пасують до речення («під пас вечері» → час). Торкніться кольорової підказки, щоб виправити. Лише коли клавіатура дуже впевнена, вона сама виправляє слово, щойно з\'явиться наступне. ↩ на панелі повертає те, що ви набрали.</string>
     <string name="klawo_so_far">Поки що для: %1$s</string>
     <string name="klawo_pref_language_detection">Визначення мови</string>
     <string name="klawo_language_detection_off">Вимкнено</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">Речення англійські, а у вашій розкладці інші літери. Перемкніться на розкладку з англійськими літерами й почніть знову.</string>
     <string name="klawo_pref_smart_keys">Допомога між двома клавішами</string>
     <string name="klawo_pref_smart_keys_summary">Якщо торкнутися біля межі двох літер, перемагає та, з якою виходить слово. Видаліть її й торкніться ще раз, і отримаєте саме ту клавішу, якої торкаєтеся.</string>
+    <string name="klawo_pref_you">Як ви пишете про себе</string>
+    <string name="klawo_pref_you_summary">%s\nДля української та польської: я зробив чи я зробила, zrobiłem чи zrobiłam. З «Не хочу вказувати» клавіатура вчиться цього з того, що ви пишете, лише на цьому телефоні.</string>
+    <string name="klawo_you_unsaid">Не хочу вказувати</string>
+    <string name="klawo_you_he">Він / його</string>
+    <string name="klawo_you_she">Вона / її</string>
+    <string name="klawo_you_they">Вони / їх</string>
+    <string name="klawo_private_mode">Приватний режим</string>
+    <string name="klawo_private_on">Приватний режим: те, що ви зараз набираєте, не запам\'ятовується</string>
+    <string name="klawo_private_off">Приватний режим вимкнено: клавіатура знову вчиться</string>
+    <string name="klawo_private_app">Цей застосунок попросив приватного набору: тут нічого не запам\'ятовується</string>
 </resources>

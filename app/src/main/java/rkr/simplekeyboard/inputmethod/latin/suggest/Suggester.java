@@ -17,6 +17,7 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -127,6 +128,8 @@ public final class Suggester {
     private final UserDictionary mUser;
     private final SpaceFinder mSpaces;
     private volatile WordCounts mCounts;
+    // HE, SHE or NOBODY if you said so in the settings; -1 to learn it from what you write
+    private volatile int mYou = -1;
     private volatile boolean mSwear;
 
     public Suggester(final String lang, final TrieDictionary dict, final UserDictionary user) {
@@ -325,6 +328,125 @@ public final class Suggester {
                 : ahead >= 0 ? new String[] {e, yi} : new String[] {yi, e};
     }
 
+    // ------------------------------------------------------------------ he, she, it, they
+
+    /** Who did it, as the past tense tells: він зробив, вона зробила, воно зробило, вони зробили. */
+    static final int NOBODY = 0;
+    static final int HE = 1;
+    static final int SHE = 2;
+    static final int IT = 3;
+    static final int THEY = 4;
+    // what's counted in the word counts: which of them you are when you write about yourself
+    public static final String COUNTED_HE = "#he";
+    public static final String COUNTED_SHE = "#she";
+    private static final int YOU_AT_LEAST = 3;
+    private static final int YOU_TIMES = 3;
+
+    /**
+     * Whose past tense this is: HE for зробив, SHE for зробила, IT for зробило, THEY for зробили. NOBODY if it's no
+     * past tense, or if the other forms aren't words (сила isn't one). In Ukrainian it's the same for я, ти and він;
+     * in Polish only for on, ona, ono, oni and one.
+     */
+    int pastOf(final String lower) {
+        if ("pl".equals(mLang)) {
+            final String[] endings = {"ła", "ło", "li", "ły", "ł"};
+            final int[] who = {SHE, IT, THEY, THEY, HE};
+            for (int i = 0; i < endings.length; i++) {
+                if (!lower.endsWith(endings[i]) || lower.length() < endings[i].length() + 2) continue;
+                String stem = lower.substring(0, lower.length() - endings[i].length());
+                // miał, but mieli
+                if (i == 2 && stem.endsWith("e") && !isInUse(stem + "ł")) stem = stem.substring(0, stem.length() - 1) + "a";
+                final String they = stem.endsWith("a") && !isInUse(stem + "li") ? stem.substring(0, stem.length() - 1) + "eli"
+                        : stem + "li";
+                // siła, siły and sił are words too, but there's no sili
+                return isInUse(stem + "ł") && isInUse(stem + "ła") && isInUse(they) && isInUse(stem + "ły") ? who[i] : NOBODY;
+            }
+            return NOBODY;
+        }
+        if (!"uk".equals(mLang)) return NOBODY;
+        final boolean reflexive = lower.length() > 5 && (lower.endsWith("ся") || lower.endsWith("сь"));
+        final String w = reflexive ? lower.substring(0, lower.length() - 2) : lower;
+        final String[] stems;
+        final int who;
+        if (w.endsWith("в")) {
+            who = HE;
+            // зробив, зробила; пішов, пішла
+            stems = w.endsWith("ов") ? new String[] {w.substring(0, w.length() - 1), w.substring(0, w.length() - 2)}
+                    : new String[] {w.substring(0, w.length() - 1)};
+        } else if (w.endsWith("ла") || w.endsWith("ло") || w.endsWith("ли")) {
+            who = w.endsWith("ла") ? SHE : w.endsWith("ло") ? IT : THEY;
+            stems = new String[] {w.substring(0, w.length() - 2)};
+        } else {
+            return NOBODY;
+        }
+        for (String stem : stems) {
+            if (stem.length() < 2) continue;
+            final boolean he = inUse(stem + "в", reflexive) || inUse(stem + "ов", reflexive);
+            if (he && inUse(stem + "ла", reflexive) && inUse(stem + "ли", reflexive)) return who;
+        }
+        return NOBODY;
+    }
+
+    private boolean inUse(final String w, final boolean reflexive) {
+        return reflexive ? isInUse(w + "ся") || isInUse(w + "сь") : isInUse(w);
+    }
+
+    // я не зробив, я вже зробила: still about yourself
+    private static final List<String> BETWEEN_I = Arrays.asList("не", "вже", "теж", "також", "ще", "щойно", "тільки",
+            "лише", "просто", "справді", "нарешті", "навіть", "завжди", "ніколи", "тоді", "вчора", "сьогодні", "сам", "сама");
+
+    /** You told the settings: HE, SHE, or NOBODY (they); -1 to learn it from what you write. */
+    void setYou(final int who) {
+        mYou = who;
+    }
+
+    /**
+     * Is this somebody writing about themselves, after these two words (null if there are none)? Polish: zrobiłem,
+     * zrobiłam; Ukrainian: я зробив, я вже зробила. HE, SHE, or NOBODY if it doesn't say.
+     */
+    int selfOf(final String before, final String last, final String lower) {
+        return selfOf(lower, "я".equals(last) || ("я".equals(before) && BETWEEN_I.contains(last)));
+    }
+
+    int selfOf(final String lower, final boolean afterI) {
+        if ("pl".equals(mLang)) {
+            for (String[] p : new String[][] {{"łem", "łam"}, {"łbym", "łabym"}}) {
+                for (int g = 0; g < 2; g++) {
+                    if (!lower.endsWith(p[g]) || lower.length() < p[g].length() + 2) continue;
+                    final String stem = lower.substring(0, lower.length() - p[g].length());
+                    if (isInUse(stem + p[1 - g]) && isInUse(lower)) return g == 0 ? HE : SHE;
+                }
+            }
+            return NOBODY;
+        }
+        if (!"uk".equals(mLang) || !afterI) return NOBODY;
+        final int past = pastOf(lower);
+        if (past == HE || past == SHE) return past;
+        // я радий, я рада; я сам, я сама
+        if (lower.length() > 3 && lower.endsWith("ий") && isInUse(lower.substring(0, lower.length() - 2) + "а")) return HE;
+        if (lower.length() > 3 && lower.endsWith("а") && isInUse(lower.substring(0, lower.length() - 1) + "ий")) return SHE;
+        if (lower.equals("сам")) return HE;
+        if (lower.equals("сама")) return SHE;
+        return NOBODY;
+    }
+
+    /** HE or SHE, once it's clear from what you wrote about yourself; NOBODY until then. */
+    int you() {
+        if (mYou >= 0) return mYou;
+        final WordCounts counts = mCounts;
+        if (counts == null) return NOBODY;
+        final int he = counts.count(COUNTED_HE);
+        final int she = counts.count(COUNTED_SHE);
+        if (he >= YOU_AT_LEAST && he >= YOU_TIMES * she) return HE;
+        if (she >= YOU_AT_LEAST && she >= YOU_TIMES * he) return SHE;
+        return NOBODY;
+    }
+
+    /** Your own form of the past (zrobiłem for him, zrobiłam for her): HE or SHE, NOBODY if it's not one. */
+    int ownPastOf(final String lower) {
+        return "pl".equals(mLang) ? selfOf(lower, true) : NOBODY;
+    }
+
     // ------------------------------------------------------------------ between two keys
 
     /**
@@ -379,6 +501,11 @@ public final class Suggester {
     }
 
     // ------------------------------------------------------------------ for ContextChecker
+
+    /** How common the word is in the texts: the dictionary's frequency bucket, 0 if it isn't there. */
+    int bucket(final String lower) {
+        return mDict.frequency(lower);
+    }
 
     /** Is it a word the texts had, too, so that there are statistics about it? */
     boolean isInUse(final String lower) {

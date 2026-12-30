@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Sugestões de palavras</string>
     <string name="klawo_pref_show_suggestions_summary">Mostrar sugestões acima das teclas</string>
     <string name="klawo_pref_auto_correct">Correção automática</string>
-    <string name="klawo_pref_auto_correct_summary">Corrige erros de digitação óbvios quando você aperta espaço. Apagar logo em seguida traz sua palavra de volta.</string>
+    <string name="klawo_pref_auto_correct_summary">Corrige erros óbvios quando você aperta espaço. Apagar logo depois traz sua palavra de volta. Se a próxima palavra mostrar o que você quis dizer, ele olha mais uma vez: ↩ na barra traz de volta o que você digitou.</string>
     <string name="klawo_pref_context_hints">Verificação de contexto</string>
-    <string name="klawo_pref_context_hints_summary">Aponta palavras corretas que não combinam com a frase. Toque na sugestão colorida para corrigir. Nada muda sozinho.</string>
+    <string name="klawo_pref_context_hints_summary">Aponta palavras reais que não combinam com a frase. Toque na dica colorida para corrigir. Só quando tem muita certeza o teclado corrige uma palavra sozinho, assim que a próxima aparece. ↩ na barra traz de volta o que você digitou.</string>
     <string name="klawo_so_far">Por enquanto para: %1$s</string>
     <string name="klawo_pref_language_detection">Detecção de idioma</string>
     <string name="klawo_language_detection_off">Desativada</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">As frases estão em inglês e o seu layout tem outras letras. Mude para um layout com letras inglesas e comece de novo.</string>
     <string name="klawo_pref_smart_keys">Ajuda entre duas teclas</string>
     <string name="klawo_pref_smart_keys_summary">Se você tocar perto do limite entre duas letras, vence a que forma uma palavra. Apague-a e toque de novo para ter exatamente a tecla tocada.</string>
+    <string name="klawo_pref_you">Como você escreve sobre si</string>
+    <string name="klawo_pref_you_summary">%s\nPara ucraniano e polonês: я зробив ou я зробила, zrobiłem ou zrobiłam. Com “Prefiro não dizer” ele aprende isso com o que você escreve, só neste celular.</string>
+    <string name="klawo_you_unsaid">Prefiro não dizer</string>
+    <string name="klawo_you_he">Ele / dele</string>
+    <string name="klawo_you_she">Ela / dela</string>
+    <string name="klawo_you_they">Elu / delu</string>
+    <string name="klawo_private_mode">Modo privado</string>
+    <string name="klawo_private_on">Modo privado: o que você digita agora não é aprendido</string>
+    <string name="klawo_private_off">Modo privado desligado: o teclado volta a aprender</string>
+    <string name="klawo_private_app">Este app pediu digitação privada: nada é aprendido aqui</string>
 </resources>

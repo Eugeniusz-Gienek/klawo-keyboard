@@ -60,6 +60,14 @@
     <Preference
         android:key="pref_forget_word_counts"
         android:title="@string/klawo_pref_forget_word_counts" />
+    <ListPreference
+        android:key="pref_you"
+        android:title="@string/klawo_pref_you"
+        android:summary="@string/klawo_pref_you_summary"
+        android:entries="@array/klawo_you_entries"
+        android:entryValues="@array/klawo_you_values"
+        android:dependency="pref_show_suggestions"
+        android:defaultValue="unsaid" />
     <SwitchPreference
         android:key="pref_swear_words"
         android:title="@string/klawo_pref_swear_words"

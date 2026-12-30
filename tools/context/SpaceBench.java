@@ -45,8 +45,15 @@ public final class SpaceBench {
         }
         ContextChecker c = null;
         if (!a[2].equals("-")) {
+            // -Dgrammar=xx.gram: with the endings model
+            GrammarModel g = null;
+            if (System.getProperty("grammar") != null) {
+                try (FileChannel ch = FileChannel.open(Paths.get(System.getProperty("grammar")))) {
+                    g = new GrammarModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size()), lang);
+                }
+            }
             try (FileChannel ch = FileChannel.open(Paths.get(a[2]))) {
-                c = new ContextChecker(s, new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())));
+                c = new ContextChecker(s, new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())), g);
             }
         }
         final boolean show = a.length > 5 && a[5].equals("show");

@@ -18,6 +18,7 @@ package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -50,8 +52,9 @@ import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
  * Glue between the keyboard and the suggestion engine: works out the word being typed,
  * fills the strip, applies autocorrect on separators and undoes it on backspace. After every
  * finished word it also looks back a little for words that don't fit the sentence and offers
- * to change them ("if → of"), but never does that by itself. When the last words are in another
- * of your languages it offers to switch, or switches, if you want that.
+ * to change them ("if → of"). Only the word before the last one gets a second look, and is changed if
+ * the next word makes it clear what was meant. When the last words are in another of your languages
+ * it offers to switch, or switches, if you want that.
  *
  * Privacy: what you type is never stored. New words reach the personal dictionary only when you
  * tap "Add". Words the keyboard knows are counted (see {@link WordCounts}), unless you turn that
@@ -69,6 +72,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     // a hint stays on the bar while its word is one of the last few, then it goes away by itself
     private static final int HINT_WORDS = 5;
     private static final int HINT_TEXT = 240;
+    // the last word of a sentence can get changed by its full stop: time enough to see that, and to take it back
+    private static final long BACK_AT_LEAST = 4000;
     // longer hints don't fit in a third of the bar: show only what the word would become
     private static final int MAX_FULL_HINT = 14;
     // after switching the language by itself the keyboard offers the way back for this many words
@@ -103,6 +108,19 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private String mHintText;
     // "if→of" pairs you said no to in this field
     private final Set<String> mDismissedHints = new HashSet<>();
+    // the last finished word, for a second look once the next one is finished: what you typed and what it became
+    private String mLookTyped;
+    private String mLookNow;
+    // what that second look changed, where (counted from the start of the text), and what a tap brings back
+    private String mBackTyped;
+    private String mBackFix;
+    private int mBackAt = -1;
+    // when that was, and where you were in the text: once that sentence is over, so is the offer
+    private long mBackSince;
+    private int mBackFrom;
+    private final Runnable mBackIsOver = () -> {
+        if (mBackFix != null && secondLookStart() < 0) update();
+    };
 
     // the language you seem to be typing in, if it's not the active one
     private String mDetection = Settings.LANGUAGE_DETECTION_OFF;
@@ -121,7 +139,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         String text;
         final String lang;
         boolean yours; // typed or picked by you, and in the dictionary
-        final double[] taps; // meant, touched, meant, touched… or null
+        double[] taps; // meant, touched, meant, touched… or null
 
         FinishedWord(final String text, final String lang, final boolean yours, final double[] taps) {
             this.text = text;
@@ -139,6 +157,15 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private Keyboard mKeyboard; // the one the last key was on
     private boolean mLearning;
     private boolean mCounting;
+    // private mode: on until you switch it off; or an app asked for it (a private tab)
+    private boolean mPrivate;
+    private boolean mFieldIsPrivate;
+    private boolean mWordCountsOn;
+    // learn who you are from what you write about yourself (я зробив), unless you said so in the settings
+    private boolean mLearnYou;
+    // the two words counted last, for я ... зробив
+    private String mCounted1;
+    private String mCounted2;
     private final Deque<FinishedWord> mFinishedWords = new ArrayDeque<>();
 
     public SuggestionsController(final LatinIME ime, final RichInputConnection connection) {
@@ -155,6 +182,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         if (strip == null) return;
         strip.setListener(this);
         applyColors();
+        strip.setPrivate(mPrivate || mFieldIsPrivate);
         refreshVisibility();
     }
 
@@ -182,6 +210,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mKeptAsTyped.clear();
         mDismissedHints.clear();
         clearHint();
+        clearSecondLook();
         mOfferedWord = null;
         mSpaceFromPick = false;
         mFaceAt = -1;
@@ -193,11 +222,38 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mStayWithLanguage = false;
         mChoosesKeys = mFieldAllowsSuggestions && settings.mSmartKeys;
         mChosen.clear();
-        mLearning = mFieldAllowsSuggestions && mayLearn();
-        mCounting = mLearning && settings.mWordCounts;
+        mFieldIsPrivate = !mayLearn();
+        mPrivate = settings.mPrivate;
+        mWordCountsOn = settings.mWordCounts;
+        mLearnYou = Settings.YOU_UNSAID.equals(settings.mYou);
+        dictionaries().setYou(settings.mYou);
+        mCounted1 = mCounted2 = null;
+        updateLearning();
         dictionaries().setUseWordCounts(settings.mWordCounts);
         dictionaries().setSwear(settings.mSwearWords);
         setLanguage(layoutLocale);
+    }
+
+    private void updateLearning() {
+        mLearning = mFieldAllowsSuggestions && !mFieldIsPrivate && !mPrivate;
+        mCounting = mLearning && mWordCountsOn;
+        if (mStrip != null) mStrip.setPrivate(mPrivate || mFieldIsPrivate);
+    }
+
+    @Override
+    public void onPrivateToggled() {
+        if (mStrip == null) return;
+        if (mFieldIsPrivate) { // a private tab: nothing to switch, nothing is learned here anyway
+            mStrip.showMessage(mIme.getString(R.string.klawo_private_app));
+            return;
+        }
+        mPrivate = !mPrivate;
+        PreferenceManagerCompat.getDeviceSharedPreferences(mIme).edit().putBoolean(Settings.PREF_PRIVATE, mPrivate).apply();
+        // what was typed just before isn't learned either
+        if (mPrivate) mFinishedWords.clear();
+        mCounted1 = mCounted2 = null;
+        updateLearning();
+        mStrip.showMessage(mIme.getString(mPrivate ? R.string.klawo_private_on : R.string.klawo_private_off));
     }
 
     /** Private tabs and the like ask keyboards not to learn from what's typed there. */
@@ -210,6 +266,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         countFinishedWords(0);
         clearUndo();
         clearHint();
+        clearSecondLook();
         mOtherLang = null;
         mWayBack = null;
         mOfferedWord = null;
@@ -375,6 +432,10 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     /** What the bar should offer right now, the most useful thing first; null for nothing. */
     private SuggestionStripView.Offer offer() {
+        if (secondLookStart() >= 0) {
+            final String back = "↩ " + mBackTyped;
+            return new SuggestionStripView.Offer(back, back, this::onSecondLookUndone, null, null);
+        }
         if (mOtherLang != null) {
             final String to = "→ " + Languages.nameOf(mOtherLang);
             return new SuggestionStripView.Offer(to, to, () -> switchLanguage(mOtherLang, false),
@@ -532,10 +593,18 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         while (mFinishedWords.size() > keep) {
             final FinishedWord w = mFinishedWords.removeFirst();
             for (int i = 0; w.taps != null && i < w.taps.length; i += 2) Aims.learn(w.taps[i], w.taps[i + 1]);
+            final String lower = Suggester.normalizeApostrophes(w.text).toLowerCase(new Locale(w.lang));
+            final String before = mCounted1;
+            final String beforeThat = mCounted2;
+            mCounted2 = before;
+            mCounted1 = lower;
             if (!w.yours) continue;
             final WordCounts counts = dictionaries().getWordCounts(w.lang);
             if (counts == null) continue;
-            counts.add(Suggester.normalizeApostrophes(w.text).toLowerCase(new Locale(w.lang)));
+            counts.add(lower);
+            final Suggester s = mLearnYou ? dictionaries().getIfLoaded(w.lang) : null;
+            final int self = s == null ? Suggester.NOBODY : s.selfOf(beforeThat, before, lower);
+            if (self != Suggester.NOBODY) counts.add(self == Suggester.HE ? Suggester.COUNTED_HE : Suggester.COUNTED_SHE);
             changed = w.lang;
         }
         if (keep == 0) Aims.save(mIme);
@@ -849,9 +918,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     /** Is this bracket the mouth of a face? */
     private static boolean isSmile(final String text, final int at) {
-        if ("()[]".indexOf(text.charAt(at)) < 0 || at == 0) return false;
-        final char nose = text.charAt(at - 1);
-        return ":;=".indexOf(nose) >= 0 || (nose == '-' && at > 1 && ":;=".indexOf(text.charAt(at - 2)) >= 0);
+        return "()[]".indexOf(text.charAt(at)) >= 0 && Expressive.isFace(text, at);
     }
 
     private void beforeSeparator(final int codePoint) {
@@ -875,10 +942,132 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         if (codePoint < Character.MAX_VALUE && isApostrophe((char) codePoint)) return; // still the same word
         final String typed = lastWord(mConnection.getTextBeforeCursor());
         final boolean plain = !typed.isEmpty() && typed.equals(currentWord()); // not a piece of an address
-        if (finishPostscript(codePoint) || makeRoomForDash(codePoint)) return;
+        if (finishPostscript(codePoint) || makeRoomForDash(codePoint)) {
+            mLookTyped = null;
+            return;
+        }
+        final boolean later = plain && codePoint != '-' && mayChange(typed);
         final String fix = autoCorrect(codePoint);
         final String word = fix == null ? typed : fix;
         finished(word, fix == null && plain, plain ? taps(typed, word) : null);
+        if (typed.isEmpty()) return;
+        secondLook(codePoint);
+        mLookTyped = later ? typed : null;
+        mLookNow = word;
+    }
+
+    /** May the keyboard change this word, the one before the cursor? Not a name, not a word you insisted on... */
+    private boolean mayChange(final String word) {
+        return mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word)) && !isShouted(word)
+                && !hasInnerCapital(word) && !looksLikeName(word) && !isUnit(word) && !isQuoted(word, word);
+    }
+
+    // ------------------------------------------------------------------ a second look
+
+    private void clearSecondLook() {
+        mLookTyped = null;
+        mLookNow = null;
+        mBackTyped = null;
+        mBackFix = null;
+        mBackAt = -1;
+        mIme.mHandler.removeCallbacks(mBackIsOver);
+    }
+
+    /**
+     * The word before the one just finished, looked at again: the next word often shows what was meant (that us the
+     * → that is the, нову машину). Changes it only if there's nothing but a separator between the two.
+     */
+    private void secondLook(final int codePoint) {
+        final String typed = mLookTyped;
+        final String now = mLookNow;
+        mLookTyped = null;
+        final ContextChecker c = typed == null || mConnection.hasSelection() ? null : checker();
+        final String after = mConnection.getTextAfterCursor();
+        if (c == null || (after != null && !after.isEmpty() && after.charAt(0) != '\n')) return;
+        final String before = mConnection.getTextBeforeCursor();
+        final String last = lastWord(before);
+        final int end = before.length() - last.length();
+        int mid = end;
+        while (mid > 0 && !isWordChar(before.charAt(mid - 1)) && !Character.isLetterOrDigit(before.charAt(mid - 1))
+                && before.charAt(mid - 1) != '\n' && end - mid < 3) {
+            mid--;
+        }
+        final int start = mid - now.length();
+        if (last.isEmpty() || mid == end || start < 0 || !before.startsWith(now, start)
+                || (start > 0 && isWordChar(before.charAt(start - 1)))) {
+            return;
+        }
+        final Suggester active = suggester();
+        for (String lang : active == null || active.isKnown(typed) ? new ArrayList<String>() : otherLanguages()) {
+            // not a word here, but in another language of yours: it stays as it is
+            final Suggester other = dictionaries().getIfLoaded(lang);
+            if (other != null && other.isKnown(typed)) return;
+        }
+        final String middle = before.substring(mid, end);
+        final String fix = c.secondLook(before.substring(Math.max(0, start - HINT_TEXT), start), typed, now,
+                middle + last + new String(Character.toChars(codePoint)));
+        if (fix == null || mDismissedHints.contains(lower(typed) + '→' + lower(fix))) return;
+        mConnection.beginBatchEdit();
+        mConnection.deleteTextBeforeCursor(before.length() - start);
+        mConnection.commitText(fix + middle + last, 1);
+        mConnection.endBatchEdit();
+        final Iterator<FinishedWord> words = mFinishedWords.descendingIterator();
+        if (words.hasNext()) words.next(); // the last one
+        if (words.hasNext()) {
+            final FinishedWord w = words.next();
+            if (w.text.equals(now)) {
+                w.text = fix;
+                w.yours = false;
+                w.taps = null; // the keys meant were others
+            }
+        }
+        mBackTyped = typed;
+        mBackFix = fix;
+        mBackFrom = mConnection.getExpectedSelectionStart();
+        mBackAt = mBackFrom - (fix + middle + last).length();
+        mBackSince = SystemClock.uptimeMillis();
+        mIme.mHandler.removeCallbacks(mBackIsOver);
+        mIme.mHandler.postDelayed(mBackIsOver, BACK_AT_LEAST);
+    }
+
+    /**
+     * Where the word changed by the second look begins in the text before the cursor; -1 if it's not there any more,
+     * or if its sentence is over: then you've seen it and left it as it is.
+     */
+    private int secondLookStart() {
+        if (mBackFix == null) return -1;
+        final String before = mConnection.getTextBeforeCursor();
+        final int start = before == null || !mConnection.hasCursorPosition() || mConnection.hasSelection() ? -1
+                : mBackAt - (mConnection.getExpectedSelectionStart() - before.length());
+        int words = 0;
+        for (int i = start + mBackFix.length(); start >= 0 && i < before.length(); i++) {
+            if (isWordChar(before.charAt(i)) && !isWordChar(before.charAt(i - 1))) words++;
+        }
+        // only while it's one of the last few words
+        if (start < 0 || !before.startsWith(mBackFix, start) || words > HINT_WORDS - 2
+                || (start + mBackFix.length() < before.length() && isWordChar(before.charAt(start + mBackFix.length())))) {
+            mBackFix = null;
+            return -1;
+        }
+        // only hidden, not forgotten: after "np." or "example." the sentence may still go on
+        final boolean over = SystemClock.uptimeMillis() - mBackSince >= BACK_AT_LEAST
+                && ContextChecker.sentenceEnded(before, mBackFrom - mBackAt + start);
+        return over ? -1 : start;
+    }
+
+    private void onSecondLookUndone() {
+        final int start = secondLookStart();
+        if (start >= 0) {
+            final String before = mConnection.getTextBeforeCursor();
+            mConnection.beginBatchEdit();
+            mConnection.deleteTextBeforeCursor(before.length() - start);
+            mConnection.commitText(mBackTyped + before.substring(start + mBackFix.length()), 1);
+            mConnection.endBatchEdit();
+            mKeptAsTyped.add(lower(mBackTyped));
+            mDismissedHints.add(lower(mBackTyped) + '→' + lower(mBackFix));
+        }
+        mBackFix = null;
+        update();
     }
 
     /** Autocorrects the word before the cursor if it needs it; returns what it became, or null. */
@@ -927,6 +1116,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mConnection.commitText(original + separator, 1);
         mConnection.endBatchEdit();
         mKeptAsTyped.add(lower(original));
+        mLookTyped = null;
         if (!lastWord(original).equals(original)) return true; // P.s, or a dash: that's no word
         // the way you want it after all
         for (int i = corrected.indexOf(' ') > 0 ? 2 : 1; i > 0 && !mFinishedWords.isEmpty(); i--) mFinishedWords.removeLast();
@@ -956,6 +1146,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mSpaceFromPick = addSpace;
         mChosen.clear();
         clearUndo();
+        mLookTyped = null;
         if (addSpace) finished(word, true, null);
         if (isTypedWord) {
             mKeptAsTyped.add(lower(word));

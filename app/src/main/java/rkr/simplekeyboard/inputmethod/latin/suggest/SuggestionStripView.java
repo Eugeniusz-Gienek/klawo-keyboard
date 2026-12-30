@@ -24,6 +24,7 @@ import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -33,7 +34,7 @@ import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
 
 /**
- * The bar above the keys: [typed word] [best suggestion] [second suggestion].
+ * The bar above the keys: [private mode] [typed word] [best suggestion] [second suggestion].
  * The middle one is bold when pressing space would apply it (autocorrect). A coloured
  * "if → of" is a hint: a real word that doesn't fit the sentence, one tap to change it.
  */
@@ -44,6 +45,9 @@ public final class SuggestionStripView extends LinearLayout {
         void onSuggestionPicked(String word, boolean isTypedWord);
 
         void onAddWordRequested(String word);
+
+        /** The button for private mode was tapped. */
+        void onPrivateToggled();
     }
 
     /** Something the keyboard offers to do, in colour: [✓ if] [if → of], [✓ Polski] [→ English]. */
@@ -71,6 +75,9 @@ public final class SuggestionStripView extends LinearLayout {
     private static final int SLOTS = 3;
     private static final float TEXT_SIZE = 17f;
     private static final float MIN_TEXT_SIZE = 12f;
+    private static final float PRIVATE_BUTTON = 40f;
+    private final ImageView mPrivate;
+    private boolean mPrivateOn;
     private final TextView[] mSlots = new TextView[SLOTS];
     private final View[] mDividers = new View[SLOTS - 1];
     private Listener mListener;
@@ -82,6 +89,19 @@ public final class SuggestionStripView extends LinearLayout {
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         final float density = getResources().getDisplayMetrics().density;
+        mPrivate = new ImageView(context);
+        mPrivate.setImageResource(R.drawable.ic_klawo_private);
+        mPrivate.setScaleType(ImageView.ScaleType.CENTER);
+        mPrivate.setContentDescription(context.getString(R.string.klawo_private_mode));
+        mPrivate.setOnClickListener(v -> {
+            if (mListener != null) mListener.onPrivateToggled();
+        });
+        final TypedValue round = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, round, true)
+                && round.resourceId != 0) {
+            mPrivate.setBackgroundResource(round.resourceId);
+        }
+        addView(mPrivate, new LayoutParams((int) (PRIVATE_BUTTON * density), LayoutParams.MATCH_PARENT));
         for (int i = 0; i < SLOTS; i++) {
             final TextView tv = new TextView(context);
             tv.setGravity(Gravity.CENTER);
@@ -117,8 +137,17 @@ public final class SuggestionStripView extends LinearLayout {
         // amber, dark enough or light enough to read on this background
         mHintColor = ResourceUtils.isBrightColor(background) ? 0xFF9A4B00 : 0xFFFFB74D;
         for (TextView tv : mSlots) tv.setTextColor(text);
+        setPrivate(mPrivateOn);
         final int dividerColor = Color.argb(60, Color.red(text), Color.green(text), Color.blue(text));
         for (View d : mDividers) d.setBackgroundColor(dividerColor);
+    }
+
+    /** On: in colour, so you can see that nothing is learned now. Off: faint, out of the way. */
+    public void setPrivate(final boolean on) {
+        mPrivateOn = on;
+        mPrivate.setColorFilter(on ? mHintColor
+                : Color.argb(90, Color.red(mTextColor), Color.green(mTextColor), Color.blue(mTextColor)));
+        mPrivate.setSelected(on);
     }
 
     private void setSlot(final int i, final String text, final boolean bold, final View.OnClickListener click) {
@@ -133,7 +162,7 @@ public final class SuggestionStripView extends LinearLayout {
 
     /** Two words, and what they were typed as, are often too long for a third of the bar. */
     private void shrinkToFit(final TextView tv) {
-        final float room = getWidth() / (float) SLOTS - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
+        final float room = (getWidth() - mPrivate.getWidth()) / (float) SLOTS - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
         final float width = tv.getPaint().measureText(tv.getText().toString());
         if (room > 0 && width > room) {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(MIN_TEXT_SIZE, TEXT_SIZE * room / width));

@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">字词建议</string>
     <string name="klawo_pref_show_suggestions_summary">在按键上方显示建议</string>
     <string name="klawo_pref_auto_correct">自动更正</string>
-    <string name="klawo_pref_auto_correct_summary">按空格键时修正明显的拼写错误。紧接着按退格键可恢复您输入的词。</string>
+    <string name="klawo_pref_auto_correct_summary">按空格时修正明显的输入错误。紧接着按退格可恢复你的词。如果下一个词表明了原意，它会再看一次：栏上的 ↩ 可恢复你输入的内容。</string>
     <string name="klawo_pref_context_hints">上下文检查</string>
-    <string name="klawo_pref_context_hints_summary">提示拼写正确但不适合句子的单词。点按彩色提示即可更正，不会自动更改任何内容。</string>
+    <string name="klawo_pref_context_hints_summary">指出不符合句子的真实单词。点按彩色提示即可修改。只有非常确定时，键盘才会在下一个词出现后自动改正。栏上的 ↩ 可恢复你输入的内容。</string>
     <string name="klawo_so_far">目前支持：%1$s</string>
     <string name="klawo_pref_language_detection">语言检测</string>
     <string name="klawo_language_detection_off">关闭</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">这些句子是英文，而您的键盘布局使用其他字母。请切换到带英文字母的布局，然后重新开始。</string>
     <string name="klawo_pref_smart_keys">两个按键之间的辅助</string>
     <string name="klawo_pref_smart_keys_summary">点在两个字母的交界附近时，会选择能组成单词的那个字母。删除后再点一次，就会输入您实际点到的按键。</string>
+    <string name="klawo_pref_you">描述自己时</string>
+    <string name="klawo_pref_you_summary">%s\n用于乌克兰语和波兰语：я зробив 或 я зробила，zrobiłem 或 zrobiłam。选择“不愿透露”时，它会从你写的内容中学习，仅在本手机上。</string>
+    <string name="klawo_you_unsaid">不愿透露</string>
+    <string name="klawo_you_he">他</string>
+    <string name="klawo_you_she">她</string>
+    <string name="klawo_you_they">they / them</string>
+    <string name="klawo_private_mode">隐私模式</string>
+    <string name="klawo_private_on">隐私模式：现在输入的内容不会被学习</string>
+    <string name="klawo_private_off">隐私模式已关闭：重新开始学习</string>
+    <string name="klawo_private_app">此应用要求隐私输入：这里不会学习任何内容</string>
 </resources>

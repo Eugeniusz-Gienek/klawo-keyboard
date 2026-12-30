@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Sugerencias de palabras</string>
     <string name="klawo_pref_show_suggestions_summary">Mostrar sugerencias encima de las teclas</string>
     <string name="klawo_pref_auto_correct">Autocorrección</string>
-    <string name="klawo_pref_auto_correct_summary">Corrige erratas evidentes al pulsar la barra espaciadora. Retroceso justo después recupera tu palabra.</string>
+    <string name="klawo_pref_auto_correct_summary">Corrige errores obvios al pulsar espacio. Retroceso justo después recupera tu palabra. Si la palabra siguiente muestra lo que querías decir, vuelve a mirar: ↩ en la barra recupera lo que escribiste.</string>
     <string name="klawo_pref_context_hints">Revisión del contexto</string>
-    <string name="klawo_pref_context_hints_summary">Señala palabras correctas que no encajan en la frase. Toca la sugerencia de color para corregirla. Nada cambia por sí solo.</string>
+    <string name="klawo_pref_context_hints_summary">Señala palabras reales que no encajan en la frase. Toca la sugerencia de color para corregirla. Solo cuando está muy segura corrige una palabra por sí sola, en cuanto llega la siguiente. ↩ en la barra recupera lo que escribiste.</string>
     <string name="klawo_so_far">Por ahora para: %1$s</string>
     <string name="klawo_pref_language_detection">Detección del idioma</string>
     <string name="klawo_language_detection_off">Desactivada</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">Las frases están en inglés y tu distribución tiene otras letras. Cambia a una con letras inglesas y empieza de nuevo.</string>
     <string name="klawo_pref_smart_keys">Ayuda entre dos teclas</string>
     <string name="klawo_pref_smart_keys_summary">Si tocas cerca del borde entre dos letras, gana la que forma una palabra. Bórrala y toca otra vez para obtener exactamente la tecla que tocaste.</string>
+    <string name="klawo_pref_you">Cómo escribes sobre ti</string>
+    <string name="klawo_pref_you_summary">%s\nPara ucraniano y polaco: я зробив o я зробила, zrobiłem o zrobiłam. Con «Prefiero no decirlo» lo aprende de lo que escribes, solo en este teléfono.</string>
+    <string name="klawo_you_unsaid">Prefiero no decirlo</string>
+    <string name="klawo_you_he">Él</string>
+    <string name="klawo_you_she">Ella</string>
+    <string name="klawo_you_they">Elle</string>
+    <string name="klawo_private_mode">Modo privado</string>
+    <string name="klawo_private_on">Modo privado: lo que escribes ahora no se aprende</string>
+    <string name="klawo_private_off">Modo privado desactivado: vuelve a aprender</string>
+    <string name="klawo_private_app">Esta app pidió escritura privada: aquí no se aprende nada</string>
 </resources>

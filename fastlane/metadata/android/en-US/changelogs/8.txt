@@ -1,0 +1,4 @@
+- A second look once the next word is there: "that us the" becomes "that is the", typos get fixed that it wasn't sure about. ↩ on the bar brings back what you typed
+- Ukrainian and Polish: knows which endings go together (вона прийшла, моя нова машина)
+- я зробив or я зробила: tell it in the settings, or it learns it
+- Private mode: one tap on the bar, nothing is learned

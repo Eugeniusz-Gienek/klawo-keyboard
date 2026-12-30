@@ -57,8 +57,14 @@ public final class ContextChecker {
     // neighbour on both sides, 300 times while the next word isn't there yet. Bigger slips
     // (a wrong letter that isn't even near the right key) have to earn more. Tuned with
     // tools/context/ContextBench.java; the README says what that means in practice.
-    private static final float THRESHOLD = 2f;
-    private static final float THRESHOLD_EARLY = 2.5f;
+    static float THRESHOLD = 2f;
+    static float THRESHOLD_EARLY = 2.5f;
+    // With the endings model more words look a bit odd, so a hint needs a bit more.
+    private static final float THRESHOLD_GRAMMAR = 0.4f;
+    // A real word is changed by itself only if the other one is this much over the threshold, once the next word
+    // is there too: 10 000 times likelier. Measured with tools/context/SureBench.java on everyday sentences: a right
+    // word gets changed less than once in 10 000 words, and every fifth slip like "that us the" is put right.
+    static final float SURE = 2f;
     private static final float SLIP_COST = 2.5f;
     private static final float MAX_COST = 1f;
     // Skipping a long-press (ze → że, і → ї) is easy and common, so it needs less proof. A skipped
@@ -71,6 +77,40 @@ public final class ContextChecker {
     // One log10 step in the dictionary's 1..127 frequency buckets, see tools/build_dict.py.
     private static final float POINTS_PER_LOG10 = 17f;
     private static final float MAX_BOOST = 40f;
+    private static final float MAX_BOOST_AROUND = 60f;
+    // the endings come on top: a word that fits perfectly shouldn't lose its lead to one that only fits a bit
+    private static final float MAX_GRAMMAR_BOOST = 15f;
+    // How much the endings count next to the words (GrammarModel), while typing and for hints. Tuned with
+    // tools/context/ContextBench.java, SureBench.java and SecondLookBench.java.
+    static float sGrammarTyping = 0.3f;
+    static float sGrammarHints = 0.3f;
+    // він ... зробив, вона ... зробила: who the past tense is about, if a word not long before says so. And in Polish
+    // zrobiłem or zrobiłam, depending on who you are. Tuned with tools/context/PastBench.java.
+    static float sSubjectPoints = 20f;
+    static float sYouPoints = 20f;
+    private static final int SUBJECT_REACH = 5;
+    private static final Map<String, Map<String, Integer>> SUBJECTS = new HashMap<>();
+    static {
+        final Map<String, Integer> uk = new HashMap<>();
+        uk.put("він", Suggester.HE);
+        uk.put("вона", Suggester.SHE);
+        uk.put("воно", Suggester.IT);
+        uk.put("вони", Suggester.THEY);
+        uk.put("ми", Suggester.THEY);
+        uk.put("ви", Suggester.THEY);
+        uk.put("я", Suggester.NOBODY); // you: see Suggester.you()
+        uk.put("ти", Suggester.NOBODY); // somebody, but who?
+        SUBJECTS.put("uk", uk);
+        final Map<String, Integer> pl = new HashMap<>();
+        pl.put("on", Suggester.HE);
+        pl.put("ona", Suggester.SHE);
+        pl.put("ono", Suggester.IT);
+        pl.put("oni", Suggester.THEY);
+        pl.put("one", Suggester.THEY);
+        SUBJECTS.put("pl", pl);
+    }
+    // ...unless there's another one, or more than one: вона і мама прийшли
+    private static final List<String> AND = Arrays.asList("і", "й", "та", "або", "чи", "i", "oraz", "albo", "lub");
 
     // Not slips of the finger but easy to mix up, and too far apart for the slip search.
     private static final String[][] CONFUSED_EN = {
@@ -126,6 +166,7 @@ public final class ContextChecker {
     private static final class Token {
         String text; // lowercase, or one of the markers
         long hash;
+        long gram; // what the GrammarModel sees of it; 0 if it doesn't know
         int start;
         int end;
         boolean known; // a word this language knows (or a marker, a comma, a number)
@@ -138,12 +179,19 @@ public final class ContextChecker {
 
     private final Suggester mSuggester;
     private final ContextModel mModel;
+    private final GrammarModel mGrammar;
     private final Locale mLocale;
     private final Map<String, String[]> mConfused = new HashMap<>();
 
     public ContextChecker(final Suggester suggester, final ContextModel model) {
+        this(suggester, model, null);
+    }
+
+    /** @param grammar which endings go together, or null if there's no such model for the language */
+    public ContextChecker(final Suggester suggester, final ContextModel model, final GrammarModel grammar) {
         mSuggester = suggester;
         mModel = model;
+        mGrammar = grammar;
         mLocale = new Locale(suggester.getLanguage());
         final String[][] confused = "en".equals(suggester.getLanguage()) ? CONFUSED_EN
                 : "fr".equals(suggester.getLanguage()) ? CONFUSED_FR : new String[0][];
@@ -211,30 +259,181 @@ public final class ContextChecker {
         final long l1 = before.known ? before.hash : 0;
         final long l2 = tokens.size() >= 2 && !ContextModel.START.equals(before.text)
                 ? tokens.get(tokens.size() - 2).hash : 0;
-        return new After(l2, l1);
+        return new After(l2, l1, grammarBefore(tokens, tokens.size()), subjectBefore(tokens), 0);
+    }
+
+    /** Who the past tense would be about, from the last few words of this part of the sentence; NOBODY if not clear. */
+    private int subjectBefore(final List<Token> tokens) {
+        final Map<String, Integer> subjects = SUBJECTS.get(mSuggester.getLanguage());
+        if (subjects == null) return Suggester.NOBODY;
+        for (int i = tokens.size() - 1; i > 0 && i >= tokens.size() - SUBJECT_REACH; i--) {
+            final Token t = tokens.get(i);
+            if (t.name || ",".equals(t.text) || !t.known || t.text.startsWith("<")) return Suggester.NOBODY;
+            final Integer who = subjects.get(t.text);
+            if (who != null) return who == Suggester.NOBODY && "я".equals(t.text) ? mSuggester.you() : who;
+            if (AND.contains(t.text)) return Suggester.NOBODY;
+        }
+        return Suggester.NOBODY;
+    }
+
+    /** After this word, who is the past tense about? */
+    private int subjectAfter(final int subject, final int distance, final String w) {
+        final Map<String, Integer> subjects = SUBJECTS.get(mSuggester.getLanguage());
+        if (subjects == null) return Suggester.NOBODY;
+        final Integer who = subjects.get(w);
+        if (who != null) return who == Suggester.NOBODY && "я".equals(w) ? mSuggester.you() : who;
+        return AND.contains(w) || distance + 1 >= SUBJECT_REACH ? Suggester.NOBODY : subject;
+    }
+
+    /** Points for the past tense of the right person (він зробив), and for your own (zrobiłem, if you're a he). */
+    private float personal(final int subject, final String w) {
+        float points = 0f;
+        if (subject != Suggester.NOBODY && sSubjectPoints != 0f) {
+            final int past = mSuggester.pastOf(w);
+            if (past != Suggester.NOBODY) points += past == subject ? sSubjectPoints : -sSubjectPoints;
+        }
+        final int you = sYouPoints == 0f ? Suggester.NOBODY : mSuggester.you();
+        final int own = you == Suggester.NOBODY ? Suggester.NOBODY : mSuggester.ownPastOf(w);
+        if (own != Suggester.NOBODY) points += own == you ? sYouPoints : -sYouPoints;
+        return points;
+    }
+
+    /**
+     * A second look at a word, now that the next one is there (an adjective's ending often only shows with the noun
+     * after it). Typos get autocorrected once more, with the words on both sides, and a real word that clearly
+     * doesn't fit is put right if that's {@link #SURE}.
+     *
+     * @param before the text before the word
+     * @param typed  what was typed
+     * @param now    what's there now: the same, or what autocorrect made of it
+     * @param after  what follows the word: the next word, finished
+     * @return what it should be instead, or null to leave it as it is
+     */
+    String secondLook(final String before, final String typed, final String now, final String after) {
+        if (!mSuggester.isKnown(typed)) {
+            final String fix = mSuggester.suggest(typed, 3, contextAround(before, after)).autoCorrection;
+            return fix == null || fix.equals(now) ? null : fix;
+        }
+        if (!typed.equals(now)) return null;
+        final Hint h = checkAt(before + now + after, before.length());
+        return h != null && h.score >= SURE ? h.suggestion : null;
+    }
+
+    /**
+     * Like {@link #contextAfter}, but the words after it are already there, too: {@code textAfter} begins right
+     * after the word and holds the next words, each finished. Then even the ending of an adjective can be told
+     * (нову машину), so a choice made too early can be put right.
+     */
+    Suggester.Context contextAround(final String textBefore, final String textAfter) {
+        final After left = (After) contextAfter(textBefore);
+        final List<Token> right = tokenize(textAfter);
+        if (right.size() < 2 || !right.get(1).known || left.mLast == 0) return left;
+        final Token r1 = right.get(1);
+        final Token r2 = right.size() > 2 && right.get(2).known && !ContextModel.END.equals(r1.text) ? right.get(2) : null;
+        return new Around(left, r1, r2);
+    }
+
+    /** The endings of the words before position {@code i}, the oldest first, as far back as they count. */
+    private long[] grammarBefore(final List<Token> tokens, final int i) {
+        if (mGrammar == null) return null;
+        int from = i;
+        while (from > 0 && i - from < mGrammar.lookBack()) {
+            final Token before = tokens.get(from - 1);
+            if (before.gram == 0) break;
+            from--;
+            if (ContextModel.START.equals(before.text)) break; // nothing before a sentence says anything about it
+        }
+        final long[] out = new long[i - from];
+        for (int k = from; k < i; k++) out[k - from] = tokens.get(k).gram;
+        return out;
+    }
+
+    private static float clamp(final float points, final float most) {
+        return Math.max(-most, Math.min(most, points));
+    }
+
+    /** Between the words before and the next one or two. */
+    private final class Around implements Suggester.Context {
+        private final After mLeft;
+        private final Token mRight1;
+        private final Token mRight2;
+        private final float mBaseline;
+
+        Around(final After left, final Token r1, final Token r2) {
+            mLeft = left;
+            mRight1 = r1;
+            mRight2 = r2;
+            mBaseline = mModel.unigram(r1.hash) + (r2 == null ? 0f : mModel.probability(0, r1.hash, r2.hash));
+        }
+
+        @Override
+        public float boost(final String w) {
+            if (mLeft.mLast == 0) return 0f;
+            final long h = ContextModel.hash(w);
+            float points = clamp(POINTS_PER_LOG10 * (mModel.probability(mLeft.mBefore, mLeft.mLast, h) - mModel.unigram(h)
+                    + mModel.probability(mLeft.mLast, h, mRight1.hash)
+                    + (mRight2 == null ? 0f : mModel.probability(h, mRight1.hash, mRight2.hash)) - mBaseline), MAX_BOOST_AROUND);
+            if (mLeft.mGram != null && mRight1.gram != 0) {
+                final long[] g = new long[mLeft.mGram.length + 1 + (mRight2 != null && mRight2.gram != 0 ? 2 : 1)];
+                System.arraycopy(mLeft.mGram, 0, g, 0, mLeft.mGram.length);
+                final int at = mLeft.mGram.length;
+                g[at + 1] = mRight1.gram;
+                if (g.length > at + 2) g[at + 2] = mRight2.gram;
+                final long t = mGrammar.token(w);
+                g[at] = t;
+                float sum = -mGrammar.unigram(t) - mGrammar.unigram(mRight1.gram)
+                        - (g.length > at + 2 ? mGrammar.unigram(mRight2.gram) : 0f);
+                for (int e = at; e < g.length; e++) {
+                    int from = e;
+                    while (from > 0 && e - from < mGrammar.lookBack()) from--;
+                    sum += mGrammar.probability(g, from, e, g[e]);
+                }
+                points += clamp(sGrammarTyping * POINTS_PER_LOG10 * sum, MAX_GRAMMAR_BOOST);
+            }
+            return points + personal(mLeft.mSubject, w);
+        }
     }
 
     /** After these two words; 0 for one that isn't there or isn't known. */
     private final class After implements Suggester.Context {
         private final long mBefore;
         private final long mLast;
+        private final long[] mGram;
+        private final int mSubject;
+        private final int mDistance;
 
-        After(final long before, final long last) {
+        After(final long before, final long last, final long[] gram, final int subject, final int distance) {
             mBefore = before;
             mLast = last;
+            mGram = gram;
+            mSubject = subject;
+            mDistance = distance;
         }
 
         @Override
         public float boost(final String w) {
             if (mLast == 0) return 0f;
             final long h = ContextModel.hash(w);
-            final float points = POINTS_PER_LOG10 * (mModel.probability(mBefore, mLast, h) - mModel.unigram(h));
-            return Math.max(-MAX_BOOST, Math.min(MAX_BOOST, points));
+            float points = clamp(POINTS_PER_LOG10 * (mModel.probability(mBefore, mLast, h) - mModel.unigram(h)), MAX_BOOST);
+            if (mGram != null && mGram.length > 0) {
+                final long g = mGrammar.token(w);
+                points += clamp(sGrammarTyping * POINTS_PER_LOG10
+                        * (mGrammar.probability(mGram, 0, mGram.length, g) - mGrammar.unigram(g)), MAX_GRAMMAR_BOOST);
+            }
+            return points + personal(mSubject, w);
         }
 
         @Override
         public Suggester.Context then(final String w) {
-            return new After(mLast, ContextModel.hash(w));
+            long[] gram = null;
+            if (mGram != null) {
+                final int keep = Math.min(mGram.length, mGrammar.lookBack() - 1);
+                gram = new long[keep + 1];
+                System.arraycopy(mGram, mGram.length - keep, gram, 0, keep);
+                gram[keep] = mGrammar.token(w);
+            }
+            final int subject = subjectAfter(mSubject, mDistance, w);
+            return new After(mLast, ContextModel.hash(w), gram, subject, subject == mSubject ? mDistance + 1 : 0);
         }
     }
 
@@ -349,7 +548,25 @@ public final class ContextChecker {
         final long r2 = after != null && i + 2 < tokens.size() && !ContextModel.END.equals(after.text)
                 ? tokens.get(i + 2).hash : 0;
 
-        final float typedScore = score(l2, l1, t.hash, r1, r2) + (after == null ? THRESHOLD_EARLY : THRESHOLD);
+        // the endings around it, with room for the word itself at position at
+        final long[] g;
+        final int at;
+        final int last;
+        if (mGrammar != null) {
+            final long[] left = grammarBefore(tokens, i);
+            final int right = after == null ? 0 : r2 != 0 && tokens.get(i + 2).gram != 0 ? 2 : after.gram != 0 ? 1 : 0;
+            g = new long[left.length + 1 + right];
+            System.arraycopy(left, 0, g, 0, left.length);
+            at = left.length;
+            for (int k = 1; k <= right; k++) g[at + k] = tokens.get(i + k).gram;
+            last = at + right;
+            g[at] = t.gram;
+        } else {
+            g = null;
+            at = last = 0;
+        }
+        final float typedScore = score(l2, l1, t.hash, r1, r2) + grammar(g, at, last, t.gram)
+                + (after == null ? THRESHOLD_EARLY : THRESHOLD) + (mGrammar == null ? 0f : THRESHOLD_GRAMMAR);
         final String[] best = new String[1];
         final float[] bestScore = {0f};
         final String lang = mSuggester.getLanguage();
@@ -361,7 +578,8 @@ public final class ContextChecker {
             if (accentsOnPurpose && isForgotten(lang, w, t.text)) return;
             final float slip = !isForgotten(lang, t.text, w) ? SLIP_COST * cost
                     : w.indexOf('\'') >= 0 ? FORGOTTEN_APOSTROPHE_COST : FORGOTTEN_COST;
-            final float s = score(l2, l1, ContextModel.hash(w), r1, r2) - typedScore - slip;
+            final float s = score(l2, l1, ContextModel.hash(w), r1, r2) + grammar(g, at, last, g == null ? 0 : mGrammar.token(w))
+                    - typedScore - slip;
             if (s > bestScore[0] && mSuggester.canBeHinted(w) && !sameWord(t.text, w)) {
                 bestScore[0] = s;
                 best[0] = w;
@@ -432,6 +650,19 @@ public final class ContextChecker {
         return i == typed.length();
     }
 
+    /** How well {@code token} fits at position {@code at} of these endings, up to {@code last}; 0 without a model. */
+    private float grammar(final long[] g, final int at, final int last, final long token) {
+        if (g == null) return 0f;
+        g[at] = token;
+        float s = 0f;
+        for (int e = at; e <= last; e++) {
+            int from = e;
+            while (from > 0 && e - from < mGrammar.lookBack() && g[from - 1] != 0) from--;
+            s += mGrammar.probability(g, from, e, g[e]);
+        }
+        return sGrammarHints * s;
+    }
+
     private float score(final long l2, final long l1, final long w, final long r1, final long r2) {
         float s = mModel.probability(l2, l1, w);
         if (r1 != 0) s += mModel.probability(l1, w, r1);
@@ -453,6 +684,7 @@ public final class ContextChecker {
         final Token t = new Token();
         t.text = text;
         t.hash = ContextModel.hash(text);
+        t.gram = t.hash;
         t.start = at;
         t.end = at;
         t.known = true;
@@ -464,6 +696,40 @@ public final class ContextChecker {
     }
 
     /** Same rules as tools/context/tokenize.cpp, which prepared the text the model was built from. */
+    /**
+     * Has a sentence ended in this text, from {@code from} on? By a full stop, ! or ?, a new line, a face or a laugh.
+     * The dots of e.g., 3.5 and example.com don't end one; the last full stop does until a small letter follows it.
+     */
+    static boolean sentenceEnded(final String text, final int from) {
+        final int n = text.length();
+        int i = Math.max(0, from);
+        while (i < n) {
+            final char c = text.charAt(i);
+            if (c == '\n' || Expressive.isFace(text, i)) return true;
+            if (Character.isLetter(c)) {
+                final int start = i;
+                while (i < n && Character.isLetter(text.charAt(i))) i++;
+                if (i < n && Expressive.isRepeated(text.substring(start, i).toLowerCase(Locale.ROOT))) return true;
+            } else if (isSentenceMark(c)) {
+                final int start = i;
+                boolean strong = false;
+                while (i < n && isSentenceMark(text.charAt(i))) {
+                    strong |= text.charAt(i) == '!' || text.charAt(i) == '?';
+                    i++;
+                }
+                if (i < n && Character.isLetterOrDigit(text.charAt(i))) continue; // 3.5, example.com
+                if (strong) return true;
+                if (start > 1 && Character.isLetter(text.charAt(start - 1)) && text.charAt(start - 2) == '.') continue; // e.g.
+                int next = i;
+                while (next < n && !Character.isLetterOrDigit(text.charAt(next))) next++;
+                if (next >= n || Character.isUpperCase(text.charAt(next))) return true;
+            } else {
+                i++;
+            }
+        }
+        return false;
+    }
+
     private List<Token> tokenize(final String text) {
         final List<Token> out = new ArrayList<>();
         final int n = text.length();
@@ -579,6 +845,7 @@ public final class ContextChecker {
         if (word != null && "en".equals(mSuggester.getLanguage()) && !mModel.has(ContextModel.hash(word))) word = null;
         t.known = word != null;
         t.hash = ContextModel.hash(word != null ? word : ContextModel.UNKNOWN);
+        t.gram = mGrammar == null || word == null ? 0 : mGrammar.token(word);
         final boolean hyphenated = (prev == '-' && start > 1 && !Character.isWhitespace(text.charAt(start - 2)))
                 || (next == '-' && end + 1 < text.length() && Character.isLetter(text.charAt(end + 1)));
         // a name in the dictionary, first in the sentence; German nouns look the same

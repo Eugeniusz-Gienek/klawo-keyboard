@@ -82,6 +82,14 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String PREF_FORGET_WORD_COUNTS = "pref_forget_word_counts";
     // Off unless you ask for it.
     public static final String PREF_SWEAR_WORDS = "pref_swear_words";
+    // who you are when you write about yourself (я зробив, zrobiłam): learned from what you write, or said here
+    public static final String PREF_YOU = "pref_you";
+    public static final String YOU_UNSAID = "unsaid";
+    public static final String YOU_HE = "he";
+    public static final String YOU_SHE = "she";
+    public static final String YOU_THEY = "they";
+    // nothing typed is learned while this is on, until you switch it off again
+    public static final String PREF_PRIVATE = "pref_private";
 
     private static final float UNDEFINED_PREFERENCE_VALUE_FLOAT = -1.0f;
     private static final int UNDEFINED_PREFERENCE_VALUE_INT = -1;

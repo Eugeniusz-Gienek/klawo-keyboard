@@ -34,7 +34,16 @@ public final class ContextBench {
             final int from = a[2].endsWith(".lang") ? LanguageFile.HEADER : 0;
             m = new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, from, ch.size() - from));
         }
-        final ContextChecker c = new ContextChecker(s, m);
+        // -Dgrammar=xx.gram: with the endings model (and -Dgrammar.typing / -Dgrammar.hints to weigh it)
+        GrammarModel g = null;
+        if (System.getProperty("grammar") != null) {
+            try (FileChannel ch = FileChannel.open(Paths.get(System.getProperty("grammar")))) {
+                g = new GrammarModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size()), lang);
+            }
+            ContextChecker.sGrammarTyping = Float.parseFloat(System.getProperty("grammar.typing", "" + ContextChecker.sGrammarTyping));
+            ContextChecker.sGrammarHints = Float.parseFloat(System.getProperty("grammar.hints", "" + ContextChecker.sGrammarHints));
+        }
+        final ContextChecker c = new ContextChecker(s, m, g);
         final CostModel costs = CostModel.forLanguage(lang);
         final String letters = lang.equals("uk") ? "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
                 : lang.equals("pl") ? "abcdefghijklmnopqrstuvwxyząćęłńóśźż"

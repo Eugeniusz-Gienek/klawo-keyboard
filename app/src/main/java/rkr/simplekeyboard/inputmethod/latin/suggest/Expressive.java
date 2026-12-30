@@ -244,4 +244,17 @@ final class Expressive {
         if (n < 3 || last != prefix.charAt(n - 3) || last == prefix.charAt(n - 2)) return 0;
         return isRepeated(prefix) || (n == 3 && "hхjй".indexOf(prefix.charAt(1)) >= 0 && isVowel(last)) ? prefix.charAt(n - 2) : 0;
     }
+
+    /** Is there the mouth of a face at {@code at}, like the bracket of :) or ;-), or the D of :D? Or an emoji? */
+    static boolean isFace(final String text, final int at) {
+        final int c = text.codePointAt(at);
+        if (c >= 0x2600 && c <= 0x27BF || c >= 0x1F000 && c <= 0x1FAFF) return true;
+        final boolean letter = c == 'D' || c == 'P' || c == 'p';
+        if (at == 0 || !letter && "()[]".indexOf(c) < 0) return false;
+        final int nose = text.charAt(at - 1) == '-' && at > 1 ? at - 2 : at - 1;
+        if (":;=".indexOf(text.charAt(nose)) < 0) return false;
+        // :D, but not the D of a:D or :Dutch
+        return !letter || (nose == 0 || !Character.isLetterOrDigit(text.charAt(nose - 1)))
+                && (at + 1 == text.length() || !Character.isLetterOrDigit(text.charAt(at + 1)));
+    }
 }

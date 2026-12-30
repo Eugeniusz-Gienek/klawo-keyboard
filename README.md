@@ -11,7 +11,7 @@ It's a fork of [Simple Keyboard](https://github.com/rkkr/simple-keyboard), which
 liked because it's just a keyboard. What I missed was the spelling part. And I have this habit of not
 noticing a typo when it happens to be a real word: you type "if" instead of "of", it looks fine, you
 send it. So this one looks back at the last few words and shows a small `if → of`. Tap it, or just
-keep typing. It never changes such words by itself.
+keep typing. Only when it's really sure it puts the word right by itself and then a small `↩` brings yours back.
 
 No ads, no account, no tracking.
 
@@ -45,7 +45,12 @@ No ads, no account, no tracking.
 - Notices when you're typing in another of your languages and offers `→ English`. It can also switch by
   itself, or not at all (Settings → Preferences → Language detection). Works between all languages that
   share their letters and have a context check, also with several of them on at once
+- Takes a second look once the next word is there: `that us the` → `that is the`, `visit him nxt week` →
+  `next week`. Only when it's very sure and `↩` on the bar brings back what you typed
+- Ukrainian and Polish endings: `вона вчора прийшла`, not `прийшло`; `моя нова машина`. And `я зробив` or `я
+  зробила`, as you say in the settings or as it learns from what you write
 - Words you use a lot come first. It counts them on the phone only, see [Privacy](#privacy)
+- Private mode, one tap on the bar: everything works, nothing is learned
 - Personal dictionary: tap the word you typed, then "+ Add". Nothing gets in there by itself
 - System spell checker, so other apps get their red underlines from the same dictionaries. Turn it on in
   Android's settings → Spell checker → Klawo Keyboard

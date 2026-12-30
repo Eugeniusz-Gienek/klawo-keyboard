@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">단어 추천</string>
     <string name="klawo_pref_show_suggestions_summary">키 위에 추천 단어 표시</string>
     <string name="klawo_pref_auto_correct">자동 수정</string>
-    <string name="klawo_pref_auto_correct_summary">스페이스를 누르면 명백한 오타를 수정합니다. 바로 백스페이스를 누르면 입력한 단어로 돌아갑니다.</string>
+    <string name="klawo_pref_auto_correct_summary">스페이스를 누르면 명백한 오타를 고칩니다. 바로 다음에 백스페이스를 누르면 원래 단어로 돌아갑니다. 다음 단어로 뜻이 분명해지면 한 번 더 확인합니다. 바의 ↩ 로 입력한 대로 되돌릴 수 있습니다.</string>
     <string name="klawo_pref_context_hints">문맥 검사</string>
-    <string name="klawo_pref_context_hints_summary">철자는 맞지만 문장에 어울리지 않는 단어를 알려 줍니다. 색이 있는 힌트를 탭하면 수정됩니다. 저절로 바뀌는 것은 없습니다.</string>
+    <string name="klawo_pref_context_hints_summary">문장에 맞지 않는 실제 단어를 알려 줍니다. 색깔 힌트를 탭하면 고칩니다. 아주 확실할 때만 다음 단어가 입력되면 스스로 단어를 고칩니다. 바의 ↩ 로 입력한 대로 되돌릴 수 있습니다.</string>
     <string name="klawo_so_far">현재 지원: %1$s</string>
     <string name="klawo_pref_language_detection">언어 감지</string>
     <string name="klawo_language_detection_off">끄기</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">문장은 영어인데 현재 자판에는 다른 문자가 있습니다. 영문 자판으로 바꾼 다음 다시 시작하세요.</string>
     <string name="klawo_pref_smart_keys">두 키 사이 보정</string>
     <string name="klawo_pref_smart_keys_summary">두 글자의 경계 근처를 누르면 단어가 되는 글자가 선택됩니다. 지우고 다시 누르면 실제로 누른 키가 그대로 입력됩니다.</string>
+    <string name="klawo_pref_you">자신에 대해 쓸 때</string>
+    <string name="klawo_pref_you_summary">%s\n우크라이나어와 폴란드어: я зробив 또는 я зробила, zrobiłem 또는 zrobiłam. “밝히지 않음”이면 작성한 내용에서 이 휴대전화 안에서만 배웁니다.</string>
+    <string name="klawo_you_unsaid">밝히지 않음</string>
+    <string name="klawo_you_he">그</string>
+    <string name="klawo_you_she">그녀</string>
+    <string name="klawo_you_they">they / them</string>
+    <string name="klawo_private_mode">비공개 모드</string>
+    <string name="klawo_private_on">비공개 모드: 지금 입력하는 내용은 학습하지 않습니다</string>
+    <string name="klawo_private_off">비공개 모드 해제: 다시 학습합니다</string>
+    <string name="klawo_private_app">이 앱이 비공개 입력을 요청했습니다: 여기서는 아무것도 학습하지 않습니다</string>
 </resources>

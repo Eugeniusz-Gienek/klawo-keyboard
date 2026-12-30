@@ -26,6 +26,7 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
@@ -34,6 +35,7 @@ import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 import rkr.simplekeyboard.inputmethod.latin.suggest.DictionaryManager;
 import rkr.simplekeyboard.inputmethod.latin.suggest.LanguageFiles;
 import rkr.simplekeyboard.inputmethod.latin.suggest.Languages;
+import rkr.simplekeyboard.inputmethod.latin.suggest.Suggester;
 import rkr.simplekeyboard.inputmethod.latin.suggest.SuggestionStripView;
 import rkr.simplekeyboard.inputmethod.latin.utils.SubtypeLocaleUtils;
 
@@ -80,6 +82,8 @@ public class TypingTest {
             assertNotNull(dm.getContextIfLoaded(lang));
         }
         detection("ask");
+        PreferenceManagerCompat.getDeviceSharedPreferences(RuntimeEnvironment.getApplication()).edit()
+                .putBoolean(Settings.PREF_PRIVATE, false).putString(Settings.PREF_YOU, Settings.YOU_UNSAID).commit();
         DictionaryManager.getInstance(RuntimeEnvironment.getApplication()).forgetWordCounts();
         mIme = Robolectric.buildService(ConnectedIme.class).create().get();
         mText = new BaseInputConnection(new View(mIme), true);
@@ -175,7 +179,7 @@ public class TypingTest {
         ReflectionHelpers.setStaticField(DictionaryManager.class, "sInstance", null);
         start();
         LanguageFiles.setOn(mIme, "en", false);
-        type("this is one if the ");
+        type("this is the end if the ");
         assertNull(slot("if → of"));
         send();
         type("teh ");
@@ -183,45 +187,134 @@ public class TypingTest {
         send();
         assertNotNull(DictionaryManager.getInstance(mIme).getContextIfLoaded("pl"));
         LanguageFiles.setOn(mIme, "en", true);
-        type("this is one if the ");
+        type("this is the end if the ");
         assertNotNull(slot("if → of"));
     }
 
     @Test
     public void hintFixesTheWord() {
         assertEquals(View.VISIBLE, mBar.getVisibility());
-        type("this is one if the ");
-        assertEquals("this is one if the ", text()); // nothing changes by itself
+        type("this is the end if the ");
+        assertEquals("this is the end if the ", text()); // nothing changes by itself
         assertNotNull(slot("✓ if"));
         slot("if → of").performClick();
-        assertEquals("this is one of the ", text());
+        assertEquals("this is the end of the ", text());
         assertNull(slot("if → of"));
     }
 
     @Test
     public void hintStaysWhileTypingOn() {
-        type("this is one if the best thi");
+        type("this is the end if the best thi");
         assertNotNull(slot("if → of"));
         slot("if → of").performClick();
-        assertEquals("this is one of the best thi", text());
+        assertEquals("this is the end of the best thi", text());
         type("ngs ");
-        assertEquals("this is one of the best things ", text());
+        assertEquals("this is the end of the best things ", text());
     }
 
     @Test
     public void hintGoesAway() {
-        type("this is one if the best things we can do for them ");
+        type("this is the end if the best things we can do for them ");
         assertNull(slot("if → of"));
     }
 
     @Test
     public void hintCanBeDismissed() {
-        type("this is one if the ");
+        type("this is the end if the ");
         slot("✓ if").performClick();
         assertNull(slot("if → of"));
         type("best ");
         assertNull(slot("if → of"));
-        assertEquals("this is one if the best ", text());
+        assertEquals("this is the end if the best ", text());
+    }
+
+    /** Once the next word shows what was meant: "that us the" → "that is the", and ↩ on the bar brings it back. */
+    @Test
+    public void secondLook() {
+        type("but which click if that us the ");
+        assertEquals("but which click if that is the ", text());
+        slot("↩ us").performClick();
+        assertEquals("but which click if that us the ", text());
+        type("key ");
+        assertEquals("but which click if that us the key ", text()); // you wanted it like that
+        send();
+        type("This is one if the best ");
+        assertEquals("This is one of the best ", text());
+        send();
+        type("They gave us the key ");
+        assertEquals("They gave us the key ", text());
+        send();
+        type("Show thm that ");
+        assertEquals("Show them that ", text());
+    }
+
+    /** The offer to take a change back goes with the sentence, but not before there was time to see it. */
+    @Test
+    public void theWayBackEndsWithTheSentence() {
+        type("but which click if that us the ");
+        assertNotNull(slot("↩ us"));
+        later(5);
+        assertNotNull(slot("↩ us")); // the sentence isn't over yet
+        type("key");
+        assertNotNull(slot("↩ us"));
+        type(".");
+        assertNull(slot("↩ us"));
+        type(" ");
+        assertNull(slot("↩ us"));
+        assertEquals("but which click if that is the key. ", text());
+        send();
+        // over right away: a moment to see it, then it goes by itself
+        type("but which click if that us the end. ");
+        assertNotNull(slot("↩ us"));
+        later(5);
+        assertNull(slot("↩ us"));
+        send();
+        // a smile will do, too
+        type("but which click if that us the ");
+        later(5);
+        type("key :)");
+        assertNull(slot("↩ us"));
+        send();
+        // in time it still works
+        type("but which click if that us the end.");
+        slot("↩ us").performClick();
+        assertEquals("but which click if that us the end.", text());
+        later(5);
+        assertNull(slot("↩ us"));
+    }
+
+    private static void later(final int seconds) {
+        ShadowLooper.idleMainLooper(seconds, TimeUnit.SECONDS);
+    }
+
+    /** Private mode: everything works, nothing is learned, until it's switched off again. */
+    @Test
+    public void privateMode() {
+        final View button = mBar.getChildAt(0);
+        button.performClick();
+        assertTrue(PreferenceManagerCompat.getDeviceSharedPreferences(mIme).getBoolean(Settings.PREF_PRIVATE, false));
+        type("one of teh bananas, bananas everywhere ");
+        assertEquals("one of the bananas, bananas everywhere ", text());
+        send();
+        assertEquals(0, count("en", "bananas"));
+        open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE); // it stays on
+        type("bananas, bananas everywhere ");
+        send();
+        assertEquals(0, count("en", "bananas"));
+        button.performClick();
+        type("bananas, bananas everywhere ");
+        send();
+        assertEquals(2, count("en", "bananas"));
+    }
+
+    /** я зробив: from what you write about yourself it learns who you are, on the phone, and only that. */
+    @Test
+    public void learnsWhoYouAre() {
+        switchTo("uk");
+        type("я зробив це. я прийшов додому. я вже купив хліб. він зробила. ");
+        send();
+        assertEquals(3, count("uk", Suggester.COUNTED_HE));
+        assertEquals(0, count("uk", Suggester.COUNTED_SHE));
     }
 
     @Test
@@ -505,8 +598,12 @@ public class TypingTest {
     public void ukrainian() {
         switchTo("uk");
         type("ми поговоримо під пас вечері ");
-        slot("пас → час").performClick();
-        assertEquals("ми поговоримо під час вечері ", text());
+        assertEquals("ми поговоримо під час вечері ", text()); // as soon as вечері shows it
+        slot("↩ пас").performClick();
+        assertEquals("ми поговоримо під пас вечері ", text());
+        assertNull(slot("пас → час")); // no means no
+        mText.getEditable().clear();
+        type("ми поговоримо під час вечері ");
         type("я дякцю ");
         assertEquals("ми поговоримо під час вечері я дякую ", text());
     }
@@ -599,9 +696,9 @@ public class TypingTest {
         switchTo("uk");
         type("я дякцю ");
         switchTo("en_US");
-        type("this is one if the ");
+        type("this is the end if the ");
         assertNotNull(slot("if → of"));
-        assertEquals("one of the я дякую this is one if the ", text());
+        assertEquals("one of the я дякую this is the end if the ", text());
     }
 
     @Test
@@ -704,7 +801,7 @@ public class TypingTest {
     @Test
     public void passwordsAreNotLookedAt() {
         open(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        type("this is one if the ");
+        type("this is the end if the ");
         assertEquals(View.GONE, mBar.getVisibility());
         assertNull(slot("if → of"));
     }

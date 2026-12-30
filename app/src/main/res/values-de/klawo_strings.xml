@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Wortvorschläge</string>
     <string name="klawo_pref_show_suggestions_summary">Vorschläge über den Tasten anzeigen</string>
     <string name="klawo_pref_auto_correct">Autokorrektur</string>
-    <string name="klawo_pref_auto_correct_summary">Korrigiert offensichtliche Tippfehler, wenn du die Leertaste drückst. Die Rücktaste direkt danach stellt dein Wort wieder her.</string>
+    <string name="klawo_pref_auto_correct_summary">Korrigiert offensichtliche Tippfehler, wenn du die Leertaste drückst. Die Rücktaste direkt danach stellt dein Wort wieder her. Zeigt das nächste Wort, was gemeint war, schaut sie noch einmal hin: ↩ in der Leiste holt zurück, was du getippt hast.</string>
     <string name="klawo_pref_context_hints">Kontextprüfung</string>
-    <string name="klawo_pref_context_hints_summary">Zeigt echte Wörter, die nicht in den Satz passen. Tippe auf den farbigen Hinweis, um sie zu ändern. Von allein ändert sich nichts.</string>
+    <string name="klawo_pref_context_hints_summary">Zeigt echte Wörter, die nicht in den Satz passen. Tippe auf den farbigen Hinweis, um sie zu ändern. Nur wenn sie sich sehr sicher ist, ändert die Tastatur ein Wort selbst, sobald das nächste da ist. ↩ in der Leiste holt zurück, was du getippt hast.</string>
     <string name="klawo_so_far">Bisher für: %1$s</string>
     <string name="klawo_pref_language_detection">Spracherkennung beim Tippen</string>
     <string name="klawo_language_detection_off">Aus</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">Die Sätze sind auf Englisch, und deine Tastaturbelegung hat andere Buchstaben. Wechsle zu einer mit englischen Buchstaben und starte neu.</string>
     <string name="klawo_pref_smart_keys">Hilfe zwischen zwei Tasten</string>
     <string name="klawo_pref_smart_keys_summary">Tippst du nah an die Grenze zweier Buchstaben, gewinnt der, der ein Wort ergibt. Lösche ihn und tippe noch einmal, dann bekommst du genau die berührte Taste.</string>
+    <string name="klawo_pref_you">Wie du über dich schreibst</string>
+    <string name="klawo_pref_you_summary">%s\nFür Ukrainisch und Polnisch: я зробив oder я зробила, zrobiłem oder zrobiłam. Mit „Keine Angabe“ lernt die Tastatur das aus dem, was du schreibst, nur auf diesem Telefon.</string>
+    <string name="klawo_you_unsaid">Keine Angabe</string>
+    <string name="klawo_you_he">Er / ihn</string>
+    <string name="klawo_you_she">Sie / ihr</string>
+    <string name="klawo_you_they">They / them</string>
+    <string name="klawo_private_mode">Privater Modus</string>
+    <string name="klawo_private_on">Privater Modus: was du jetzt tippst, wird nicht gelernt</string>
+    <string name="klawo_private_off">Privater Modus aus: die Tastatur lernt wieder</string>
+    <string name="klawo_private_app">Diese App hat um privates Tippen gebeten: hier wird nichts gelernt</string>
 </resources>

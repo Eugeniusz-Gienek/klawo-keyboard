@@ -145,8 +145,11 @@ public final class WordCounts {
         while (mTotal > MAX_TOTAL || mCounts.size() > MAX_WORDS) fade();
     }
 
+    /** How many words were counted; not what's counted about you, like the #he of я зробив. */
     public synchronized int size() {
-        return mCounts.size();
+        int n = 0;
+        for (String w : mCounts.keySet()) if (!w.startsWith("#")) n++;
+        return n;
     }
 
     public synchronized int count(final String lower) {

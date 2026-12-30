@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 // Bump both for every release (F-Droid and Android go by versionCode).
-def klawoVersionCode = 7
-def klawoVersionName = "1.4.2"
+def klawoVersionCode = 8
+def klawoVersionName = "1.5.0"
 
 // Release signing comes from the environment (GitHub secrets in CI, or your own shell).
 // Without it the release APK is simply unsigned.
@@ -42,8 +42,8 @@ android {
     }
 
     androidResources {
-        // the context models are memory-mapped straight from the APK
-        noCompress 'ctx'
+        // the context and grammar models are memory-mapped straight from the APK
+        noCompress 'ctx', 'gram'
     }
 
     testOptions {

@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">字詞建議</string>
     <string name="klawo_pref_show_suggestions_summary">在按鍵上方顯示建議</string>
     <string name="klawo_pref_auto_correct">自動修正</string>
-    <string name="klawo_pref_auto_correct_summary">按下空格鍵時修正明顯的錯字。緊接著按下退格鍵即可還原你輸入的字詞。</string>
+    <string name="klawo_pref_auto_correct_summary">按空白鍵時修正明顯的輸入錯誤。緊接著按退格可還原你的詞。如果下一個詞表明了原意，它會再看一次：列上的 ↩ 可還原你輸入的內容。</string>
     <string name="klawo_pref_context_hints">上下文檢查</string>
-    <string name="klawo_pref_context_hints_summary">提示拼字正確但不適合句子的單字。輕觸彩色提示即可更正，不會自動更改任何內容。</string>
+    <string name="klawo_pref_context_hints_summary">指出不符合句子的真實單字。輕觸彩色提示即可修改。只有非常確定時，鍵盤才會在下一個詞出現後自動改正。列上的 ↩ 可還原你輸入的內容。</string>
     <string name="klawo_so_far">目前支援：%1$s</string>
     <string name="klawo_pref_language_detection">語言偵測</string>
     <string name="klawo_language_detection_off">關閉</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">這些句子是英文，而你的鍵盤配置使用其他字母。請切換到有英文字母的配置，然後重新開始。</string>
     <string name="klawo_pref_smart_keys">兩個按鍵之間的輔助</string>
     <string name="klawo_pref_smart_keys_summary">點在兩個字母的交界附近時，會選擇能組成單字的那個字母。刪除後再點一次，就會輸入你實際點到的按鍵。</string>
+    <string name="klawo_pref_you">描述自己時</string>
+    <string name="klawo_pref_you_summary">%s\n用於烏克蘭語和波蘭語：я зробив 或 я зробила，zrobiłem 或 zrobiłam。選擇「不願透露」時，它會從你寫的內容中學習，僅在本手機上。</string>
+    <string name="klawo_you_unsaid">不願透露</string>
+    <string name="klawo_you_he">他</string>
+    <string name="klawo_you_she">她</string>
+    <string name="klawo_you_they">they / them</string>
+    <string name="klawo_private_mode">隱私模式</string>
+    <string name="klawo_private_on">隱私模式：現在輸入的內容不會被學習</string>
+    <string name="klawo_private_off">隱私模式已關閉：重新開始學習</string>
+    <string name="klawo_private_app">此應用程式要求隱私輸入：這裡不會學習任何內容</string>
 </resources>

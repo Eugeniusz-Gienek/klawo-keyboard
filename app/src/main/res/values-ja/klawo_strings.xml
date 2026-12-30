@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">単語の候補</string>
     <string name="klawo_pref_show_suggestions_summary">キーの上に候補を表示します</string>
     <string name="klawo_pref_auto_correct">自動修正</string>
-    <string name="klawo_pref_auto_correct_summary">スペースを押したときに明らかな入力ミスを修正します。直後に Backspace を押すと元の単語に戻ります。</string>
+    <string name="klawo_pref_auto_correct_summary">スペースを押すと明らかな入力ミスを修正します。直後のバックスペースで元の単語に戻ります。次の単語で意味がはっきりした場合はもう一度確認します。バーの ↩ で入力したとおりに戻せます。</string>
     <string name="klawo_pref_context_hints">文脈チェック</string>
-    <string name="klawo_pref_context_hints_summary">つづりは正しくても文に合わない単語を知らせます。色付きのヒントをタップすると修正できます。自動では変更されません。</string>
+    <string name="klawo_pref_context_hints_summary">文に合わない実在の単語を指摘します。色付きのヒントをタップすると修正します。とても確かなときだけ、次の単語が入力された時点で自動的に直します。バーの ↩ で入力したとおりに戻せます。</string>
     <string name="klawo_so_far">現在の対応言語：%1$s</string>
     <string name="klawo_pref_language_detection">言語の検出</string>
     <string name="klawo_language_detection_off">オフ</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">文は英語ですが、お使いの配列には別の文字が並んでいます。英字の配列に切り替えて、もう一度始めてください。</string>
     <string name="klawo_pref_smart_keys">2つのキーの間を補助</string>
     <string name="klawo_pref_smart_keys_summary">2つの文字の境目近くをタップすると、単語になる方の文字が選ばれます。削除してもう一度タップすると、触れたキーがそのまま入力されます。</string>
+    <string name="klawo_pref_you">自分について書くとき</string>
+    <string name="klawo_pref_you_summary">%s\nウクライナ語とポーランド語：я зробив か я зробила、zrobiłem か zrobiłam。「回答しない」の場合は、書いた内容からこの端末内だけで学習します。</string>
+    <string name="klawo_you_unsaid">回答しない</string>
+    <string name="klawo_you_he">彼</string>
+    <string name="klawo_you_she">彼女</string>
+    <string name="klawo_you_they">they / them</string>
+    <string name="klawo_private_mode">プライベートモード</string>
+    <string name="klawo_private_on">プライベートモード：今入力している内容は学習されません</string>
+    <string name="klawo_private_off">プライベートモードをオフにしました：再び学習します</string>
+    <string name="klawo_private_app">このアプリはプライベート入力を求めています：ここでは何も学習されません</string>
 </resources>

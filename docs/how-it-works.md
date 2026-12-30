@@ -95,6 +95,63 @@ press space, while `my id`, `the shell` and `user id` stay.
 Subtitles have no IT slang, so for Ukrainian it's put into real sentences in place of other words, and
 Galician words learn from their standard twins: `велосипед` → `ровер`.
 
+## A second look
+
+As you press space the keyboard only knows the words before. But often the next word is what shows it: an adjective's
+ending depends on the noun after it, and `that us` could still go on in many ways, `that us the` can't. So once the
+next word is finished, the keyboard looks at the one before again, and only at that one, and only if there's nothing
+but a space or a comma between them:
+
+- a typo is autocorrected once more, with the words on both sides: `сказал вона` → `сказала вона`, `visit him nxt
+  week` → `next week`, also when it had left it alone or picked something else at first
+- a real word that clearly doesn't fit is put right: `that us the` → `that is the`, `one if the` → `one of the`. Only
+  if the other word is at least 10,000 times likelier, slip included, measured to change a right word less than once in
+  10,000 words. Less sure, it stays a hint, as before
+
+What was changed shows as `↩ us` on the bar until the sentence ends (or a smiley, a laugh or a new line ends it), for
+three more words at most and for four seconds at least: the last word of a sentence may only get changed by its full
+stop. One tap brings back what you typed, and then that word is left alone in this field. Names, words of your other languages, words you added yourself, words
+in capitals and words you already took back are never changed.
+
+Measured on 6000 typos each (`SecondLookBench.java`): right after the next word 87% instead of 78% for English, 88%
+instead of 80% for Polish, 83% instead of 72% for Ukrainian, while the wrong ones stay at about 5%. Of the slips that
+make another real word, about one in five is put right by itself (`SureBench.java`).
+
+## Endings
+
+Ukrainian and Polish have so many forms of a word that no text has them all in every combination. The word model only
+knows pairs it has seen, so for `вигадала` after `вона` it has nothing to say if nobody wrote that. The endings model
+(`*.gram`) knows that `вона` and `-ла` go together, whatever the verb: it's the same kind of statistics, counted on the
+same text, but with every word except the 80 most common ones (я, вона, на, у, не...) replaced by its ending: the last
+three letters (four for `-ся`, two for words of four or five letters). It adds a bit to what the word model says, for
+hints, autocorrect, suggestions and the second look. 7 MB for Ukrainian, 6 for Polish (`tools/context/grammar.sh`).
+
+Of all the forms of a word in a Ukrainian sentence (`нова`, `нову`, `нові`, `нового`), the one that was meant comes
+first 76.4% of the time instead of 75.5% while you type, 80.5% instead of 78.1% with the next word. Hints catch one to
+four more slips in a hundred at the same number of false ones, typos are autocorrected right a bit more often (Ukrainian
+74.2 instead of 72.7%, Polish 79.9 instead of 78.9%) and lost spaces too (Ukrainian `ofthe`: 81 instead of 77%).
+
+## Who did it
+
+The past tense says who: `він зробив`, `вона зробила`, `воно зробило`, `вони зробили` (Polish `on zrobił`, `ona
+zrobiła`). If one of these words came shortly before, in the same part of the sentence, the form that fits gets a clear
+lead: also `вона вчора прийшла`, where the word model alone preferred `прийшло`. Another such word, `і`, a comma or a
+name in between, and it's open again. Where a word before says who it's about, the right form comes first 98% of the
+time instead of 86 to 90% (`PastBench.java`).
+
+`я`, `ти` and `ми` don't say whether it's `зробив` or `зробила`, and in Polish the verb itself shows it: `zrobiłem`,
+`zrobiłam`. That depends on who you are, and that doesn't change: Settings → Preferences → Writing about yourself.
+He / him, she / her, they / them (then neither is preferred), or "Prefer not to say": then the keyboard learns it
+from what you write about yourself (`я зробив`, `я вже купила`, `zrobiłam`), a few times are enough. That's two numbers
+next to your favourite words, on the phone only, and nothing of it in private mode.
+
+## Private mode
+
+The button at the left of the bar: while it's in colour, nothing you type is learned. Autocorrect, hints and
+everything else work as usual, but no favourite words are counted, nothing about who you are, and no touches for
+steadier typing. It stays on until you tap it again, also in other apps and after a restart. Apps that ask for it, like
+private tabs in a browser, get the same without the button; it shows in colour there, too.
+
 ## Touches
 
 `PointerTracker.java`, `SteadyTouch.java`, `PowerSource.java`. Electrical noise from a charger does three
@@ -181,9 +238,11 @@ per word or sentence). So take it as a comparison, not as a promise.
 |---|---|---|---|
 | neighbouring-key slips that made another real word, right hint | 79% / 58% | 79% / 68% | 82% / 65% |
 | skipped long-presses (ze, its), right hint | 87% / 63% | 85% / 71% | 60% / 46% (few) |
-| hints on words that were fine, per 1000 words | 0.2 / 0.4 | 1.3 / 0.9 | 1.0 / 1.5 |
-| typos autocorrected right, without → with context | 62 → 79% / 63 → 71% | 66 → 79% / 66 → 71% | 56 → 73% / 45 → 53% |
+| hints on words that were fine, per 1000 words | 0.2 / 0.4 | 1.2 / 0.9 | 0.9 / 1.5 |
+| typos autocorrected right, without → with context | 62 → 79% / 63 → 71% | 66 → 80% / 66 → 71% | 56 → 74% / 45 → 53% |
 | typos made worse, without → with context | 6 → 5% / 8 → 7% | 7 → 4% / 6 → 5% | 5 → 4% / 9 → 9% |
+| typos right once the next word is there (second look) | 87% | 88% | 83% |
+| slips that made another real word, put right by itself | 20% | 22% | 22% |
 
 Sentences: [Tatoeba](https://tatoeba.org) / Wikipedia, the European Parliament, Ukrainian novels. Some
 "hints on words that were fine" are typos in the test sentences themselves. Tool: `ContextBench.java`.
@@ -208,9 +267,9 @@ Lost spaces, fixed right (made worse), same kinds of sentences (`SpaceBench.java
 
 | | English | Polish | Ukrainian |
 |---|---|---|---|
-| no space (`ofthe`), no typos | 87% (1%) / 80% (1%) | 78% (4%) / 75% (3%) | 77% (5%) / 55% (6%) |
-| no space, a typo in one word | 61% (11%) / 47% (12%) | 57% (9%) / 58% (6%) | 62% (8%) / 39% (7%) |
-| no space, typos in both words | 42% (8%) / 28% (8%) | 40% (9%) / 40% (4%) | 47% (7%) / 26% (7%) |
+| no space (`ofthe`), no typos | 87% (1%) / 80% (1%) | 80% (3%) / 75% (3%) | 81% (4%) / 55% (6%) |
+| no space, a typo in one word | 61% (11%) / 47% (12%) | 60% (8%) / 58% (6%) | 65% (7%) / 39% (7%) |
+| no space, typos in both words | 42% (8%) / 28% (8%) | 42% (8%) / 40% (4%) | 52% (7%) / 26% (7%) |
 | wrong key (`ofbthe`), no typos | 94% (0%) / 91% (1%) | 90% (1%) / 83% (2%) | 88% (1%) / 72% (3%) |
 | wrong key, a typo in one word | 71% (8%) / 57% (8%) | 71% (4%) / 61% (5%) | 68% (9%) / 49% (4%) |
 | wrong key, typos in both words | 49% (7%) / 33% (9%) | 47% (6%) / 42% (6%) | 53% (7%) / 26% (5%) |

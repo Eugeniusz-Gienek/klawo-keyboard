@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">शब्द सुझाव</string>
     <string name="klawo_pref_show_suggestions_summary">बटनों के ऊपर सुझाव दिखाएं</string>
     <string name="klawo_pref_auto_correct">ऑटोकरेक्ट</string>
-    <string name="klawo_pref_auto_correct_summary">स्पेस दबाने पर साफ़ दिखने वाली टाइपिंग गलतियां ठीक करता है। तुरंत बाद बैकस्पेस दबाने पर आपका शब्द वापस आ जाता है।</string>
+    <string name="klawo_pref_auto_correct_summary">स्पेस दबाने पर साफ़ गलतियाँ ठीक करता है। तुरंत बाद बैकस्पेस आपका शब्द वापस लाता है। अगर अगला शब्द बताए कि क्या मतलब था, तो यह एक बार और देखता है: बार पर ↩ आपका लिखा वापस लाता है।</string>
     <string name="klawo_pref_context_hints">संदर्भ जाँच</string>
-    <string name="klawo_pref_context_hints_summary">ऐसे सही शब्द दिखाता है जो वाक्य में ठीक नहीं बैठते। सुधारने के लिए रंगीन सुझाव पर टैप करें। अपने आप कुछ नहीं बदलता।</string>
+    <string name="klawo_pref_context_hints_summary">वाक्य में फिट न होने वाले सही शब्द दिखाता है। ठीक करने के लिए रंगीन सुझाव पर टैप करें। सिर्फ़ बहुत पक्का होने पर ही कीबोर्ड अगला शब्द आते ही शब्द खुद ठीक करता है। बार पर ↩ आपका लिखा वापस लाता है।</string>
     <string name="klawo_so_far">फ़िलहाल इनके लिए: %1$s</string>
     <string name="klawo_pref_language_detection">भाषा की पहचान</string>
     <string name="klawo_language_detection_off">बंद</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">वाक्य अंग्रेज़ी में हैं और आपके लेआउट में दूसरे अक्षर हैं। अंग्रेज़ी अक्षरों वाले लेआउट पर जाएँ और फिर से शुरू करें।</string>
     <string name="klawo_pref_smart_keys">दो कुंजियों के बीच मदद</string>
     <string name="klawo_pref_smart_keys_summary">अगर आप दो अक्षरों की सीमा के पास टैप करते हैं, तो वह अक्षर चुना जाता है जिससे शब्द बनता है। उसे मिटाकर फिर टैप करें, तो ठीक वही कुंजी मिलेगी जिसे आपने छुआ।</string>
+    <string name="klawo_pref_you">आप अपने बारे में कैसे लिखते हैं</string>
+    <string name="klawo_pref_you_summary">%s\nयूक्रेनी और पोलिश के लिए: я зробив या я зробила, zrobiłem या zrobiłam। “नहीं बताना चाहते” चुनने पर यह आपके लिखे से सीखता है, सिर्फ़ इसी फ़ोन पर।</string>
+    <string name="klawo_you_unsaid">नहीं बताना चाहते</string>
+    <string name="klawo_you_he">वह (पुरुष)</string>
+    <string name="klawo_you_she">वह (महिला)</string>
+    <string name="klawo_you_they">वे</string>
+    <string name="klawo_private_mode">निजी मोड</string>
+    <string name="klawo_private_on">निजी मोड: अभी जो आप लिखते हैं, वह सीखा नहीं जाता</string>
+    <string name="klawo_private_off">निजी मोड बंद: कीबोर्ड फिर से सीख रहा है</string>
+    <string name="klawo_private_app">इस ऐप ने निजी टाइपिंग माँगी है: यहाँ कुछ भी सीखा नहीं जाता</string>
 </resources>

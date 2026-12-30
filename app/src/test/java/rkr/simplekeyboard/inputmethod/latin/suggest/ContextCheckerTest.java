@@ -1,6 +1,7 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -25,9 +26,20 @@ public class ContextCheckerTest {
         try (InputStream in = new GZIPInputStream(new FileInputStream("src/main/assets/dicts/" + lang + ".dict.gz"));
                 FileChannel ch = FileChannel.open(Paths.get("src/main/assets/context/" + lang + ".ctx"))) {
             mSuggester = new Suggester(lang, TrieDictionary.read(in), new UserDictionary(null, new Locale(lang)));
+            GrammarModel grammar = null;
+            if (Languages.WITH_GRAMMAR.contains(lang)) {
+                try (FileChannel g = FileChannel.open(Paths.get("src/main/assets/context/" + lang + ".gram"))) {
+                    grammar = new GrammarModel(g.map(FileChannel.MapMode.READ_ONLY, 0, g.size()), lang);
+                }
+            }
             mChecker = new ContextChecker(mSuggester,
-                    new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())));
+                    new ContextModel(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size())), grammar);
         }
+    }
+
+    /** What the second look makes of {@code typed} (now {@code now}) between these, or null. */
+    private String secondLook(final String before, final String typed, final String now, final String after) {
+        return mChecker.secondLook(before, typed, now, after);
     }
 
     private String hints(final String text) {
@@ -67,6 +79,65 @@ public class ContextCheckerTest {
         assertEquals("", hints("one if"));
         // names, addresses and acronyms are left alone
         assertEquals("", hints("Look at if.example.com or IF you like. "));
+    }
+
+    /** Once the next word is there: put right what's clearly wrong, and only that. */
+    @Test
+    public void secondLook() throws IOException {
+        load("en");
+        assertEquals("is", secondLook("The main text says to turn the key, but which click if that ", "us", "us", " the "));
+        assertEquals("of", secondLook("This is one ", "if", "if", " the "));
+        assertEquals("is", secondLook("Well, it ", "us", "us", " the "));
+        // fine as it is
+        assertNull(secondLook("They gave ", "us", "us", " the "));
+        assertNull(secondLook("Tell ", "us", "us", " the "));
+        assertNull(secondLook("Let ", "us", "us", " know "));
+        assertNull(secondLook("Let me know ", "if", "if", " the "));
+        // not sure enough: only a hint
+        assertNull(secondLook("It's not the end ", "if", "if", " the "));
+        assertEquals("if→of", hints("It's not the end if the world. "));
+        // the next word isn't there yet
+        assertNull(secondLook("which click if that ", "us", "us", " "));
+        // typos: autocorrect may get them right only now
+        assertEquals("next", secondLook("She'll visit him ", "nxt", "not", " week."));
+        assertEquals("them", secondLook("Show ", "thm", "thm", " that "));
+        assertEquals("will", secondLook("You ", "wll", "all", " not "));
+        assertNull(secondLook("One of ", "teh", "the", " best "));
+    }
+
+    /** What ends a sentence, and with it the offer to take a change back. */
+    @Test
+    public void sentenceEnds() {
+        for (String over : new String[] {"that is the key.", "is the key. ", "is the key. And", "the key!", "the key?! ", "the key…",
+                "the key\n", "the key :)", "the key:)", "the key ;-) and", "the key :D", "the key 🙂", "the key ☺", "the key haha ",
+                "it's 5.", "you and I."}) {
+            assertTrue(over, ContextChecker.sentenceEnded(over, 0));
+        }
+        for (String goesOn : new String[] {"", "that is the key", "that is the key, ", "e.g.", "e.g. this", "i.e. ", "np. tak", "3.5 kg",
+                "example.com", "http://example.com/?q=1 ", "well... maybe", "(the key) ", "a: D ", "one:Dutch ", "the key - "}) {
+            assertFalse(goesOn, ContextChecker.sentenceEnded(goesOn, 0));
+        }
+        // the one before doesn't count
+        assertFalse(ContextChecker.sentenceEnded("Next week. Then ", 15));
+        assertTrue(ContextChecker.sentenceEnded("Next week. Then go.", 15));
+        assertFalse(ContextChecker.sentenceEnded("Short", 15));
+    }
+
+    /** він ... зробив, вона ... зробила, even with words between them. */
+    @Test
+    public void whoDidIt() throws IOException {
+        load("uk");
+        for (String[] t : new String[][] {{"Вона вчора ", "прийшла", "прийшло", "прийшов"}, {"Він вчора ", "прийшов", "прийшла", "прийшло"},
+                {"Вони вже ", "пішли", "пішов", "пішла"}, {"Воно ", "заснуло", "заснула", "заснув"}, {"Вона ще не ", "сказала", "сказав", "сказало"}}) {
+            final Suggester.Context c = mChecker.contextAfter(t[0]);
+            for (int i = 2; i < t.length; i++) assertTrue(t[0] + t[1] + " > " + t[i], c.boost(t[1]) > c.boost(t[i]));
+        }
+        // the last one counts
+        final Suggester.Context he = mChecker.contextAfter("Вона сказала, що він ");
+        assertTrue(he.boost("прийшов") > he.boost("прийшла"));
+        load("pl");
+        final Suggester.Context ona = mChecker.contextAfter("Ona wczoraj ");
+        assertTrue(ona.boost("przyszła") > ona.boost("przyszedł"));
     }
 
     /** The apostrophe is the key next to є and ї. */

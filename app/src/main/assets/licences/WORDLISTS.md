@@ -8,7 +8,8 @@ the app's code, and they keep the licences of the sources they were made from. H
 https://github.com/hermitdave/FrequencyWords, made from OpenSubtitles 2018, content CC BY-SA 4.0.
 Ukrainian: OpenSubtitles 2024 and ParaCrawl 9 (https://paracrawl.eu, CC0).
 
-**Context models** (English, Polish, Ukrainian, and the language files to download): statistics of
+**Context models** (English, Polish, Ukrainian, and the language files to download) and the **endings models**
+(Polish, Ukrainian): statistics of
 OpenSubtitles 2018 and 2024 from OPUS,
 https://opus.nlpl.eu/OpenSubtitles, originally from http://www.opensubtitles.org/
 

@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Podpowiedzi słów</string>
     <string name="klawo_pref_show_suggestions_summary">Pokazuj podpowiedzi nad klawiszami</string>
     <string name="klawo_pref_auto_correct">Autokorekta</string>
-    <string name="klawo_pref_auto_correct_summary">Poprawia oczywiste literówki po naciśnięciu spacji. Backspace zaraz potem przywraca Twoje słowo.</string>
+    <string name="klawo_pref_auto_correct_summary">Poprawia oczywiste literówki po naciśnięciu spacji. Backspace zaraz potem przywraca Twoje słowo. Jeśli następne słowo pokazuje, o co chodziło, klawiatura patrzy jeszcze raz: ↩ na pasku przywraca to, co wpisano.</string>
     <string name="klawo_pref_context_hints">Sprawdzanie kontekstu</string>
-    <string name="klawo_pref_context_hints_summary">Wskazuje poprawne słowa, które nie pasują do zdania („wiem, ze tak” → że). Dotknij kolorowej podpowiedzi, aby poprawić. Nic nie zmienia się samo.</string>
+    <string name="klawo_pref_context_hints_summary">Wskazuje poprawne słowa, które nie pasują do zdania („wiem, ze tak” → że). Dotknij kolorowej podpowiedzi, aby poprawić. Tylko gdy jest bardzo pewna, sama poprawia słowo, gdy pojawi się następne. ↩ na pasku przywraca to, co wpisano.</string>
     <string name="klawo_so_far">Na razie dla: %1$s</string>
     <string name="klawo_pref_language_detection">Wykrywanie języka</string>
     <string name="klawo_language_detection_off">Wyłączone</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">Zdania są po angielsku, a Twój układ ma inne litery. Przełącz na układ z angielskimi literami i zacznij od nowa.</string>
     <string name="klawo_pref_smart_keys">Pomoc między dwoma klawiszami</string>
     <string name="klawo_pref_smart_keys_summary">Gdy dotkniesz blisko granicy dwóch liter, wygrywa ta, która tworzy słowo. Usuń ją i dotknij jeszcze raz, a dostaniesz dokładnie ten klawisz, którego dotykasz.</string>
+    <string name="klawo_pref_you">Jak piszesz o sobie</string>
+    <string name="klawo_pref_you_summary">%s\nDla ukraińskiego i polskiego: zrobiłem czy zrobiłam, я зробив czy я зробила. Przy „Wolę nie podawać” klawiatura uczy się tego z tego, co piszesz, tylko na tym telefonie.</string>
+    <string name="klawo_you_unsaid">Wolę nie podawać</string>
+    <string name="klawo_you_he">On / jego</string>
+    <string name="klawo_you_she">Ona / jej</string>
+    <string name="klawo_you_they">Oni / ich</string>
+    <string name="klawo_private_mode">Tryb prywatny</string>
+    <string name="klawo_private_on">Tryb prywatny: to, co teraz piszesz, nie jest zapamiętywane</string>
+    <string name="klawo_private_off">Tryb prywatny wyłączony: klawiatura znowu się uczy</string>
+    <string name="klawo_private_app">Ta aplikacja poprosiła o prywatne pisanie: nic nie jest tu zapamiętywane</string>
 </resources>

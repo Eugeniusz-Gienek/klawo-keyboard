@@ -6,9 +6,9 @@
     <string name="klawo_pref_show_suggestions">Suggestions de mots</string>
     <string name="klawo_pref_show_suggestions_summary">Afficher des suggestions au-dessus des touches</string>
     <string name="klawo_pref_auto_correct">Correction automatique</string>
-    <string name="klawo_pref_auto_correct_summary">Corrige les fautes de frappe évidentes quand vous appuyez sur Espace. Retour arrière juste après rétablit votre mot.</string>
+    <string name="klawo_pref_auto_correct_summary">Corrige les fautes évidentes quand vous appuyez sur espace. Retour arrière juste après rend votre mot. Si le mot suivant montre ce que vous vouliez dire, il regarde encore une fois : ↩ dans la barre rend ce que vous avez tapé.</string>
     <string name="klawo_pref_context_hints">Vérification du contexte</string>
-    <string name="klawo_pref_context_hints_summary">Signale les mots corrects qui ne vont pas dans la phrase. Touchez la suggestion colorée pour corriger. Rien ne change tout seul.</string>
+    <string name="klawo_pref_context_hints_summary">Signale les vrais mots qui ne vont pas dans la phrase. Touchez la suggestion en couleur pour corriger. Seulement quand il est très sûr, le clavier corrige un mot de lui-même, dès que le mot suivant est là. ↩ dans la barre rend ce que vous avez tapé.</string>
     <string name="klawo_so_far">Pour l\'instant pour : %1$s</string>
     <string name="klawo_pref_language_detection">Détection de la langue</string>
     <string name="klawo_language_detection_off">Désactivée</string>
@@ -133,4 +133,14 @@
     <string name="klawo_touch_test_letters">Les phrases sont en anglais et votre disposition a d\'autres lettres. Passez à une disposition avec des lettres anglaises et recommencez.</string>
     <string name="klawo_pref_smart_keys">Aide entre deux touches</string>
     <string name="klawo_pref_smart_keys_summary">Si vous touchez près de la limite de deux lettres, celle qui forme un mot l\'emporte. Effacez-la et touchez à nouveau pour obtenir exactement la touche visée.</string>
+    <string name="klawo_pref_you">Quand vous parlez de vous</string>
+    <string name="klawo_pref_you_summary">%s\nPour l\'ukrainien et le polonais : я зробив ou я зробила, zrobiłem ou zrobiłam. Avec « Je préfère ne pas le dire », il l\'apprend de ce que vous écrivez, uniquement sur ce téléphone.</string>
+    <string name="klawo_you_unsaid">Je préfère ne pas le dire</string>
+    <string name="klawo_you_he">Il / lui</string>
+    <string name="klawo_you_she">Elle</string>
+    <string name="klawo_you_they">Iel</string>
+    <string name="klawo_private_mode">Mode privé</string>
+    <string name="klawo_private_on">Mode privé : ce que vous tapez maintenant n\'est pas appris</string>
+    <string name="klawo_private_off">Mode privé désactivé : le clavier apprend de nouveau</string>
+    <string name="klawo_private_app">Cette appli a demandé une saisie privée : rien n\'est appris ici</string>
 </resources>
