@@ -7,6 +7,13 @@
 A small Android keyboard with no internet permission, and still with proper suggestions, autocorrect
 and a spell checker. "Klawo" is Polish slang for "great", and a key is "klawisz". So, yeah.
 
+[<img src=".github/badges/apk.png" alt="Download the APK" height="48" align="middle">](https://github.com/Eugeniusz-Gienek/klawo-keyboard/releases/latest)
+[<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48" align="middle">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Eugeniusz-Gienek/klawo-keyboard)
+[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72" align="middle">](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=AC52C1DB78F688B14253E66425CC2BAC6ECEDFBB19245DE130661B6CCAB75070)
+
+The first button opens the newest release, tap the file ending in `.apk` there. It's for Android 7 or newer. With Obtainium or F-Droid you also get the updates.
+After installing, turn it on in Android's settings → on-screen keyboard. [More about that](#download)
+
 It's a fork of [Simple Keyboard](https://github.com/rkkr/simple-keyboard), which I was using before and
 liked because it's just a keyboard. What I missed was the spelling part. And I have this habit of not
 noticing a typo when it happens to be a real word: you type "if" instead of "of", it looks fine, you
@@ -135,12 +142,9 @@ I can judge only a few of these languages myself. If something is off in yours, 
 
 ## Download
 
-APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/klawo-keyboard/releases).
+The buttons are [at the top](#klawo-keyboard). APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/klawo-keyboard/releases).
 Android 7 or newer. [Obtainium](https://github.com/ImranR98/Obtainium) can follow the releases for you
-so you don't have to check that page:
-
-[<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Eugeniusz-Gienek/klawo-keyboard)
-[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72">](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=AC52C1DB78F688B14253E66425CC2BAC6ECEDFBB19245DE130661B6CCAB75070)
+so you don't have to check that page.
 
 There's also an F-Droid repository with the same APKs, for F-Droid and the other apps that read
 F-Droid repos. [Open it on your phone](https://eugeniusz-gienek.github.io/klawo-keyboard/fdroid/repo?fingerprint=AC52C1DB78F688B14253E66425CC2BAC6ECEDFBB19245DE130661B6CCAB75070),
