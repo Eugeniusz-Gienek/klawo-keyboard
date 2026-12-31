@@ -25,7 +25,8 @@ The word counts and the touch test are in the folder Android leaves out of backu
 can't read it, and after a restart it's encrypted until you unlock the phone for the first time.
 
 **Export** (Settings → Preferences → Export and import) puts all of the above except the crash report
-and the touch test into one file, in a place you choose. The file is encrypted with your password
+and the touch test into one file, in a place you choose, together with the model of the device it's from: on another
+one, what only fits this one is left out. The file is encrypted with your password
 (AES-256-GCM, the key comes from the password through PBKDF2 with 600,000 rounds of HMAC-SHA256). Without
 the password it can't be opened, not by me either. The touch test has its own "Save the results as a file",
 a plain text file with positions and the six sentences. Nothing else ever leaves the keyboard.

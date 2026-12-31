@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">자주 쓰는 단어 (%1$d)</string>
     <string name="klawo_import_settings">설정</string>
     <string name="klawo_import_done">가져왔습니다</string>
+    <string name="klawo_import_left_out">가져왔습니다. 다음은 다른 기기에만 맞아서 제외했습니다.</string>
+    <string name="klawo_import_left_out_touches">충전 중 화면을 탭하는 위치</string>
     <string name="klawo_spell_checker_settings">맞춤법 검사(빨간 밑줄)</string>
     <string name="klawo_spell_checker_settings_summary">Android 키보드 설정에서 ‘맞춤법 검사’를 열고 Klawo Keyboard를 선택하세요</string>
     <string name="klawo_user_words_empty">아직 단어가 없습니다.\n\n입력한 단어가 모르는 단어로 추천 막대에 표시되면 그 단어를 탭한 다음 ‘추가’를 탭하세요. 아래에서 직접 추가할 수도 있습니다.</string>

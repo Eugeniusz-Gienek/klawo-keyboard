@@ -1,0 +1,3 @@
+- Tablets: a bigger suggestion bar, so the words fit the big keys
+- Export and import between phone and tablet: keyboard size and learned touches stay on the device they belong to
+- Private mode's button is fainter while it's off

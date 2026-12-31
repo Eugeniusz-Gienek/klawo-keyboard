@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">पसंदीदा शब्द (%1$d)</string>
     <string name="klawo_import_settings">सेटिंग</string>
     <string name="klawo_import_done">आयात हो गया</string>
+    <string name="klawo_import_left_out">आयात हो गया। यह छोड़ दिया गया, क्योंकि यह सिर्फ़ दूसरे डिवाइस के लिए सही है:</string>
+    <string name="klawo_import_left_out_touches">चार्जिंग के दौरान उसकी स्क्रीन पर आपके टैप कहाँ लगते हैं</string>
     <string name="klawo_spell_checker_settings">स्पेल चेकर (लाल रेखांकन)</string>
     <string name="klawo_spell_checker_settings_summary">Android कीबोर्ड सेटिंग में “स्पेल चेकर” खोलें और Klawo Keyboard चुनें</string>
     <string name="klawo_user_words_empty">अभी तक कोई शब्द नहीं है।\n\nजब सुझाव बार में आपका टाइप किया हुआ कोई अनजान शब्द दिखे, तो उस पर टैप करें, फिर “जोड़ें” पर टैप करें। या नीचे कोई शब्द जोड़ें।</string>

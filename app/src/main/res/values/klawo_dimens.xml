@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The suggestion bar -->
+<resources>
+    <dimen name="klawo_strip_height">40dp</dimen>
+    <dimen name="klawo_strip_text">17sp</dimen>
+    <dimen name="klawo_strip_min_text">12sp</dimen>
+    <dimen name="klawo_strip_padding">6dp</dimen>
+    <dimen name="klawo_strip_divider">20dp</dimen>
+    <dimen name="klawo_strip_button">40dp</dimen>
+    <dimen name="klawo_strip_icon">24dp</dimen>
+</resources>

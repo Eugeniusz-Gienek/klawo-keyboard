@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The suggestion bar on tablets: the keys are bigger there, and further away from your eyes -->
+<resources>
+    <dimen name="klawo_strip_height">54dp</dimen>
+    <dimen name="klawo_strip_text">22sp</dimen>
+    <dimen name="klawo_strip_min_text">15sp</dimen>
+    <dimen name="klawo_strip_padding">12dp</dimen>
+    <dimen name="klawo_strip_divider">28dp</dimen>
+    <dimen name="klawo_strip_button">64dp</dimen>
+    <dimen name="klawo_strip_icon">30dp</dimen>
+</resources>

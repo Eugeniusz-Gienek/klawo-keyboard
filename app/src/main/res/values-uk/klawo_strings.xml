@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">Улюблені слова (%1$d)</string>
     <string name="klawo_import_settings">Налаштування</string>
     <string name="klawo_import_done">Імпортовано</string>
+    <string name="klawo_import_left_out">Імпортовано. Це пропущено, бо підходить лише іншому пристрою:</string>
+    <string name="klawo_import_left_out_touches">Куди ви влучаєте на його екрані під час заряджання</string>
     <string name="klawo_spell_checker_settings">Перевірка правопису (червоні підкреслення)</string>
     <string name="klawo_spell_checker_settings_summary">У налаштуваннях клавіатури Android відкрийте «Перевірка правопису» і виберіть Klawo Keyboard</string>
     <string name="klawo_user_words_empty">Слів поки немає.\n\nКоли панель підказок показує введене вами незнайоме слово, торкніться його, а потім торкніться «Додати». Або додайте слово нижче.</string>

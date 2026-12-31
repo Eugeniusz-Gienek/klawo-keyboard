@@ -17,7 +17,9 @@
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.util.AttributeSet;
@@ -73,9 +75,9 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     private static final int SLOTS = 3;
-    private static final float TEXT_SIZE = 17f;
-    private static final float MIN_TEXT_SIZE = 12f;
-    private static final float PRIVATE_BUTTON = 40f;
+    // in pixels, a tablet has bigger ones: klawo_dimens.xml
+    private final float mTextSize;
+    private final float mMinTextSize;
     private final ImageView mPrivate;
     private boolean mPrivateOn;
     private final TextView[] mSlots = new TextView[SLOTS];
@@ -88,10 +90,15 @@ public final class SuggestionStripView extends LinearLayout {
         super(context, attrs);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        final float density = getResources().getDisplayMetrics().density;
+        final Resources res = getResources();
+        mTextSize = res.getDimension(R.dimen.klawo_strip_text);
+        mMinTextSize = res.getDimension(R.dimen.klawo_strip_min_text);
+        final int height = res.getDimensionPixelSize(R.dimen.klawo_strip_height);
+        final int button = res.getDimensionPixelSize(R.dimen.klawo_strip_button);
+        final int icon = res.getDimensionPixelSize(R.dimen.klawo_strip_icon);
         mPrivate = new ImageView(context);
         mPrivate.setImageResource(R.drawable.ic_klawo_private);
-        mPrivate.setScaleType(ImageView.ScaleType.CENTER);
+        mPrivate.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mPrivate.setContentDescription(context.getString(R.string.klawo_private_mode));
         mPrivate.setOnClickListener(v -> {
             if (mListener != null) mListener.onPrivateToggled();
@@ -101,14 +108,16 @@ public final class SuggestionStripView extends LinearLayout {
                 && round.resourceId != 0) {
             mPrivate.setBackgroundResource(round.resourceId);
         }
-        addView(mPrivate, new LayoutParams((int) (PRIVATE_BUTTON * density), LayoutParams.MATCH_PARENT));
+        // after the background, which may bring its own
+        mPrivate.setPadding((button - icon) / 2, (height - icon) / 2, (button - icon) / 2, (height - icon) / 2);
+        addView(mPrivate, new LayoutParams(button, LayoutParams.MATCH_PARENT));
         for (int i = 0; i < SLOTS; i++) {
             final TextView tv = new TextView(context);
             tv.setGravity(Gravity.CENTER);
             tv.setSingleLine(true);
             tv.setEllipsize(TextUtils.TruncateAt.END);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE);
-            final int pad = (int) (6 * density);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, mTextSize);
+            final int pad = res.getDimensionPixelSize(R.dimen.klawo_strip_padding);
             tv.setPadding(pad, 0, pad, 0);
             final TypedValue bg = new TypedValue();
             if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, bg, true)
@@ -120,7 +129,8 @@ public final class SuggestionStripView extends LinearLayout {
             if (i < SLOTS - 1) {
                 final View divider = new View(context);
                 mDividers[i] = divider;
-                final LayoutParams lp = new LayoutParams((int) Math.max(1, density), (int) (20 * density));
+                final LayoutParams lp = new LayoutParams((int) Math.max(1, res.getDisplayMetrics().density),
+                        res.getDimensionPixelSize(R.dimen.klawo_strip_divider));
                 addView(divider, lp);
             }
         }
@@ -146,7 +156,8 @@ public final class SuggestionStripView extends LinearLayout {
     public void setPrivate(final boolean on) {
         mPrivateOn = on;
         mPrivate.setColorFilter(on ? mHintColor
-                : Color.argb(90, Color.red(mTextColor), Color.green(mTextColor), Color.blue(mTextColor)));
+                : Color.argb(120, Color.red(mTextColor), Color.green(mTextColor), Color.blue(mTextColor)),
+                PorterDuff.Mode.SRC_IN); // the default one lets the white of the picture through
         mPrivate.setSelected(on);
     }
 
@@ -154,7 +165,7 @@ public final class SuggestionStripView extends LinearLayout {
         final TextView tv = mSlots[i];
         tv.setText(text == null ? "" : text);
         tv.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, mTextSize);
         tv.setTextColor(mTextColor);
         tv.setOnClickListener(click);
         tv.setClickable(click != null);
@@ -165,7 +176,7 @@ public final class SuggestionStripView extends LinearLayout {
         final float room = (getWidth() - mPrivate.getWidth()) / (float) SLOTS - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
         final float width = tv.getPaint().measureText(tv.getText().toString());
         if (room > 0 && width > room) {
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(MIN_TEXT_SIZE, TEXT_SIZE * room / width));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(mMinTextSize, mTextSize * room / width));
         }
     }
 

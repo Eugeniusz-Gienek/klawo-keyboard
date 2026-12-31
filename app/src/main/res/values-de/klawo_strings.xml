@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">Lieblingswörter (%1$d)</string>
     <string name="klawo_import_settings">Einstellungen</string>
     <string name="klawo_import_done">Importiert</string>
+    <string name="klawo_import_left_out">Importiert. Das wurde ausgelassen, weil es nur zum anderen Gerät passt:</string>
+    <string name="klawo_import_left_out_touches">Wo du beim Laden auf dessen Bildschirm triffst</string>
     <string name="klawo_spell_checker_settings">Rechtschreibprüfung (rote Unterstreichungen)</string>
     <string name="klawo_spell_checker_settings_summary">In den Android-Tastatureinstellungen „Rechtschreibprüfung“ öffnen und Klawo Keyboard wählen</string>
     <string name="klawo_user_words_empty">Noch keine Wörter.\n\nWenn die Vorschlagsleiste ein von dir getipptes unbekanntes Wort zeigt, tippe darauf und dann auf „Hinzufügen“. Oder füge unten ein Wort hinzu.</string>

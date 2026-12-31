@@ -337,6 +337,11 @@ comes from the password through PBKDF2-HMAC-SHA256, 600,000 rounds, random salt.
 `KLAWO1\n`, rounds (4 bytes), salt (16), nonce (12), encrypted data. The header is authenticated too, so a
 changed file or a wrong password is refused instead of importing garbage.
 
+Next to the settings there's `#device` (the model) and `#tablet`. Where taps land beside their keys (`pref_aim_…`) is
+only imported on the same model, the keyboard's height and its distance from the bottom only from phone to phone or
+from tablet to tablet. Private mode isn't exported at all. A file can be imported more than once, and in both
+directions: words are added, and of two counts the higher one stays.
+
 ## Updates from Simple Keyboard
 
 The code keeps its original package names, so its changes can still be merged:

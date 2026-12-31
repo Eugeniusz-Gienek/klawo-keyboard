@@ -33,7 +33,7 @@
         <rkr.simplekeyboard.inputmethod.latin.suggest.SuggestionStripView
             android:id="@+id/suggestion_strip"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="@dimen/klawo_strip_height"
             android:visibility="gone" />
         <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
             android:id="@+id/keyboard_view"

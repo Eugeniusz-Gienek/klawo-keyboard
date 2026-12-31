@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">Ulubione słowa (%1$d)</string>
     <string name="klawo_import_settings">Ustawienia</string>
     <string name="klawo_import_done">Zaimportowano</string>
+    <string name="klawo_import_left_out">Zaimportowano. To pominięto, bo pasuje tylko do tamtego urządzenia:</string>
+    <string name="klawo_import_left_out_touches">Gdzie trafiasz na jego ekranie podczas ładowania</string>
     <string name="klawo_spell_checker_settings">Sprawdzanie pisowni (czerwone podkreślenia)</string>
     <string name="klawo_spell_checker_settings_summary">W ustawieniach klawiatury Androida otwórz „Sprawdzanie pisowni” i wybierz Klawo Keyboard</string>
     <string name="klawo_user_words_empty">Nie ma jeszcze żadnych słów.\n\nGdy pasek podpowiedzi pokazuje wpisane przez Ciebie nieznane słowo, dotknij go, a potem dotknij „Dodaj”. Możesz też dodać słowo poniżej.</string>

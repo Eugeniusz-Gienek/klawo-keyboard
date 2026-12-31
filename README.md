@@ -77,7 +77,8 @@ No ads, no account, no tracking.
 - Autocorrect knows where on the key your finger was: an `s` touched right at the edge of the `a` was
   probably an `a`
 - Export and import of your words, the favourites it has learned and the settings, encrypted with your
-  password
+  password. Phone and tablet can swap them both ways, what only fits the other screen is left out
+- On a tablet the keys and the bar above them are bigger
 - And what Simple Keyboard had: number row, height, your own colours, swipe on space to move the
   cursor, swipe on delete to delete more
 

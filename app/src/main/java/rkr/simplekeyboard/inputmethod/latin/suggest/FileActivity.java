@@ -152,6 +152,10 @@ abstract class FileActivity extends Activity {
     // ------------------------------------------------------------------ dialogs
 
     void say(final int message) {
+        say(getText(message));
+    }
+
+    void say(final CharSequence message) {
         show(new AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null));
     }
 

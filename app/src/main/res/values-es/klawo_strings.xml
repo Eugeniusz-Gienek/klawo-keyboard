@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">Palabras favoritas (%1$d)</string>
     <string name="klawo_import_settings">Ajustes</string>
     <string name="klawo_import_done">Importado</string>
+    <string name="klawo_import_left_out">Importado. Esto se omitió porque solo sirve para el otro dispositivo:</string>
+    <string name="klawo_import_left_out_touches">Dónde caen tus toques en su pantalla mientras se carga</string>
     <string name="klawo_spell_checker_settings">Corrector ortográfico (subrayados rojos)</string>
     <string name="klawo_spell_checker_settings_summary">En los ajustes de teclado de Android, abre «Corrector ortográfico» y elige Klawo Keyboard</string>
     <string name="klawo_user_words_empty">Todavía no hay palabras.\n\nCuando la barra de sugerencias muestre una palabra desconocida que hayas escrito, tócala y luego toca «Añadir». O añade una abajo.</string>

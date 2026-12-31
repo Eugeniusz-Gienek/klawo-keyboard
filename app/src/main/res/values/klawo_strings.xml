@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">Favourite words (%1$d)</string>
     <string name="klawo_import_settings">Settings</string>
     <string name="klawo_import_done">Imported</string>
+    <string name="klawo_import_left_out">Imported. This was left out because it only fits the other device:</string>
+    <string name="klawo_import_left_out_touches">Where your taps land on its screen while charging</string>
     <string name="klawo_spell_checker_settings">Spell checker (red underlines)</string>
     <string name="klawo_spell_checker_settings_summary">In Android keyboard settings open “Spell checker” and choose Klawo Keyboard</string>
     <string name="klawo_user_words_empty">No words yet.\n\nWhen the suggestion bar shows a word you typed that isn\'t known, tap it, then tap “Add”. Or add one below.</string>

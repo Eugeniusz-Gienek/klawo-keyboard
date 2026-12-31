@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">常用字詞（%1$d）</string>
     <string name="klawo_import_settings">設定</string>
     <string name="klawo_import_done">已匯入</string>
+    <string name="klawo_import_left_out">已匯入。以下內容只適合另一部裝置，已略過：</string>
+    <string name="klawo_import_left_out_touches">充電時您在其螢幕上的點按位置</string>
     <string name="klawo_spell_checker_settings">拼字檢查（紅色底線）</string>
     <string name="klawo_spell_checker_settings_summary">在 Android 鍵盤設定中開啟「拼字檢查」，然後選擇 Klawo Keyboard</string>
     <string name="klawo_user_words_empty">目前還沒有字詞。\n\n當建議列顯示你輸入的未知字詞時，輕觸該字詞，然後輕觸「新增」。也可以在下方新增。</string>

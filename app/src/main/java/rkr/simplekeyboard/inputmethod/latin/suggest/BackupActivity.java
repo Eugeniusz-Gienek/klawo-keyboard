@@ -21,6 +21,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.EditText;
@@ -38,10 +39,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.latin.RichInputMethodManager;
+import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 
 /** Exports everything personal into one encrypted file, and imports it again. See {@link Backup}. */
 public final class BackupActivity extends FileActivity {
@@ -49,6 +52,11 @@ public final class BackupActivity extends FileActivity {
     private static final int IMPORT = 2;
     private static final int MIN_PASSWORD = 8;
     private static final int MAX_FILE = 16 << 20;
+
+    // Where the file comes from, next to the settings. Files made before 1.5.1 don't say.
+    private static final String ABOUT = "#";
+    static final String DEVICE = ABOUT + "device";
+    static final String TABLET = ABOUT + "tablet";
 
     // Survives a rotation while the file picker is open. Both are encrypted.
     private static byte[] sExport;
@@ -134,7 +142,7 @@ public final class BackupActivity extends FileActivity {
                 .putExtra(Intent.EXTRA_TITLE, "keyboard-" + day + ".klawo"), EXPORT);
     }
 
-    private Backup collect() {
+    Backup collect() {
         final Backup b = new Backup();
         final DictionaryManager dicts = DictionaryManager.getInstance(this);
         for (String lang : Languages.ALL) {
@@ -144,9 +152,36 @@ public final class BackupActivity extends FileActivity {
             if (counts != null && counts.size() > 0) b.counts.put(lang, counts.all());
         }
         for (Map.Entry<String, ?> e : PreferenceManagerCompat.getDeviceSharedPreferences(this).getAll().entrySet()) {
-            if (e.getValue() != null) b.settings.put(e.getKey(), e.getValue());
+            // private mode is about right now, that's nothing to bring back later
+            if (e.getValue() != null && !Settings.PREF_PRIVATE.equals(e.getKey())) b.settings.put(e.getKey(), e.getValue());
         }
+        b.settings.put(DEVICE, device());
+        b.settings.put(TABLET, isTablet());
         return b;
+    }
+
+    private static String device() {
+        return Build.MANUFACTURER + " " + Build.MODEL;
+    }
+
+    private boolean isTablet() {
+        return getResources().getConfiguration().smallestScreenWidthDp >= 600;
+    }
+
+    /**
+     * Where the taps land beside their keys is about one device. The size of the keyboard is about its screen, so it
+     * goes from phone to phone, but not to a tablet. A file that doesn't say where it's from is taken for a phone's.
+     *
+     * @return what this setting is called if it doesn't fit here, 0 if it does
+     */
+    private int fitsOnlyThere(final String key, final Map<String, Object> settings) {
+        if (key.startsWith(Aims.PREFS)) {
+            return device().equals(settings.get(DEVICE)) ? 0 : R.string.klawo_import_left_out_touches;
+        }
+        if (isTablet() == Boolean.TRUE.equals(settings.get(TABLET))) return 0;
+        if (key.equals(Settings.PREF_KEYBOARD_HEIGHT)) return R.string.prefs_keyboard_height_settings;
+        if (key.equals(Settings.PREF_BOTTOM_OFFSET_PORTRAIT)) return R.string.prefs_bottom_offset_portrait_settings;
+        return 0;
     }
 
     // ------------------------------------------------------------------ import
@@ -182,22 +217,30 @@ public final class BackupActivity extends FileActivity {
         final boolean[] wanted = {true, true, true};
         show(new AlertDialog.Builder(this).setTitle(R.string.klawo_import)
                 .setMultiChoiceItems(parts, wanted, (d, which, on) -> wanted[which] = on)
-                .setPositiveButton(R.string.klawo_import, (d, w) -> inBackground(() -> {
-                    apply(b, wanted[0], wanted[1], wanted[2]);
-                    return null;
-                }, nothing -> {
+                .setPositiveButton(R.string.klawo_import, (d, w) -> inBackground(
+                        () -> apply(b, wanted[0], wanted[1], wanted[2]), leftOut -> {
                     // the keyboard keeps its list of layouts in memory, and would write the old one back
                     if (wanted[2]) {
                         RichInputMethodManager.init(this);
                         RichInputMethodManager.getInstance().reloadSubtypes(this);
                     }
-                    say(R.string.klawo_import_done);
+                    if (leftOut.isEmpty()) {
+                        say(R.string.klawo_import_done);
+                    } else {
+                        final StringBuilder message = new StringBuilder(getText(R.string.klawo_import_left_out)).append('\n');
+                        for (int what : leftOut) message.append("\n• ").append(getText(what));
+                        say(message);
+                    }
                 }, e -> say(R.string.klawo_backup_failed, R.string.klawo_try_again, () -> askWhat(b))))
                 .setNegativeButton(R.string.klawo_cancel, null));
     }
 
-    /** What's there already stays: words and counts are added, settings are taken over. */
-    void apply(final Backup b, final boolean words, final boolean counts, final boolean settings) {
+    /**
+     * What's there already stays: words and counts are added, settings are taken over.
+     *
+     * @return the names of what was left out, because it only fits the device it comes from
+     */
+    Set<Integer> apply(final Backup b, final boolean words, final boolean counts, final boolean settings) {
         final DictionaryManager dicts = DictionaryManager.getInstance(this);
         for (String lang : Languages.ALL) {
             if (words && b.words.containsKey(lang)) dicts.getUserDictionary(lang).addAll(b.words.get(lang));
@@ -207,11 +250,18 @@ public final class BackupActivity extends FileActivity {
                 mine.save();
             }
         }
-        if (!settings) return;
+        final Set<Integer> leftOut = new TreeSet<>();
+        if (!settings) return leftOut;
         final SharedPreferences.Editor e = PreferenceManagerCompat.getDeviceSharedPreferences(this).edit();
         for (Map.Entry<String, Object> s : b.settings.entrySet()) {
             final String key = s.getKey();
             final Object v = s.getValue();
+            if (key.startsWith(ABOUT) || key.equals(Settings.PREF_PRIVATE)) continue;
+            final int there = fitsOnlyThere(key, b.settings);
+            if (there != 0) {
+                leftOut.add(there);
+                continue;
+            }
             if (v instanceof Boolean) e.putBoolean(key, (Boolean) v);
             else if (v instanceof Integer) e.putInt(key, (Integer) v);
             else if (v instanceof Long) e.putLong(key, (Long) v);
@@ -224,6 +274,7 @@ public final class BackupActivity extends FileActivity {
             }
         }
         e.commit();
+        return leftOut;
     }
 
     // ------------------------------------------------------------------ helpers

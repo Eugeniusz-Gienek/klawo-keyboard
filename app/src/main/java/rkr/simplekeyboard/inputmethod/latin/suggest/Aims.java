@@ -27,7 +27,7 @@ import rkr.simplekeyboard.inputmethod.latin.PowerSource;
 
 /** Keeps an {@link Aim} for wireless chargers and one for cables, each upright and sideways. */
 public final class Aims {
-    private static final String PREFS = "pref_aim_";
+    static final String PREFS = "pref_aim_";
 
     private static Aim sAim; // null if there's nothing to correct
     private static String sKey; // null if there's nothing to learn

@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">Oblíbená slova (%1$d)</string>
     <string name="klawo_import_settings">Nastavení</string>
     <string name="klawo_import_done">Importováno</string>
+    <string name="klawo_import_left_out">Importováno. Tohle bylo vynecháno, protože se to hodí jen pro druhé zařízení:</string>
+    <string name="klawo_import_left_out_touches">Kam se při nabíjení trefujete na jeho obrazovce</string>
     <string name="klawo_spell_checker_settings">Kontrola pravopisu (červené podtržení)</string>
     <string name="klawo_spell_checker_settings_summary">V nastavení klávesnice Androidu otevřete „Kontrola pravopisu“ a zvolte Klawo Keyboard</string>
     <string name="klawo_user_words_empty">Zatím žádná slova.\n\nKdyž lišta návrhů ukáže vámi napsané neznámé slovo, klepněte na něj a pak na „Přidat“. Nebo slovo přidejte níže.</string>

@@ -49,6 +49,8 @@
     <string name="klawo_import_counts">よく使う単語（%1$d）</string>
     <string name="klawo_import_settings">設定</string>
     <string name="klawo_import_done">インポートしました</string>
+    <string name="klawo_import_left_out">インポートしました。次のものは元の端末にしか合わないため、除きました。</string>
+    <string name="klawo_import_left_out_touches">充電中のタップ位置のずれ</string>
     <string name="klawo_spell_checker_settings">スペルチェック（赤い下線）</string>
     <string name="klawo_spell_checker_settings_summary">Android のキーボード設定で「スペルチェック」を開き、Klawo Keyboard を選択してください</string>
     <string name="klawo_user_words_empty">まだ単語がありません。\n\n入力した未登録の単語が候補バーに表示されたら、その単語をタップしてから「追加」をタップしてください。下から追加することもできます。</string>
