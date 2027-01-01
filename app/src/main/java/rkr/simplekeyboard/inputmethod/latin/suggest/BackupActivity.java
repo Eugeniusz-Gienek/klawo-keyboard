@@ -148,6 +148,8 @@ public final class BackupActivity extends FileActivity {
         for (String lang : Languages.ALL) {
             final List<String> words = dicts.getUserDictionary(lang).words();
             if (!words.isEmpty()) b.words.put(lang, words);
+        }
+        for (String lang : DictionaryManager.counted()) {
             final WordCounts counts = dicts.getWordCounts(lang);
             if (counts != null && counts.size() > 0) b.counts.put(lang, counts.all());
         }
@@ -244,6 +246,8 @@ public final class BackupActivity extends FileActivity {
         final DictionaryManager dicts = DictionaryManager.getInstance(this);
         for (String lang : Languages.ALL) {
             if (words && b.words.containsKey(lang)) dicts.getUserDictionary(lang).addAll(b.words.get(lang));
+        }
+        for (String lang : DictionaryManager.counted()) {
             final WordCounts mine = dicts.getWordCounts(lang);
             if (counts && mine != null && b.counts.containsKey(lang)) {
                 mine.merge(b.counts.get(lang));

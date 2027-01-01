@@ -145,4 +145,12 @@
     <string name="klawo_private_on">隱私模式：現在輸入的內容不會被學習</string>
     <string name="klawo_private_off">隱私模式已關閉：重新開始學習</string>
     <string name="klawo_private_app">此應用程式要求隱私輸入：這裡不會學習任何內容</string>
+    <string name="klawo_pref_commands">終端機中的指令</string>
+    <string name="klawo_pref_commands_summary">%s\n在 SmoothieSSH、Termux 或 ConnectBot 等應用程式中，建議列會建議指令，例如 systemctl 或 git commit。只有輕觸後才會輸入。</string>
+    <string name="klawo_pref_commands_in_text">在其他應用程式中也使用指令</string>
+    <string name="klawo_pref_commands_in_text_summary">cp 或 wget 之類的指令在其他應用程式中不再被更正，建議列上的 &gt;_ 按鈕可在你輸入的任何地方建議指令。</string>
+    <string name="klawo_commands">指令</string>
+    <string name="klawo_commands_on">指令已開啟：%s</string>
+    <string name="klawo_commands_off">指令已關閉</string>
+    <string name="klawo_commands_password">可能是密碼：不提供建議</string>
 </resources>

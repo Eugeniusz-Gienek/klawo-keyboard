@@ -14,6 +14,7 @@ It's a fork of Simple Keyboard, which I was using before and liked because it's 
 <li>Notices when you switched to another of your languages and offers its layout. Or changes it by itself, or leaves you alone, your choice</li>
 <li>Words you use often come first. It counts them on your phone only, and you can switch that off or wipe it</li>
 <li>Private mode, one tap on the bar: everything works, nothing is learned</li>
+<li>In SSH and terminal apps the bar suggests commands: "sys" → systemctl, then "re" → restart. Only if you tap them. Linux, macOS, Windows or Android</li>
 <li>Personal dictionary. Words get in there only when you add them</li>
 <li>System spell checker, so other apps get their red underlines from the same dictionaries</li>
 <li>If you tap between two keys and only one of them makes a word, you get that one</li>

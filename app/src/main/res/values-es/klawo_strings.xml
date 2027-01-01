@@ -145,4 +145,12 @@
     <string name="klawo_private_on">Modo privado: lo que escribes ahora no se aprende</string>
     <string name="klawo_private_off">Modo privado desactivado: vuelve a aprender</string>
     <string name="klawo_private_app">Esta app pidió escritura privada: aquí no se aprende nada</string>
+    <string name="klawo_pref_commands">Comandos en terminales</string>
+    <string name="klawo_pref_commands_summary">%s\nEn aplicaciones como SmoothieSSH, Termux o ConnectBot la barra sugiere comandos, como systemctl o git commit. Solo se escriben si los tocas.</string>
+    <string name="klawo_pref_commands_in_text">Comandos también en otras aplicaciones</string>
+    <string name="klawo_pref_commands_in_text_summary">Allí ya no se corrigen comandos como cp o wget, y el botón &gt;_ de la barra los sugiere en cualquier sitio donde escribas.</string>
+    <string name="klawo_commands">Comandos</string>
+    <string name="klawo_commands_on">Comandos activados: %s</string>
+    <string name="klawo_commands_off">Comandos desactivados</string>
+    <string name="klawo_commands_password">Quizá una contraseña: sin sugerencias</string>
 </resources>

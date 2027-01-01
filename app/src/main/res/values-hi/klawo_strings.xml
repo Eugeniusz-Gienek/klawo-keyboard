@@ -145,4 +145,12 @@
     <string name="klawo_private_on">निजी मोड: अभी जो आप लिखते हैं, वह सीखा नहीं जाता</string>
     <string name="klawo_private_off">निजी मोड बंद: कीबोर्ड फिर से सीख रहा है</string>
     <string name="klawo_private_app">इस ऐप ने निजी टाइपिंग माँगी है: यहाँ कुछ भी सीखा नहीं जाता</string>
+    <string name="klawo_pref_commands">टर्मिनल में कमांड</string>
+    <string name="klawo_pref_commands_summary">%s\nSmoothieSSH, Termux या ConnectBot जैसे ऐप्लिकेशन में बार कमांड सुझाता है, जैसे systemctl या git commit। वे तभी टाइप होते हैं, जब आप उन पर टैप करते हैं।</string>
+    <string name="klawo_pref_commands_in_text">दूसरे ऐप्लिकेशन में भी कमांड</string>
+    <string name="klawo_pref_commands_in_text_summary">वहाँ cp या wget जैसे कमांड अब सुधारे नहीं जाते, और बार का &gt;_ बटन उन्हें हर उस जगह सुझाता है, जहाँ आप लिखते हैं।</string>
+    <string name="klawo_commands">कमांड</string>
+    <string name="klawo_commands_on">कमांड चालू: %s</string>
+    <string name="klawo_commands_off">कमांड बंद</string>
+    <string name="klawo_commands_password">शायद पासवर्ड है: कोई सुझाव नहीं</string>
 </resources>

@@ -50,6 +50,11 @@ public final class SuggestionStripView extends LinearLayout {
 
         /** The button for private mode was tapped. */
         void onPrivateToggled();
+
+        /** The button for commands was tapped. */
+        void onCommandsToggled();
+
+        void onCommandPicked(String command);
     }
 
     /** Something the keyboard offers to do, in colour: [✓ if] [if → of], [✓ Polski] [→ English]. */
@@ -80,6 +85,8 @@ public final class SuggestionStripView extends LinearLayout {
     private final float mMinTextSize;
     private final ImageView mPrivate;
     private boolean mPrivateOn;
+    private final ImageView mCommands;
+    private boolean mCommandsOn;
     private final TextView[] mSlots = new TextView[SLOTS];
     private final View[] mDividers = new View[SLOTS - 1];
     private Listener mListener;
@@ -93,24 +100,13 @@ public final class SuggestionStripView extends LinearLayout {
         final Resources res = getResources();
         mTextSize = res.getDimension(R.dimen.klawo_strip_text);
         mMinTextSize = res.getDimension(R.dimen.klawo_strip_min_text);
-        final int height = res.getDimensionPixelSize(R.dimen.klawo_strip_height);
-        final int button = res.getDimensionPixelSize(R.dimen.klawo_strip_button);
-        final int icon = res.getDimensionPixelSize(R.dimen.klawo_strip_icon);
-        mPrivate = new ImageView(context);
-        mPrivate.setImageResource(R.drawable.ic_klawo_private);
-        mPrivate.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        mPrivate.setContentDescription(context.getString(R.string.klawo_private_mode));
-        mPrivate.setOnClickListener(v -> {
+        mPrivate = button(R.drawable.ic_klawo_private, R.string.klawo_private_mode, v -> {
             if (mListener != null) mListener.onPrivateToggled();
         });
-        final TypedValue round = new TypedValue();
-        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, round, true)
-                && round.resourceId != 0) {
-            mPrivate.setBackgroundResource(round.resourceId);
-        }
-        // after the background, which may bring its own
-        mPrivate.setPadding((button - icon) / 2, (height - icon) / 2, (button - icon) / 2, (height - icon) / 2);
-        addView(mPrivate, new LayoutParams(button, LayoutParams.MATCH_PARENT));
+        mCommands = button(R.drawable.ic_klawo_terminal, R.string.klawo_commands, v -> {
+            if (mListener != null) mListener.onCommandsToggled();
+        });
+        mCommands.setVisibility(GONE);
         for (int i = 0; i < SLOTS; i++) {
             final TextView tv = new TextView(context);
             tv.setGravity(Gravity.CENTER);
@@ -137,6 +133,27 @@ public final class SuggestionStripView extends LinearLayout {
         clear();
     }
 
+    private ImageView button(final int picture, final int description, final OnClickListener onClick) {
+        final Resources res = getResources();
+        final int height = res.getDimensionPixelSize(R.dimen.klawo_strip_height);
+        final int width = res.getDimensionPixelSize(R.dimen.klawo_strip_button);
+        final int icon = res.getDimensionPixelSize(R.dimen.klawo_strip_icon);
+        final ImageView b = new ImageView(getContext());
+        b.setImageResource(picture);
+        b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setContentDescription(getContext().getString(description));
+        b.setOnClickListener(onClick);
+        final TypedValue round = new TypedValue();
+        if (getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, round, true)
+                && round.resourceId != 0) {
+            b.setBackgroundResource(round.resourceId);
+        }
+        // after the background, which may bring its own
+        b.setPadding((width - icon) / 2, (height - icon) / 2, (width - icon) / 2, (height - icon) / 2);
+        addView(b, new LayoutParams(width, LayoutParams.MATCH_PARENT));
+        return b;
+    }
+
     public void setListener(final Listener listener) {
         mListener = listener;
     }
@@ -148,6 +165,7 @@ public final class SuggestionStripView extends LinearLayout {
         mHintColor = ResourceUtils.isBrightColor(background) ? 0xFF9A4B00 : 0xFFFFB74D;
         for (TextView tv : mSlots) tv.setTextColor(text);
         setPrivate(mPrivateOn);
+        setCommands(mCommandsOn);
         final int dividerColor = Color.argb(60, Color.red(text), Color.green(text), Color.blue(text));
         for (View d : mDividers) d.setBackgroundColor(dividerColor);
     }
@@ -155,10 +173,26 @@ public final class SuggestionStripView extends LinearLayout {
     /** On: in colour, so you can see that nothing is learned now. Off: faint, out of the way. */
     public void setPrivate(final boolean on) {
         mPrivateOn = on;
-        mPrivate.setColorFilter(on ? mHintColor
+        light(mPrivate, on);
+    }
+
+    /** On: the bar suggests commands, and everything else about words is off. */
+    public void setCommands(final boolean on) {
+        mCommandsOn = on;
+        light(mCommands, on);
+    }
+
+    private void light(final ImageView button, final boolean on) {
+        button.setColorFilter(on ? mHintColor
                 : Color.argb(120, Color.red(mTextColor), Color.green(mTextColor), Color.blue(mTextColor)),
                 PorterDuff.Mode.SRC_IN); // the default one lets the white of the picture through
-        mPrivate.setSelected(on);
+        button.setSelected(on);
+    }
+
+    /** Only the buttons that do something here. */
+    public void showButtons(final boolean isPrivate, final boolean commands) {
+        mPrivate.setVisibility(isPrivate ? VISIBLE : GONE);
+        mCommands.setVisibility(commands ? VISIBLE : GONE);
     }
 
     private void setSlot(final int i, final String text, final boolean bold, final View.OnClickListener click) {
@@ -173,7 +207,13 @@ public final class SuggestionStripView extends LinearLayout {
 
     /** Two words, and what they were typed as, are often too long for a third of the bar. */
     private void shrinkToFit(final TextView tv) {
-        final float room = (getWidth() - mPrivate.getWidth()) / (float) SLOTS - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
+        shrinkToFit(tv, SLOTS);
+    }
+
+    private void shrinkToFit(final TextView tv, final int slots) {
+        final float buttons = (mPrivate.getVisibility() == VISIBLE ? mPrivate.getWidth() : 0)
+                + (mCommands.getVisibility() == VISIBLE ? mPrivate.getWidth() : 0);
+        final float room = (getWidth() - buttons) / slots - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
         final float width = tv.getPaint().measureText(tv.getText().toString());
         if (room > 0 && width > room) {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(mMinTextSize, mTextSize * room / width));
@@ -229,6 +269,20 @@ public final class SuggestionStripView extends LinearLayout {
         setDividersVisible(true);
     }
 
+    /** Commands, the best one in the middle like everywhere. What's typed isn't shown: it could be a password. */
+    public void showCommands(final List<String> commands) {
+        setWide(false);
+        for (int i = 0; i < SLOTS; i++) {
+            final int slot = i == 0 ? 1 : i == 1 ? 0 : 2;
+            final String c = i < commands.size() ? commands.get(i) : null;
+            setSlot(slot, c, false, c == null ? null : v -> {
+                if (mListener != null) mListener.onCommandPicked(c);
+            });
+            shrinkToFit(mSlots[slot]);
+        }
+        setDividersVisible(!commands.isEmpty());
+    }
+
     /** Between words: [✓ keep it] [if → of]. */
     public void showOffer(final Offer offer) {
         setWide(false);
@@ -261,6 +315,7 @@ public final class SuggestionStripView extends LinearLayout {
     public void showMessage(final String message) {
         setWide(true);
         setSlot(1, message, false, null);
+        shrinkToFit(mSlots[1], 1);
     }
 
     private void pick(final String word, final boolean isTypedWord) {

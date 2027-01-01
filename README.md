@@ -58,6 +58,10 @@ No ads, no account, no tracking.
   зробила`, as you say in the settings or as it learns from what you write
 - Words you use a lot come first. It counts them on the phone only, see [Privacy](#privacy)
 - Private mode, one tap on the bar: everything works, nothing is learned
+- Commands in terminals: in SmoothieSSH, JuiceSSH, Termux, ConnectBot and others the bar suggests `sys` → `systemctl`, then
+  `re` → `restart`. Nothing is typed unless you tap it. For Linux, macOS, Windows or Android (Settings → Preferences). If you
+  write about commands elsewhere too, switch on "Commands in other apps too": `cp` isn't corrected to `up` any more and a
+  `>_` button on the bar suggests commands wherever you are
 - Personal dictionary: tap the word you typed, then "+ Add". Nothing gets in there by itself
 - System spell checker, so other apps get their red underlines from the same dictionaries. Turn it on in
   Android's settings → Spell checker → Klawo Keyboard
@@ -207,7 +211,7 @@ the phone: [PRIVACY.md](PRIVACY.md).
 Apache License 2.0, see [LICENSE](LICENSE). Based on Simple Keyboard by Raimondas Rimkus and
 contributors, which is based on the AOSP LatinIME keyboard.
 
-The word lists and context models are data from many other projects and keep their own licences (GPL,
+The word lists, the list of commands and the context models are data from many other projects and keep their own licences (GPL,
 LGPL, MPL, Creative Commons, BSD and so on). Thanks to all the people who made those dictionaries, some of them
 for more than twenty years! Who made what, with the licences:
 [WORDLISTS.md](app/src/main/assets/licences/WORDLISTS.md).

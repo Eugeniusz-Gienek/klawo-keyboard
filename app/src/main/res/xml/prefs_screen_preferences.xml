@@ -68,6 +68,20 @@
         android:entryValues="@array/klawo_you_values"
         android:dependency="pref_show_suggestions"
         android:defaultValue="unsaid" />
+    <ListPreference
+        android:key="pref_commands"
+        android:title="@string/klawo_pref_commands"
+        android:summary="@string/klawo_pref_commands_summary"
+        android:entries="@array/klawo_commands_entries"
+        android:entryValues="@array/klawo_commands_values"
+        android:dependency="pref_show_suggestions"
+        android:defaultValue="linux" />
+    <SwitchPreference
+        android:key="pref_commands_in_text"
+        android:title="@string/klawo_pref_commands_in_text"
+        android:summary="@string/klawo_pref_commands_in_text_summary"
+        android:dependency="pref_show_suggestions"
+        android:defaultValue="false" />
     <SwitchPreference
         android:key="pref_swear_words"
         android:title="@string/klawo_pref_swear_words"

@@ -35,6 +35,10 @@ public final class InputAttributes {
     final public boolean mShouldShowSuggestions;
     final public boolean mApplicationSpecifiedCompletionOn;
     final public boolean mShouldInsertSpacesAutomatically;
+    /** It doesn't say it's for text, or for anything: a terminal, or a game. */
+    final public boolean mIsRaw;
+    /** Text, but without suggestions and for no reason we know: a terminal in a browser, for example. */
+    final public boolean mIsPlain;
     /**
      * Whether the floating gesture preview should be disabled. If true, this should override the
      * corresponding keyboard settings preference, always suppressing the floating preview text.
@@ -45,6 +49,7 @@ public final class InputAttributes {
         mTargetApplicationPackageName = null != editorInfo ? editorInfo.packageName : null;
         final int inputType = null != editorInfo ? editorInfo.inputType : 0;
         final int inputClass = inputType & InputType.TYPE_MASK_CLASS;
+        mIsRaw = null != editorInfo && inputClass == 0;
         mInputType = inputType;
         mIsPasswordField = InputTypeUtils.isPasswordInputType(inputType)
                 || InputTypeUtils.isVisiblePasswordInputType(inputType);
@@ -67,6 +72,7 @@ public final class InputAttributes {
             mInputTypeNoAutoCorrect = false;
             mApplicationSpecifiedCompletionOn = false;
             mShouldInsertSpacesAutomatically = false;
+            mIsPlain = false;
             return;
         }
         // inputClass == InputType.TYPE_CLASS_TEXT
@@ -89,6 +95,8 @@ public final class InputAttributes {
                 || flagNoSuggestions
                 || flagAutoComplete;
         mShouldShowSuggestions = !shouldSuppressSuggestions;
+        mIsPlain = flagNoSuggestions && (variation == InputType.TYPE_TEXT_VARIATION_NORMAL
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT);
 
         mShouldInsertSpacesAutomatically = InputTypeUtils.isAutoSpaceFriendlyType(inputType);
 

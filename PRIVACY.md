@@ -11,6 +11,10 @@ What stays on your phone, inside the keyboard's own storage:
   delete it in Settings → Preferences ("Learn my favourite words", "Forget my favourite words")
 - With "Writing about yourself" on "Prefer not to say": how often you wrote `я зробив` and how often `я зробила` (or
   `zrobiłem` / `zrobiłam`). Two numbers in the same list, so they go with it
+- Commands in terminals: how often you used which one, `git` or `git commit`, if it's in the keyboard's own list. Nothing
+  else of what you type there: no names, no files, no passwords. It's a list like the favourite words, with the same switches.
+  What you've typed on the current line is only kept in memory, until you press Enter or go to another app
+- The apps you've switched commands on in yourself, if they look like a terminal
 - Your settings
 - A crash report if the keyboard crashed. Only you see it, and it's gone once you've looked at it. "Report"
   copies it and opens this project's GitHub page in your browser, where you decide what to send
@@ -39,7 +43,9 @@ SHA-256), and nothing you type is ever added to them.
 
 What the keyboard doesn't look at:
 
-- Password, e-mail address, web address and "no suggestions" fields
+- Password, e-mail address, web address and "no suggestions" fields, except for terminals: there it compares the line
+  you're typing with its list of commands. A terminal doesn't tell keyboards when it asks for a password. So after `sudo`, `ssh` and
+  the like there are no suggestions for one line and that line isn't counted
 - Fields where an app asks keyboards not to learn, like private browser tabs: you get suggestions
   there but nothing is counted
 - Anything while private mode is on (the button at the left of the bar): the same, everywhere, until you

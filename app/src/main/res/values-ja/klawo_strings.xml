@@ -145,4 +145,12 @@
     <string name="klawo_private_on">プライベートモード：今入力している内容は学習されません</string>
     <string name="klawo_private_off">プライベートモードをオフにしました：再び学習します</string>
     <string name="klawo_private_app">このアプリはプライベート入力を求めています：ここでは何も学習されません</string>
+    <string name="klawo_pref_commands">ターミナルのコマンド</string>
+    <string name="klawo_pref_commands_summary">%s\nSmoothieSSH、Termux、ConnectBot などのアプリでは、バーに systemctl や git commit などのコマンドの候補が表示されます。タップしたときだけ入力されます。</string>
+    <string name="klawo_pref_commands_in_text">ほかのアプリでもコマンドを使う</string>
+    <string name="klawo_pref_commands_in_text_summary">cp や wget などのコマンドが自動修正されなくなり、バーの &gt;_ ボタンを押すと、どこで入力していてもコマンドの候補が表示されます。</string>
+    <string name="klawo_commands">コマンド</string>
+    <string name="klawo_commands_on">コマンドがオン: %s</string>
+    <string name="klawo_commands_off">コマンドがオフ</string>
+    <string name="klawo_commands_password">パスワードかもしれないため、候補なし</string>
 </resources>

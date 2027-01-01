@@ -145,4 +145,12 @@
     <string name="klawo_private_on">Soukromý režim: co teď píšete, se neučí</string>
     <string name="klawo_private_off">Soukromý režim vypnut: klávesnice se zase učí</string>
     <string name="klawo_private_app">Tato aplikace požádala o soukromé psaní: nic se tu neučí</string>
+    <string name="klawo_pref_commands">Příkazy v terminálech</string>
+    <string name="klawo_pref_commands_summary">%s\nV aplikacích jako SmoothieSSH, Termux nebo ConnectBot lišta navrhuje příkazy, například systemctl nebo git commit. Napíšou se, jen když na ně klepnete.</string>
+    <string name="klawo_pref_commands_in_text">Příkazy i v jiných aplikacích</string>
+    <string name="klawo_pref_commands_in_text_summary">Příkazy jako cp nebo wget se tam už neopravují a tlačítko &gt;_ na liště je navrhuje všude, kde píšete.</string>
+    <string name="klawo_commands">Příkazy</string>
+    <string name="klawo_commands_on">Příkazy zapnuty: %s</string>
+    <string name="klawo_commands_off">Příkazy vypnuty</string>
+    <string name="klawo_commands_password">Možná heslo: bez návrhů</string>
 </resources>

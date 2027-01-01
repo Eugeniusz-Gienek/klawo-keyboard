@@ -88,6 +88,13 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String YOU_HE = "he";
     public static final String YOU_SHE = "she";
     public static final String YOU_THEY = "they";
+    // the commands of which system the bar suggests in terminals: one of Commands.LINUX..., or off
+    public static final String PREF_COMMANDS = "pref_commands";
+    public static final String COMMANDS_OFF = "off";
+    // ...and in other apps, with a button
+    public static final String PREF_COMMANDS_IN_TEXT = "pref_commands_in_text";
+    // apps you've switched them on in, and that seem to have a terminal
+    public static final String PREF_TERMINAL_APPS = "pref_terminal_apps";
     // nothing typed is learned while this is on, until you switch it off again
     public static final String PREF_PRIVATE = "pref_private";
 

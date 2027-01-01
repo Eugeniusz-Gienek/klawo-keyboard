@@ -32,4 +32,18 @@
         <item>she</item>
         <item>they</item>
     </string-array>
+    <string-array name="klawo_commands_entries">
+        <item>Linux</item>
+        <item>macOS</item>
+        <item>Windows</item>
+        <item>Android (adb shell)</item>
+        <item>@string/klawo_language_detection_off</item>
+    </string-array>
+    <string-array name="klawo_commands_values" translatable="false">
+        <item>linux</item>
+        <item>macos</item>
+        <item>windows</item>
+        <item>android</item>
+        <item>off</item>
+    </string-array>
 </resources>

@@ -152,6 +152,29 @@ everything else work as usual, but no favourite words are counted, nothing about
 steadier typing. It stays on until you tap it again, also in other apps and after a restart. Apps that ask for it, like
 private tabs in a browser, get the same without the button; it shows in colour there, too.
 
+## Commands
+
+`Commands.java`, `commands.txt`: 5,400 commands with their subcommands and options, made from the
+[tldr pages](https://github.com/tldr-pages/tldr) by `tools/commands.py`. About 380 are marked as common, by hand, and they come
+first. After that it's what you use most often. The line is taken apart like a shell would do it: only what's after the last
+`|`, `;` or `&&` counts, `sudo`, `env`, `xargs` and so on are skipped with their options. Then it goes down the tree, `docker` →
+`compose` → `up`. As soon as there's something it doesn't know, a file name for example, it's quiet. If nothing starts with what
+you typed it offers what's one or two slips away, `sytemctl` → `systemctl`.
+
+`Terminals.java`: Android tells keyboards which app they are typing in. Most terminals also say that their field isn't for text
+(input type 0, some add flags), that's how the other fields in these apps stay ordinary ones. Some pretend to be a text field,
+but then they can't say where the cursor is or what's in it, because they draw all of that themselves. For apps nobody has
+told the keyboard about there's the `>_` button, if "Commands in other apps too" is on. It's remembered for fields of that kind.
+
+`TypedLine.java`: terminals don't tell keyboards what's on the screen, so all it has is what you've typed since the
+last Enter. If you move the cursor or press Tab on the keyboard it doesn't know any more and waits for the next Enter. Keys
+that the app has itself, like Ctrl or the arrows, go unnoticed. After `sudo` (if it's the first one in 5 minutes), `su`, `ssh`,
+`passwd` and a few more the next line may be a password: no suggestions, and it isn't counted.
+
+In other apps commands that autocorrect would change (`cp` → `up`, `htop` → `stop`, and in Polish `node` → `noce`) stay as they are
+with that setting, if they are common ones. Four are more often slips of other words (`aws`, `qm`, `nl`, `bg`), they
+need to be used in a terminal first. The spell checker knows them as well.
+
 ## Touches
 
 `PointerTracker.java`, `SteadyTouch.java`, `PowerSource.java`. Electrical noise from a charger does three

@@ -19,8 +19,11 @@ package rkr.simplekeyboard.inputmethod.latin.suggest;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.InputConnection;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -46,6 +49,7 @@ import rkr.simplekeyboard.inputmethod.latin.Subtype;
 import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 import rkr.simplekeyboard.inputmethod.latin.settings.SettingsValues;
+import rkr.simplekeyboard.inputmethod.latin.utils.InputTypeUtils;
 import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
 
 /**
@@ -60,6 +64,9 @@ import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
  * tap "Add". Words the keyboard knows are counted (see {@link WordCounts}), unless you turn that
  * off. In password, e-mail, URL and "no suggestions" fields the strip is hidden and nothing is
  * looked at; where an app asks keyboards not to learn (private tabs), nothing is counted.
+ *
+ * In terminals (or where you ask for it) the bar suggests commands instead, see {@link Commands}, and everything else is
+ * off: nothing is changed there, and only commands from that list are counted, because a password looks like anything else.
  */
 public final class SuggestionsController implements SuggestionStripView.Listener, PointerTracker.KeyChooser {
     private static final String CLOSING_PUNCTUATION = ".,!?:;)";
@@ -80,6 +87,10 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private static final int WAY_BACK_WORDS = 4;
     // a word counts once this many more followed: by then it's not going to be corrected
     private static final int WORDS_BEFORE_COUNTING = 3;
+    // that's how many fit on the bar
+    private static final int COMMANDS = 3;
+    // what the backspace key sends to a shell
+    private static final char BACKSPACE = 0x7f;
 
     private final LatinIME mIme;
     private final RichInputConnection mConnection;
@@ -89,6 +100,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private boolean mFieldAllowsAutoCorrect;
     private String mLang;
     private Locale mLocale = Locale.ROOT;
+    private Locale mLayoutLocale = Locale.ROOT;
 
     // last autocorrection, so the next backspace can undo it
     private String mUndoOriginal;
@@ -168,6 +180,19 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private String mCounted2;
     private final Deque<FinishedWord> mFinishedWords = new ArrayDeque<>();
 
+    // commands on the bar instead of words
+    private boolean mCommandMode;
+    private boolean mCommandButton;
+    private boolean mCommandsInText;
+    private boolean mTerminal; // doesn't tell what's on the screen, so only what's typed is known
+    private final TypedLine mLine = new TypedLine();
+    private String mApp = "";
+    private boolean mKnownTerminal;
+    private final Set<String> mPaused = new HashSet<>(); // terminals you've switched them off in, until the keyboard restarts
+    private String mCommandsHere; // the app you've switched them on in, until you go to another one
+    private boolean mMessageStays; // until the next key
+    private int mTypedCommand; // how long the word is that a picked command replaces
+
     public SuggestionsController(final LatinIME ime, final RichInputConnection connection) {
         mIme = ime;
         mConnection = connection;
@@ -183,6 +208,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         strip.setListener(this);
         applyColors();
         strip.setPrivate(mPrivate || mFieldIsPrivate);
+        strip.setCommands(mCommandMode);
         refreshVisibility();
     }
 
@@ -228,9 +254,11 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mLearnYou = Settings.YOU_UNSAID.equals(settings.mYou);
         dictionaries().setYou(settings.mYou);
         mCounted1 = mCounted2 = null;
+        mMessageStays = false;
         updateLearning();
         dictionaries().setUseWordCounts(settings.mWordCounts);
         dictionaries().setSwear(settings.mSwearWords);
+        startCommands(settings, attrs);
         setLanguage(layoutLocale);
     }
 
@@ -271,13 +299,15 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mWayBack = null;
         mOfferedWord = null;
         mSpaceFromPick = false;
+        if (mTerminal) dictionaries().saveWordCounts(DictionaryManager.COMMANDS);
         if (mStrip != null) mStrip.clear();
     }
 
     /** The active layout changed: suggestions follow its language only. */
     public void setLanguage(final Locale locale) {
         clearHint();
-        mLang = mFieldAllowsSuggestions ? Languages.of(locale.toString()) : null;
+        mLayoutLocale = locale;
+        mLang = mFieldAllowsSuggestions && !mCommandMode ? Languages.of(locale.toString()) : null;
         mLocale = mLang != null ? new Locale(mLang) : Locale.ROOT;
         if (mLang != null && dictionaries().getIfLoaded(mLang) == null) {
             dictionaries().load(mLang, this::update);
@@ -294,7 +324,9 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     }
 
     private void refreshVisibility() {
-        if (mStrip != null) mStrip.setVisibility(mLang != null ? View.VISIBLE : View.GONE);
+        if (mStrip == null) return;
+        mStrip.showButtons(mLang != null || mCommandMode, mCommandButton);
+        mStrip.setVisibility(mLang != null || mCommandButton ? View.VISIBLE : View.GONE);
     }
 
     private Suggester suggester() {
@@ -405,7 +437,16 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     /** Recomputes the strip for the word before the cursor. */
     public void update() {
-        if (mStrip == null || mLang == null) return;
+        if (mMessageStays) return;
+        if (mStrip == null) return;
+        if (mCommandMode) {
+            updateCommands();
+            return;
+        }
+        if (mLang == null) {
+            mStrip.clear();
+            return;
+        }
         final Suggester s = suggester();
         final String word = s == null ? "" : currentWord();
         checkFinishedWords();
@@ -423,7 +464,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         }
         mOfferedWord = null;
         final Suggester.Result r = suggest(s, word);
-        final boolean autoAllowed = mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word))
+        final boolean autoAllowed = mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word)) && !isCommand(word)
                 && !isShouted(word) && !hasInnerCapital(word) && (word.equals("Ps") || !looksLikeName(word)) && !isUnit(word);
         mStrip.showSuggestions(word, r.suggestions,
                 autoAllowed && !isForeignWord(word, r.autoCorrection) && !isQuoted(word, r.autoCorrection)
@@ -455,6 +496,195 @@ public final class SuggestionsController implements SuggestionStripView.Listener
                     "✓ " + mHint.typed, this::onHintDismissed);
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    private void startCommands(final SettingsValues settings, final InputAttributes attrs) {
+        final EditorInfo field = mIme.getCurrentInputEditorInfo();
+        final String app = field == null || field.packageName == null ? "" : field.packageName;
+        final boolean on = settings.mShowSuggestions && attrs != null && !app.isEmpty()
+                && !Settings.COMMANDS_OFF.equals(settings.mCommands);
+        final boolean terminal = on && (attrs.mIsRaw || isDrawn(field, Terminals.isOne(app) || ownTerminals().contains(app)));
+        if (!app.equals(mApp)) {
+            mCommandsHere = null;
+            mLine.clear();
+        }
+        mApp = app;
+        mCommandsInText = on && settings.mCommandsInText;
+        mKnownTerminal = terminal && (Terminals.isOne(app) || ownTerminals().contains(app));
+        mCommandButton = mKnownTerminal || (mCommandsInText && (terminal || attrs.mShouldShowSuggestions || attrs.mIsPlain));
+        mTerminal = terminal && mCommandButton;
+        if (!mTerminal) mLine.clear();
+        mCommandMode = mKnownTerminal ? !mPaused.contains(app) : mCommandButton && app.equals(mCommandsHere);
+        dictionaries().setCommands(mKnownTerminal || mCommandsInText ? settings.mCommands : Settings.COMMANDS_OFF, this::update);
+        if (mStrip != null) mStrip.setCommands(mCommandMode);
+    }
+
+    /**
+     * Some terminals say they are a text field, a visible password for example, so that keyboards leave them alone. But
+     * they draw what's in them by themselves: real text fields can say where their cursor is, and what they contain.
+     *
+     * @param ask in an app with a terminal it's worth asking, that takes a moment
+     */
+    private boolean isDrawn(final EditorInfo field, final boolean ask) {
+        if ((field.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
+                || InputTypeUtils.isPasswordInputType(field.inputType)) return false;
+        if (field.initialSelStart < 0) {
+            return ask || (field.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                    || InputTypeUtils.isVisiblePasswordInputType(field.inputType);
+        }
+        final InputConnection connection = ask ? mIme.getCurrentInputConnection() : null;
+        return connection != null && connection.getExtractedText(new ExtractedTextRequest(), 0) == null;
+    }
+
+    /** Apps with a terminal that only you know of. */
+    private Set<String> ownTerminals() {
+        return PreferenceManagerCompat.getDeviceSharedPreferences(mIme).getStringSet(Settings.PREF_TERMINAL_APPS, new HashSet<>());
+    }
+
+    /** No capital letters by themselves, then. */
+    public boolean suggestsCommands() {
+        return mCommandMode;
+    }
+
+    @Override
+    public void onCommandsToggled() {
+        if (mStrip == null || !mCommandButton) return;
+        mMessageStays = false;
+        mCommandMode = !mCommandMode;
+        if (mCommandMode) {
+            mPaused.remove(mApp);
+            mCommandsHere = mApp;
+        } else {
+            mPaused.add(mApp);
+            mCommandsHere = null;
+        }
+        if (mTerminal && !Terminals.isOne(mApp)) { // remember this app
+            final Set<String> own = new HashSet<>(ownTerminals());
+            if (mCommandMode ? own.add(mApp) : own.remove(mApp)) {
+                PreferenceManagerCompat.getDeviceSharedPreferences(mIme).edit().putStringSet(Settings.PREF_TERMINAL_APPS, own).apply();
+            }
+        }
+        countFinishedWords(0);
+        clearUndo();
+        clearSecondLook();
+        mOfferedWord = null;
+        mSpaceFromPick = false;
+        mStrip.setCommands(mCommandMode);
+        setLanguage(mLayoutLocale);
+        mMessageStays = true;
+        mStrip.showMessage(mCommandMode ? mIme.getString(R.string.klawo_commands_on, nameOfSystem())
+                : mIme.getString(R.string.klawo_commands_off));
+        mIme.mHandler.postUpdateShiftState();
+    }
+
+    private String nameOfSystem() {
+        final String system = PreferenceManagerCompat.getDeviceSharedPreferences(mIme).getString(Settings.PREF_COMMANDS, Commands.LINUX);
+        final String[] values = mIme.getResources().getStringArray(R.array.klawo_commands_values);
+        final int i = Arrays.asList(values).indexOf(system);
+        return i < 0 ? system : mIme.getResources().getStringArray(R.array.klawo_commands_entries)[i];
+    }
+
+    /** wget isn't a slip of "get" if you write about commands. */
+    private boolean isCommand(final String word) {
+        final Commands c = mCommandsInText ? dictionaries().getCommands() : null;
+        return c != null && c.isMeant(word);
+    }
+
+    private void updateCommands() {
+        final Commands c = dictionaries().getCommands();
+        mTypedCommand = 0;
+        if (mTerminal && mLine.maybePassword()) {
+            mStrip.showMessage(mIme.getString(R.string.klawo_commands_password));
+            return;
+        }
+        final String line = mTerminal ? mLine.get() : lineBeforeCursor();
+        final Commands.Result r = c == null || line == null ? Commands.Result.NOTHING
+                : mTerminal ? c.suggest(line, COMMANDS) : c.suggestInText(line, COMMANDS);
+        mTypedCommand = r.typed;
+        mStrip.showCommands(r.words);
+    }
+
+    /** What's on this line up to the cursor; null if that's in the middle of a word. */
+    private String lineBeforeCursor() {
+        final String before = mConnection.getTextBeforeCursor();
+        final String after = mConnection.getTextAfterCursor();
+        if (before == null || mConnection.hasSelection()
+                || (after != null && !after.isEmpty() && !Character.isWhitespace(after.charAt(0)))) return null;
+        final String line = before.substring(before.lastIndexOf('\n') + 1);
+        return line.substring(Math.max(0, line.length() - HINT_TEXT));
+    }
+
+    @Override
+    public void onCommandPicked(final String command) {
+        final int typed = mTypedCommand;
+        mTypedCommand = 0;
+        // --file= goes on right there
+        final String space = command.endsWith("=") ? "" : " ";
+        if (mTerminal) {
+            final String line = mLine.get();
+            if (line == null || line.length() < typed) return;
+            final String word = line.substring(line.length() - typed);
+            // in a terminal every letter counts as a key press, so only what's missing
+            final boolean goesOn = command.startsWith(word);
+            final String rest = (goesOn ? command.substring(typed) : command) + space;
+            final StringBuilder keys = new StringBuilder();
+            // backspaces as a part of the text: real ones take another way, and arrive after it
+            for (int i = 0; !goesOn && i < typed; i++) keys.append(BACKSPACE);
+            mConnection.commitText(keys.append(rest), 1);
+            if (!goesOn) mLine.delete(typed);
+            typedInTerminal(rest);
+        } else {
+            mConnection.beginBatchEdit();
+            if (typed > 0) mConnection.deleteTextBeforeCursor(typed);
+            mConnection.commitText(command + space, 1);
+            mConnection.endBatchEdit();
+            mSpaceFromPick = !space.isEmpty();
+        }
+        update();
+        mIme.mHandler.postUpdateShiftState();
+    }
+
+    private void onTerminalKey(final int code) {
+        if (code == Constants.CODE_DELETE) {
+            mLine.delete(1);
+        } else if (code > 0) {
+            countCommands(mLine.type(code, SystemClock.elapsedRealtime()));
+        }
+    }
+
+    private void typedInTerminal(final String text) {
+        final long now = SystemClock.elapsedRealtime();
+        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
+            countCommands(mLine.type(text.codePointAt(i), now));
+        }
+    }
+
+    /** Only what's in the list of commands, and nothing else of that line. */
+    private void countCommands(final String line) {
+        final Commands c = line == null || !mCommandMode || !mWordCountsOn || mPrivate || mFieldIsPrivate ? null
+                : dictionaries().getCommands();
+        final WordCounts counts = c == null ? null : dictionaries().getWordCounts(DictionaryManager.COMMANDS);
+        if (counts == null) return;
+        for (String used : c.usedIn(line)) counts.add(used);
+    }
+
+    /** Several letters at once: pasted, or from a key that has them. */
+    public void onText(final String text) {
+        mMessageStays = false;
+        if (mTerminal) typedInTerminal(text);
+    }
+
+    /** The cursor was moved by swiping over the space bar. */
+    public void onCursorMoved() {
+        if (mTerminal) mLine.cursorMoved();
+    }
+
+    /** That many letters were deleted by swiping over the delete key. */
+    public void onDeleted(final int howMany) {
+        if (mTerminal) mLine.delete(howMany);
+        if (mCommandMode) update();
     }
 
     // ------------------------------------------------------------------ which language is this?
@@ -573,7 +803,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     // ------------------------------------------------------------------ counting your words
 
     private void finished(final String word, final boolean yours, final double[] taps) {
-        if (!mLearning || word.isEmpty()) return;
+        if (!mLearning || word.isEmpty() || mLang == null) return;
         final int space = word.indexOf(' ');
         if (space > 0) { // two words, the space between them was lost
             finished(word.substring(0, space), yours, null);
@@ -656,7 +886,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mHintText = text;
         mHint = null;
         for (ContextChecker.Hint h : c.checkLast(text, HINT_WORDS)) {
-            if (mDismissedHints.contains(hintKey(h)) || mKeptAsTyped.contains(lower(h.typed))) continue;
+            if (mDismissedHints.contains(hintKey(h)) || mKeptAsTyped.contains(lower(h.typed)) || isCommand(h.typed)) continue;
             if (mHint == null || h.score > mHint.score) mHint = h;
         }
     }
@@ -743,6 +973,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     /** A key was pressed, there; called before anything happens to the text. */
     public void onKey(final int code, final int x, final int y, final Keyboard keyboard) {
+        mMessageStays = false;
+        if (mTerminal) onTerminalKey(code);
         if (mLang == null) return;
         if (code == Constants.CODE_DELETE) {
             mTouches.removeLast();
@@ -934,7 +1166,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
             }
             return; // a picked word is never autocorrected
         }
-        if (mFieldAllowsSuggestions && !mConnection.hasSelection()
+        if (mLang != null && !mConnection.hasSelection()
                 && closesBracket(codePoint, mConnection.getTextBeforeCursor())) {
             mConnection.deleteTextBeforeCursor(1); // (the last word )
             return;
@@ -958,7 +1190,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     /** May the keyboard change this word, the one before the cursor? Not a name, not a word you insisted on... */
     private boolean mayChange(final String word) {
-        return mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word)) && !isShouted(word)
+        return mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word)) && !isCommand(word) && !isShouted(word)
                 && !hasInnerCapital(word) && !looksLikeName(word) && !isUnit(word) && !isQuoted(word, word);
     }
 
@@ -1076,7 +1308,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         final Suggester s = suggester();
         if (s == null) return null;
         final String word = currentWord();
-        if (word.isEmpty() || mKeptAsTyped.contains(lower(word)) || isShouted(word) || hasInnerCapital(word)
+        if (word.isEmpty() || mKeptAsTyped.contains(lower(word)) || isCommand(word) || isShouted(word) || hasInnerCapital(word)
                 || (looksLikeName(word) && !word.equals("Ps")) || isUnit(word)) {
             return null;
         }

@@ -16,6 +16,7 @@
 
 package rkr.simplekeyboard.inputmethod.latin.suggest;
 
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.service.textservice.SpellCheckerService;
 import android.view.textservice.SentenceSuggestionsInfo;
@@ -162,13 +163,24 @@ public final class KlawoSpellCheckerService extends SpellCheckerService {
             }
             final MultiLanguageSpellCheck.Verdict v =
                     MultiLanguageSpellCheck.check(word, mSuggesters, Math.min(Math.max(limit, 1), 5));
-            if (v.known) {
+            if (v.known || isCommand(word)) {
                 return new SuggestionsInfo(SuggestionsInfo.RESULT_ATTR_IN_THE_DICTIONARY, new String[0], cookie, sequence);
             }
             final int attrs = SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO
                     | (v.suggestions.isEmpty() ? 0 : SuggestionsInfo.RESULT_ATTR_HAS_RECOMMENDED_SUGGESTIONS);
             return new SuggestionsInfo(attrs, v.suggestions.toArray(new String[0]), cookie, sequence);
         }
+    }
+
+    /** wget and the like, if you write about commands. */
+    private boolean isCommand(final String word) {
+        final SharedPreferences prefs = PreferenceManagerCompat.getDeviceSharedPreferences(this);
+        final String system = prefs.getString(Settings.PREF_COMMANDS, Commands.LINUX);
+        if (!prefs.getBoolean(Settings.PREF_COMMANDS_IN_TEXT, false) || Settings.COMMANDS_OFF.equals(system)) return false;
+        final DictionaryManager dm = DictionaryManager.getInstance(this);
+        final Commands c = dm.getCommands();
+        if (c == null) dm.setCommands(system, null); // there for the next word
+        return c != null && c.isMeant(word);
     }
 
     private static boolean isApostrophe(final char c) {

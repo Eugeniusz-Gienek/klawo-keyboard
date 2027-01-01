@@ -145,4 +145,12 @@
     <string name="klawo_private_on">Приватний режим: те, що ви зараз набираєте, не запам\'ятовується</string>
     <string name="klawo_private_off">Приватний режим вимкнено: клавіатура знову вчиться</string>
     <string name="klawo_private_app">Цей застосунок попросив приватного набору: тут нічого не запам\'ятовується</string>
+    <string name="klawo_pref_commands">Команди в терміналах</string>
+    <string name="klawo_pref_commands_summary">%s\nУ застосунках на кшталт SmoothieSSH, Termux чи ConnectBot панель підказує команди, наприклад systemctl або git commit. Вони вводяться, лише якщо ви їх торкнетеся.</string>
+    <string name="klawo_pref_commands_in_text">Команди й в інших застосунках</string>
+    <string name="klawo_pref_commands_in_text_summary">Команди на кшталт cp чи wget там більше не виправляються, а кнопка &gt;_ на панелі підказує їх усюди, де ви пишете.</string>
+    <string name="klawo_commands">Команди</string>
+    <string name="klawo_commands_on">Команди ввімкнено: %s</string>
+    <string name="klawo_commands_off">Команди вимкнено</string>
+    <string name="klawo_commands_password">Можливо, це пароль: без підказок</string>
 </resources>

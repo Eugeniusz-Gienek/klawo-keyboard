@@ -145,4 +145,12 @@
     <string name="klawo_private_on">Tryb prywatny: to, co teraz piszesz, nie jest zapamiętywane</string>
     <string name="klawo_private_off">Tryb prywatny wyłączony: klawiatura znowu się uczy</string>
     <string name="klawo_private_app">Ta aplikacja poprosiła o prywatne pisanie: nic nie jest tu zapamiętywane</string>
+    <string name="klawo_pref_commands">Polecenia w terminalach</string>
+    <string name="klawo_pref_commands_summary">%s\nW aplikacjach takich jak SmoothieSSH, Termux czy ConnectBot pasek podpowiada polecenia, na przykład systemctl albo git commit. Wpisują się tylko wtedy, gdy je dotkniesz.</string>
+    <string name="klawo_pref_commands_in_text">Polecenia także w innych aplikacjach</string>
+    <string name="klawo_pref_commands_in_text_summary">Polecenia takie jak cp czy wget nie są tam już poprawiane, a przycisk &gt;_ na pasku podpowiada je wszędzie, gdzie piszesz.</string>
+    <string name="klawo_commands">Polecenia</string>
+    <string name="klawo_commands_on">Polecenia włączone: %s</string>
+    <string name="klawo_commands_off">Polecenia wyłączone</string>
+    <string name="klawo_commands_password">To może być hasło: bez podpowiedzi</string>
 </resources>

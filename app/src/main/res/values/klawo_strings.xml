@@ -149,4 +149,12 @@
     <string name="klawo_private_on">Private mode: nothing you type is learned now</string>
     <string name="klawo_private_off">Private mode off: learning again</string>
     <string name="klawo_private_app">This app asked for private typing: nothing is learned here</string>
+    <string name="klawo_pref_commands">Commands in terminals</string>
+    <string name="klawo_pref_commands_summary">%s\nIn apps like SmoothieSSH, Termux or ConnectBot the bar suggests commands, like systemctl or git commit. They are only typed if you tap them.</string>
+    <string name="klawo_pref_commands_in_text">Commands in other apps too</string>
+    <string name="klawo_pref_commands_in_text_summary">Commands like cp or wget aren\'t corrected there any more, and the &gt;_ button on the bar suggests them wherever you write.</string>
+    <string name="klawo_commands">Commands</string>
+    <string name="klawo_commands_on">Commands on: %s</string>
+    <string name="klawo_commands_off">Commands off</string>
+    <string name="klawo_commands_password">Maybe a password: no suggestions</string>
 </resources>

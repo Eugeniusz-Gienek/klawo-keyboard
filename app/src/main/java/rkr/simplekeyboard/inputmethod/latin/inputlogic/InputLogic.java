@@ -394,7 +394,7 @@ public final class InputLogic {
      */
     public int getCurrentAutoCapsState(final SettingsValues settingsValues,
                                        final String layoutSetName) {
-        if (!settingsValues.mAutoCap || !layoutUsesAutoCaps(layoutSetName)) {
+        if (!settingsValues.mAutoCap || !layoutUsesAutoCaps(layoutSetName) || mLatinIME.mSuggestions.suggestsCommands()) {
             return Constants.TextUtils.CAP_MODE_OFF;
         }
 

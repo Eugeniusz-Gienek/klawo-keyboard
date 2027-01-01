@@ -145,4 +145,12 @@
     <string name="klawo_private_on">Privater Modus: was du jetzt tippst, wird nicht gelernt</string>
     <string name="klawo_private_off">Privater Modus aus: die Tastatur lernt wieder</string>
     <string name="klawo_private_app">Diese App hat um privates Tippen gebeten: hier wird nichts gelernt</string>
+    <string name="klawo_pref_commands">Befehle in Terminals</string>
+    <string name="klawo_pref_commands_summary">%s\nIn Apps wie SmoothieSSH, Termux oder ConnectBot schlägt die Leiste Befehle vor, zum Beispiel systemctl oder git commit. Sie werden nur getippt, wenn du sie antippst.</string>
+    <string name="klawo_pref_commands_in_text">Befehle auch in anderen Apps</string>
+    <string name="klawo_pref_commands_in_text_summary">Befehle wie cp oder wget werden dort nicht mehr korrigiert, und die Taste &gt;_ in der Leiste schlägt sie überall vor, wo du schreibst.</string>
+    <string name="klawo_commands">Befehle</string>
+    <string name="klawo_commands_on">Befehle an: %s</string>
+    <string name="klawo_commands_off">Befehle aus</string>
+    <string name="klawo_commands_password">Vielleicht ein Passwort: keine Vorschläge</string>
 </resources>

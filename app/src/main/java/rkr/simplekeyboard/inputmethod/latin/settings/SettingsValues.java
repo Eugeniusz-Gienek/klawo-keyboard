@@ -26,6 +26,7 @@ import android.view.inputmethod.EditorInfo;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.latin.InputAttributes;
+import rkr.simplekeyboard.inputmethod.latin.suggest.Commands;
 
 // Non-final for testing via mock library.
 public class SettingsValues {
@@ -59,6 +60,8 @@ public class SettingsValues {
     public final boolean mSwearWords;
     public final String mYou;
     public final boolean mPrivate;
+    public final String mCommands;
+    public final boolean mCommandsInText;
 
     // From the input box
     public final InputAttributes mInputAttributes;
@@ -111,6 +114,8 @@ public class SettingsValues {
         mSwearWords = prefs.getBoolean(Settings.PREF_SWEAR_WORDS, false);
         mYou = prefs.getString(Settings.PREF_YOU, Settings.YOU_UNSAID);
         mPrivate = prefs.getBoolean(Settings.PREF_PRIVATE, false);
+        mCommands = prefs.getString(Settings.PREF_COMMANDS, Commands.LINUX);
+        mCommandsInText = prefs.getBoolean(Settings.PREF_COMMANDS_IN_TEXT, false);
     }
 
     public boolean isWordSeparator(final int code) {

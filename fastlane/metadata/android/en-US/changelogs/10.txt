@@ -1,0 +1,3 @@
+- In terminals (SmoothieSSH, JuiceSSH, Termux, ConnectBot...) the bar suggests commands: sys → systemctl, then re → restart. Only if you tap them
+- For Linux, macOS, Windows or Android, see Settings → Preferences
+- New there: "Commands in other apps too". Then cp, wget and the like aren't corrected any more and a button on the bar suggests commands wherever you write

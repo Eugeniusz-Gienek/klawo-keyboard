@@ -13,6 +13,10 @@ Ukrainian: OpenSubtitles 2024 and ParaCrawl 9 (https://paracrawl.eu, CC0).
 OpenSubtitles 2018 and 2024 from OPUS,
 https://opus.nlpl.eu/OpenSubtitles, originally from http://www.opensubtitles.org/
 
+**Commands** (`assets/commands.txt`): names, subcommands and options from the tldr pages by the tldr-pages team and
+contributors, https://github.com/tldr-pages/tldr, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced to a list,
+sorted by how common they are and with a few added.
+
 **Which words are right**: spelling dictionaries, all from
 https://github.com/LibreOffice/dictionaries except the Finnish one. In some languages they also gave
 the word forms that no text had. Where several licences are listed, any of them can be chosen.

@@ -56,6 +56,9 @@ import rkr.simplekeyboard.inputmethod.latin.settings.Settings;
 public final class DictionaryManager {
     private static final String TAG = "DictionaryManager";
 
+    /** The list of counts for commands in terminals, next to those of the languages. */
+    public static final String COMMANDS = "commands";
+
     private static DictionaryManager sInstance;
 
     public static synchronized DictionaryManager getInstance(final Context context) {
@@ -89,6 +92,8 @@ public final class DictionaryManager {
     private final Map<String, GrammarModel> mGrammarModels = new HashMap<>();
     private final Map<Suggester, ContextChecker> mCheckers = new WeakHashMap<>();
     private final Set<String> mLoading = new HashSet<>();
+    private Commands mCommands;
+    private String mCommandSystem = Settings.COMMANDS_OFF;
 
     private DictionaryManager(final Context context) {
         mContext = context;
@@ -160,10 +165,42 @@ public final class DictionaryManager {
         if (c != null) mLoader.execute(c::save);
     }
 
+    /** Everything there are counts for. */
+    static List<String> counted() {
+        final List<String> all = new ArrayList<>(Languages.ALL);
+        all.add(COMMANDS);
+        return all;
+    }
+
+    /** The commands of which system? One of Commands.LINUX..., or Settings.COMMANDS_OFF to have none in memory. */
+    public synchronized void setCommands(final String system, final Runnable onLoaded) {
+        if (system.equals(mCommandSystem)) return;
+        mCommandSystem = system;
+        mCommands = null;
+        if (Settings.COMMANDS_OFF.equals(system)) return;
+        mLoader.execute(() -> {
+            try (InputStream in = mContext.getAssets().open("commands.txt")) {
+                final Commands c = Commands.read(in, system);
+                synchronized (DictionaryManager.this) {
+                    if (system.equals(mCommandSystem)) mCommands = c;
+                }
+            } catch (IOException | IllegalArgumentException e) {
+                Log.e(TAG, "Can't load the commands", e); // everything else still works
+            }
+            if (onLoaded != null) mMain.post(onLoaded);
+        });
+    }
+
+    /** Null if they are off, or not in memory yet. */
+    public synchronized Commands getCommands() {
+        if (mCommands != null) mCommands.setCounts(mUseWordCounts ? getWordCounts(COMMANDS) : null);
+        return mCommands;
+    }
+
     /** How many different words were counted, in all languages. */
     public int countedWords() {
         int n = 0;
-        for (String lang : Languages.ALL) {
+        for (String lang : counted()) {
             final WordCounts c = getWordCounts(lang);
             if (c != null) n += c.size();
         }
@@ -171,7 +208,7 @@ public final class DictionaryManager {
     }
 
     public void forgetWordCounts() {
-        for (String lang : Languages.ALL) {
+        for (String lang : counted()) {
             final WordCounts c = getWordCounts(lang);
             if (c != null) c.clear();
         }

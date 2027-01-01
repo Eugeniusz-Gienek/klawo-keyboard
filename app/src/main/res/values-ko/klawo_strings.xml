@@ -145,4 +145,12 @@
     <string name="klawo_private_on">비공개 모드: 지금 입력하는 내용은 학습하지 않습니다</string>
     <string name="klawo_private_off">비공개 모드 해제: 다시 학습합니다</string>
     <string name="klawo_private_app">이 앱이 비공개 입력을 요청했습니다: 여기서는 아무것도 학습하지 않습니다</string>
+    <string name="klawo_pref_commands">터미널 명령어</string>
+    <string name="klawo_pref_commands_summary">%s\nSmoothieSSH, Termux, ConnectBot 같은 앱에서는 추천 막대에 systemctl이나 git commit 같은 명령어를 추천합니다. 탭할 때만 입력됩니다.</string>
+    <string name="klawo_pref_commands_in_text">다른 앱에서도 명령어 사용</string>
+    <string name="klawo_pref_commands_in_text_summary">cp나 wget 같은 명령어를 더 이상 고치지 않고, 추천 막대의 &gt;_ 버튼을 누르면 어디서든 명령어를 추천합니다.</string>
+    <string name="klawo_commands">명령어</string>
+    <string name="klawo_commands_on">명령어 켜짐: %s</string>
+    <string name="klawo_commands_off">명령어 꺼짐</string>
+    <string name="klawo_commands_password">비밀번호일 수 있음: 추천 없음</string>
 </resources>

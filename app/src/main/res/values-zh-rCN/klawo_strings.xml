@@ -145,4 +145,12 @@
     <string name="klawo_private_on">隐私模式：现在输入的内容不会被学习</string>
     <string name="klawo_private_off">隐私模式已关闭：重新开始学习</string>
     <string name="klawo_private_app">此应用要求隐私输入：这里不会学习任何内容</string>
+    <string name="klawo_pref_commands">终端中的命令</string>
+    <string name="klawo_pref_commands_summary">%s\n在 SmoothieSSH、Termux 或 ConnectBot 等应用中，建议栏会建议命令，例如 systemctl 或 git commit。只有点按后才会输入。</string>
+    <string name="klawo_pref_commands_in_text">在其他应用中也使用命令</string>
+    <string name="klawo_pref_commands_in_text_summary">cp 或 wget 之类的命令在其他应用中不再被纠正，建议栏上的 &gt;_ 按钮可在您输入的任何地方建议命令。</string>
+    <string name="klawo_commands">命令</string>
+    <string name="klawo_commands_on">命令已开启：%s</string>
+    <string name="klawo_commands_off">命令已关闭</string>
+    <string name="klawo_commands_password">可能是密码：不提供建议</string>
 </resources>
