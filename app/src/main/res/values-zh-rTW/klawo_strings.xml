@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">目前已統計的字詞：%1$d</string>
     <string name="klawo_forget_word_counts_question">要忘記每個字詞的使用次數嗎？你的個人字典不會改變。</string>
     <string name="klawo_forget">忘記</string>
+    <string name="klawo_pref_science">科學詞彙</string>
+    <string name="klawo_pref_science_summary">化學、物理、生物等領域的詞彙：以另一種顏色顯示在建議中，且不會被更正。dichloromethane 這類化合物名稱由各個部分組合而成。</string>
     <string name="klawo_pref_swear_words">建議粗俗用語</string>
     <string name="klawo_pref_swear_words_summary">關閉：你仍可輸入，鍵盤只是不會主動建議</string>
     <string name="klawo_swear_words_warning">鍵盤會在所有語言中建議並補全粗俗用語，也可能把打錯的字改成這類詞，甚至在你最意想不到的時候，例如傳訊息給主管時。針對族群的仇恨用語永遠不會被建議。</string>

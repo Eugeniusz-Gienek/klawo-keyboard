@@ -17,6 +17,13 @@ https://opus.nlpl.eu/OpenSubtitles, originally from http://www.opensubtitles.org
 contributors, https://github.com/tldr-pages/tldr, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced to a list,
 sorted by how common they are and with a few added.
 
+**Science words** (`assets/science/`): which ones are, in English, from Open English WordNet
+(https://github.com/globalwordnet/english-wordnet, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, based on Princeton
+WordNet) and the scientific word list by John Petrie, as in https://github.com/streetsidesoftware/cspell-dicts (MIT). In Polish from
+SGJP with Morfeusz 2 (http://sgjp.pl, BSD, see `SGJP.txt`) and the spelling dictionary below, in Ukrainian from the spelling
+dictionary below. In all three also names from Wikidata (https://www.wikidata.org, CC0). How common they are: wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq, CC BY-SA 4.0) for English
+and Polish, the same as above for Ukrainian. Changed: selected and sorted automatically, some words added.
+
 **Which words are right**: spelling dictionaries, all from
 https://github.com/LibreOffice/dictionaries except the Finnish one. In some languages they also gave
 the word forms that no text had. Where several licences are listed, any of them can be chosen.
@@ -53,5 +60,5 @@ the word forms that no text had. Where several licences are listed, any of them 
 | Turkish | hunspell-tr, Turkish Data Depository | MPL 2.0 |
 | Ukrainian | dict_uk, Andriy Rysin and others, https://github.com/brown-uk/dict_uk | MPL 1.1 |
 
-The full licence texts are in this folder. `SCOWL.txt`, `OpenTaal.txt` and `ispell-lt.txt` are the
-notices of the US English, Dutch and Lithuanian dictionaries.
+The full licence texts are in this folder. `SCOWL.txt`, `OpenTaal.txt`, `SGJP.txt` and `ispell-lt.txt` are the
+notices of the US English and Dutch dictionaries, SGJP and the Lithuanian dictionary.

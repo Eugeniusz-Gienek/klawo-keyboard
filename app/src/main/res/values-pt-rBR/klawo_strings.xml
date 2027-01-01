@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Palavras contadas até agora: %1$d</string>
     <string name="klawo_forget_word_counts_question">Esquecer quantas vezes você usou cada palavra? Seu dicionário pessoal não muda.</string>
     <string name="klawo_forget">Esquecer</string>
+    <string name="klawo_pref_science">Palavras científicas</string>
+    <string name="klawo_pref_science_summary">Química, física, biologia e mais: sugeridas em outra cor e nunca corrigidas. Nomes como diclorometano são montados a partir de suas partes.</string>
     <string name="klawo_pref_swear_words">Sugerir palavrões</string>
     <string name="klawo_pref_swear_words_summary">Desativado: você ainda pode digitá-los, o teclado só não os oferece</string>
     <string name="klawo_swear_words_warning">O teclado vai sugerir e completar palavrões em todos os idiomas e pode corrigir erros de digitação para eles, até quando você menos espera, como numa mensagem para o chefe. Ofensas de ódio nunca são sugeridas.</string>

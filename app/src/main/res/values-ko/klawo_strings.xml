@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">지금까지 센 단어: %1$d</string>
     <string name="klawo_forget_word_counts_question">단어별 사용 횟수를 잊을까요? 개인 사전은 그대로 유지됩니다.</string>
     <string name="klawo_forget">잊기</string>
+    <string name="klawo_pref_science">과학 용어</string>
+    <string name="klawo_pref_science_summary">화학, 물리학, 생물학 등의 용어를 다른 색으로 추천하고 자동으로 고치지 않습니다. dichloromethane 같은 화합물 이름은 부분을 이어서 만듭니다.</string>
     <string name="klawo_pref_swear_words">비속어 추천</string>
     <string name="klawo_pref_swear_words_summary">꺼짐: 직접 입력할 수는 있지만 키보드가 추천하지 않습니다</string>
     <string name="klawo_swear_words_warning">모든 언어에서 비속어를 추천하고 완성하며, 오타를 비속어로 고칠 수도 있습니다. 상사에게 보내는 메시지처럼 전혀 예상하지 못한 순간에도 나타날 수 있습니다. 혐오 표현은 추천하지 않습니다.</string>

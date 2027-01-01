@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">これまでに数えた単語：%1$d</string>
     <string name="klawo_forget_word_counts_question">各単語の使用回数を忘れますか？個人辞書はそのまま残ります。</string>
     <string name="klawo_forget">忘れる</string>
+    <string name="klawo_pref_science">科学用語</string>
+    <string name="klawo_pref_science_summary">化学、物理学、生物学などの用語を別の色で候補に表示し、自動修正しません。dichloromethane のような化合物名は部分から組み立てます。</string>
     <string name="klawo_pref_swear_words">下品な言葉も候補に出す</string>
     <string name="klawo_pref_swear_words_summary">オフ：入力はできますが、候補には出ません</string>
     <string name="klawo_swear_words_warning">すべての言語で下品な言葉が候補や補完に出て、入力ミスがそうした言葉に自動修正されることもあります。上司へのメッセージなど、思いがけない場面で出ることもあります。人を差別する言葉は候補に出ません。</string>

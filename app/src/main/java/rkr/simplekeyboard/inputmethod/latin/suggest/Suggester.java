@@ -20,9 +20,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Turns a typed word into suggestions and, when it's confident, an autocorrection.
@@ -41,6 +43,8 @@ public final class Suggester {
         public final List<String> suggestions;
         /** What pressing space would turn the word into, or null to leave it alone. */
         public final String autoCorrection;
+        /** Those of the suggestions that are science words: the bar shows them in another colour. */
+        Set<String> science = Collections.emptySet();
 
         Result(final String typed, final boolean typedKnown, final List<String> suggestions,
                 final String autoCorrection) {
@@ -95,6 +99,9 @@ public final class Suggester {
         WITHOUT_APOSTROPHE.put("shell", new Object[] {"she'll", 45f});
     }
     private static final int MIN_USES = 2;
+    // from this length on a slip in a science word is corrected, however rare the word is
+    private static final int LONG_SCIENCE = 7;
+    private static final int LONG_SCIENCE_FREQ = 40;
     // of two words somebody may have stretched, this one isn't worth offering
     private static final int MUCH_RARER = 25;
     private static final int SLIP_MARGIN = 10;
@@ -131,6 +138,7 @@ public final class Suggester {
     // HE, SHE or NOBODY if you said so in the settings; -1 to learn it from what you write
     private volatile int mYou = -1;
     private volatile boolean mSwear;
+    private volatile Science mScience; // null if you don't want any
 
     public Suggester(final String lang, final TrieDictionary dict, final UserDictionary user) {
         mLang = lang;
@@ -159,6 +167,29 @@ public final class Suggester {
         mSwear = swear;
     }
 
+    /** Chemistry, physics and so on, on top of the ordinary words; null for none. */
+    void setScience(final TrieDictionary words) {
+        mScience = words == null ? null : new Science(mLang, words, mDict);
+    }
+
+    /** A word from chemistry, physics..., if you turned them on. */
+    boolean isScience(final String lower) {
+        final Science science = mScience;
+        return science != null && science.isSpecial(lower);
+    }
+
+    /** 2,4,6- and the like: the word after it is part of a compound's name. */
+    boolean isLocant(final String before) {
+        final Science science = mScience;
+        return science != null && science.isLocant(lower(before));
+    }
+
+    /** How much these words, lowercase, sound like science: 0 if not at all. See suggest(). */
+    float scienceIn(final List<String> words) {
+        final Science science = mScience;
+        return science == null ? 0f : science.mood(words);
+    }
+
     /** A word that's never offered, unless you added it yourself. */
     private boolean isUnwelcome(final String lower) {
         return ((!mSwear && Rude.isRude(lower, mLang)) || Rude.isHateful(lower, mLang)) && !mUser.containsLower(lower);
@@ -181,6 +212,8 @@ public final class Suggester {
     public boolean isKnown(final String word) {
         final String lower = lower(word);
         if (mUser.containsLower(lower) || frequency(word, lower) > 0) return true;
+        final Science science = mScience;
+        if (science != null && science.frequency(lower) > 0) return true;
         final int cut = Languages.elision(mLang, lower);
         return cut > 0 && isKnown(word.substring(cut));
     }
@@ -487,6 +520,11 @@ public final class Suggester {
     /** For each letter, how frequent the words are that go on with it; 0 if there are none. */
     private int[] next(final String prefix, final char[] letters) {
         final int[] out = mDict.next(prefix, letters);
+        final Science science = mScience;
+        if (science != null) {
+            final int[] there = science.words().next(prefix, letters);
+            for (int i = 0; i < out.length; i++) out[i] = Math.max(out[i], there[i]);
+        }
         final char more = Expressive.next(prefix);
         for (int i = 0; i < letters.length; i++) {
             if (letters[i] == more) out[i] = Math.max(out[i], PERSONAL_FREQ);
@@ -574,8 +612,25 @@ public final class Suggester {
 
     /** @param touches where each letter was touched, or null; single ones may be null, too */
     Result suggest(final String typed, final int maxSuggestions, final Context context, final Touch[] touches) {
+        return suggest(typed, maxSuggestions, context, touches, 0f);
+    }
+
+    /** @param mood how much the text so far is about science, from scienceIn() */
+    Result suggest(final String typed, final int maxSuggestions, final Context context, final Touch[] touches, final float mood) {
+        final Result r = suggestAny(typed, maxSuggestions, context, touches, mood);
+        final Science science = mScience;
+        if (science != null) {
+            final Set<String> special = new HashSet<>();
+            for (String s : r.suggestions) if (science.isSpecial(lower(s))) special.add(s);
+            r.science = special;
+        }
+        return r;
+    }
+
+    private Result suggestAny(final String typed, final int maxSuggestions, final Context context, final Touch[] touches,
+            final float mood) {
         final CostModel costs = mCosts.touched(touches);
-        final Result r = suggest(typed, maxSuggestions, context, false, costs);
+        final Result r = suggest(typed, maxSuggestions, context, false, costs, mood);
         final String stops = typed == null ? null : Languages.withFullStops(mLang, lower(typed));
         if (stops != null && !mUser.containsLower(lower(typed))) {
             final List<String> out = new ArrayList<>(r.suggestions);
@@ -617,7 +672,7 @@ public final class Suggester {
         String fix = null;
         if (!isKnown(bare)) {
             if (r.autoCorrection.startsWith(bare)) return r; // ' is next to є: сво' → своє
-            fix = suggest(bare, maxSuggestions, context, false, costs.part(0, end)).autoCorrection;
+            fix = suggest(bare, maxSuggestions, context, false, costs.part(0, end), mood).autoCorrection;
             if (fix != null) fix += typed.charAt(end);
         }
         return new Result(typed, r.typedKnown, r.suggestions, fix);
@@ -625,7 +680,7 @@ public final class Suggester {
 
     /** @param leaning there's a l' or d' before it, so it can only start with a vowel or an h */
     private Result suggest(final String typed, final int maxSuggestions, final Context context, final boolean leaning,
-            final CostModel costs) {
+            final CostModel costs, final float mood) {
         if (typed == null || typed.isEmpty() || typed.length() > TrieDictionary.MAX_WORD) return Result.EMPTY;
         final String lower = lower(typed);
         final boolean personal = mUser.containsLower(lower);
@@ -633,7 +688,7 @@ public final class Suggester {
         if (cut > 0) { // l'hmme: the l' is fine, look at the rest
             final String little = typed.substring(0, cut);
             final Context after = context == null ? null : context.then(lower.substring(0, cut));
-            final Result r = suggest(typed.substring(cut), maxSuggestions, after, true, costs.part(cut, typed.length()));
+            final Result r = suggest(typed.substring(cut), maxSuggestions, after, true, costs.part(cut, typed.length()), mood);
             final List<String> whole = new ArrayList<>();
             for (String s : r.suggestions) whole.add(little + s);
             return new Result(typed, r.typedKnown, whole, r.autoCorrection == null ? null : little + r.autoCorrection);
@@ -646,6 +701,11 @@ public final class Suggester {
         if (freq > 0 && Languages.elision(mLang, lower) > 0) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
         // and nobody swears by accident
         if (freq > 0 && Rude.isRude(lower, mLang)) freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
+        final Science science = mScience;
+        // enthalpy isn't a typo either, and mole isn't more
+        if (science != null && (freq == 0 ? science.frequency(lower) > 0 : science.isSpecial(lower))) {
+            freq = Math.max(freq, KNOWN_WORD_MAX_FREQ);
+        }
         final int typedFreq = freq;
         // but a Kukuck is a Kukuck
         if (!(typedFreq > 0 && isCapitalised(lower)) && isExpressiveLower(lower)
@@ -677,12 +737,33 @@ public final class Suggester {
             });
             if (counts != null) {
                 for (String w : counts.startingWith(lower)) {
-                    final int f = mDict.frequency(w);
+                    final int f = Math.max(mDict.frequency(w), science == null ? 0 : science.frequency(w));
                     if (f > 0) {
                         offer(scores, w, f - COMPLETION_PENALTY - COMPLETION_LENGTH_PENALTY * (w.length() - lower.length())
                                 + boost(context, w) + favour(counts, w, f));
                     }
                 }
+            }
+        }
+
+        if (science != null && mDict.canSpell(lower)) {
+            final TrieDictionary.Collector more = (w, f, cost) -> {
+                if (w.equals(lower)) return;
+                offer(scores, w, f - COMPLETION_PENALTY - COMPLETION_LENGTH_PENALTY * (w.length() - lower.length())
+                        + mood + favour(counts, w, f));
+            };
+            science.completions(lower, COMPLETIONS, more);
+            if (maxCost > 0f) {
+                science.words().fuzzy(lower, maxCost, costs, (w, f, cost) -> {
+                    if (w.equals(lower)) return;
+                    // long words don't look alike by chance, so rare ones are fine, too
+                    final int common = lower.length() >= LONG_SCIENCE ? Math.max(f, LONG_SCIENCE_FREQ) : f;
+                    offer(scores, w, common - COST_PENALTY * cost + mood + favour(counts, w, f));
+                    final Float old = correctionCost.get(w);
+                    if (old == null || cost < old) correctionCost.put(w, cost);
+                    final Integer before = correctionFreq.get(w);
+                    if (before == null || common > before) correctionFreq.put(w, common);
+                });
             }
         }
 
@@ -730,6 +811,7 @@ public final class Suggester {
         for (int i = 0; i < ranked.size() && out.size() < maxSuggestions; i++) {
             if (!isUnwelcome(ranked.get(i).getKey())) out.add(display(typed, ranked.get(i).getKey()));
         }
+        if (mood > 0f && !out.isEmpty() && out.size() == maxSuggestions) keepOneForScience(typed, lower, ranked, out);
         if (twoWords != null && maxSuggestions > 0) {
             // there's room for two on the bar
             out.add(split.sureness >= EVEN_ODDS || out.isEmpty() ? 0 : 1, twoWords);
@@ -781,6 +863,24 @@ public final class Suggester {
         return new Result(typed, typedFreq > 0, out, auto);
     }
 
+    /** In a text about science one of the suggestions is a science word, if there's one that begins like that. */
+    private void keepOneForScience(final String typed, final String lower, final List<Map.Entry<String, Float>> ranked,
+            final List<String> out) {
+        for (String s : out.subList(0, Math.max(1, out.size() - 1))) {
+            if (isScience(lower(s)) && lower(s).startsWith(lower)) return;
+        }
+        for (Map.Entry<String, Float> e : ranked) {
+            final String w = e.getKey();
+            // after three letters almost anything could follow
+            if (w.startsWith(lower) && isScience(w) && !isUnwelcome(w)
+                    && (lower.length() > 3 || mScience.frequency(w) >= MIN_AUTOCORRECT_FREQ)) {
+                // the last one that's visible: callers ask for one more than they show
+                out.set(Math.max(0, out.size() - 2), display(typed, w));
+                return;
+            }
+        }
+    }
+
     /**
      * For a word that exists but is uncommon. Changing a right word silently is the worst thing to do, so
      * either a mark was forgotten (cant → can't), or it's a really rare one next to a really common one.
@@ -822,21 +922,26 @@ public final class Suggester {
     private String pickClearWinner(final String lower, final float minScore, final Map<String, Float> scores,
             final Map<String, Float> correctionCost, final Map<String, Integer> correctionFreq) {
         final float maxCost = maxAutoCorrectCost(lower);
+        final Map<String, Float> able = new HashMap<>();
         String best = null;
         float bestScore = -Float.MAX_VALUE;
-        float secondScore = -Float.MAX_VALUE;
         for (Map.Entry<String, Float> e : correctionCost.entrySet()) {
             final String w = e.getKey();
             if (e.getValue() > maxCost || correctionFreq.get(w) < MIN_AUTOCORRECT_FREQ) continue;
             // just the accents are missing (prilis → příliš): that's no slip, that's how people type
             final float s = scores.get(w) + (isWithoutAccents(lower, w) ? WITHOUT_ACCENTS : 0f);
+            able.put(w, s);
             if (s > bestScore) {
-                secondScore = bestScore;
                 bestScore = s;
                 best = w;
-            } else if (s > secondScore) {
-                secondScore = s;
             }
+        }
+        // entalpja: an a was typed, so it's entalpia, not entalpią. For ordinary words the ones before decide that
+        final boolean exact = best != null && isScience(best);
+        float secondScore = -Float.MAX_VALUE;
+        for (Map.Entry<String, Float> e : able.entrySet()) {
+            final String w = e.getKey();
+            if (!w.equals(best) && !(exact && isWithoutAccents(best, w))) secondScore = Math.max(secondScore, e.getValue());
         }
         final float margin = "uk".equals(mLang) ? CONTEXT_MARGIN_UK : CONTEXT_MARGIN;
         return bestScore >= minScore && bestScore - secondScore >= margin ? best : null;

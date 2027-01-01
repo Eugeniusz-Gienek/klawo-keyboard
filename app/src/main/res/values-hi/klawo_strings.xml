@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">अब तक गिने गए शब्द: %1$d</string>
     <string name="klawo_forget_word_counts_question">आपने कौन-सा शब्द कितनी बार इस्तेमाल किया, यह भूल जाएँ? आपका निजी शब्दकोश वैसा ही रहेगा।</string>
     <string name="klawo_forget">भूल जाएँ</string>
+    <string name="klawo_pref_science">वैज्ञानिक शब्द</string>
+    <string name="klawo_pref_science_summary">रसायन, भौतिकी, जीव विज्ञान आदि: अलग रंग में सुझाए जाते हैं और कभी बदले नहीं जाते। dichloromethane जैसे नाम उनके हिस्सों से जोड़े जाते हैं।</string>
     <string name="klawo_pref_swear_words">अपशब्द सुझाएँ</string>
     <string name="klawo_pref_swear_words_summary">बंद: आप इन्हें फिर भी लिख सकते हैं, कीबोर्ड बस इन्हें सुझाता नहीं</string>
     <string name="klawo_swear_words_warning">कीबोर्ड सभी भाषाओं में अपशब्द सुझाएगा, पूरे करेगा और टाइपिंग की गलतियों को उनमें बदल सकता है, तब भी जब आपको इसकी सबसे कम उम्मीद हो, जैसे बॉस को संदेश लिखते समय। लोगों के लिए घृणास्पद शब्द कभी नहीं सुझाए जाते।</string>

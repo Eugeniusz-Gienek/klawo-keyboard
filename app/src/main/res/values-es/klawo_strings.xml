@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Palabras contadas hasta ahora: %1$d</string>
     <string name="klawo_forget_word_counts_question">¿Olvidar cuántas veces has usado cada palabra? Tu diccionario personal no cambia.</string>
     <string name="klawo_forget">Olvidar</string>
+    <string name="klawo_pref_science">Palabras científicas</string>
+    <string name="klawo_pref_science_summary">Química, física, biología y más: se sugieren en otro color y nunca se corrigen. Los nombres como diclorometano se componen a partir de sus partes.</string>
     <string name="klawo_pref_swear_words">Sugerir palabrotas</string>
     <string name="klawo_pref_swear_words_summary">Desactivado: puedes escribirlas igualmente, pero el teclado no las ofrece</string>
     <string name="klawo_swear_words_warning">El teclado sugerirá y completará palabrotas en todos los idiomas y corregirá erratas con ellas, incluso cuando menos te lo esperes, por ejemplo en un mensaje a tu jefe. Los insultos de odio no se sugieren nunca.</string>

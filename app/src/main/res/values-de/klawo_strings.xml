@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Bisher gezählte Wörter: %1$d</string>
     <string name="klawo_forget_word_counts_question">Vergessen, wie oft du welches Wort benutzt hast? Dein persönliches Wörterbuch bleibt, wie es ist.</string>
     <string name="klawo_forget">Vergessen</string>
+    <string name="klawo_pref_science">Wörter aus der Wissenschaft</string>
+    <string name="klawo_pref_science_summary">Chemie, Physik, Biologie und mehr: Die Tastatur schlägt sie in einer anderen Farbe vor und korrigiert sie nie. Namen wie Dichlormethan setzt sie aus ihren Teilen zusammen.</string>
     <string name="klawo_pref_swear_words">Schimpfwörter vorschlagen</string>
     <string name="klawo_pref_swear_words_summary">Aus: Du kannst sie weiterhin tippen, die Tastatur bietet sie nur nicht an</string>
     <string name="klawo_swear_words_warning">Die Tastatur schlägt dann in allen Sprachen Schimpfwörter vor, vervollständigt sie und korrigiert Tippfehler zu ihnen, auch wenn du es am wenigsten erwartest, etwa in einer Nachricht an deine Chefin. Menschenverachtende Bezeichnungen werden nie vorgeschlagen.</string>

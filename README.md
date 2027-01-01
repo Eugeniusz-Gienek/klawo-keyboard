@@ -83,6 +83,9 @@ No ads, no account, no tracking.
 - Export and import of your words, the favourites it has learned and the settings, encrypted with your
   password. Phone and tablet can swap them both ways, what only fits the other screen is left out
 - On a tablet the keys and the bar above them are bigger
+- Science words for English, Polish and Ukrainian, if you turn them on: chemistry, physics, biology, medicine, maths, geology,
+  astronomy. They are suggested in another colour, more often while you write about science, and never corrected. Names of
+  compounds like 2,4,6-trinitrotoluene are put together from their parts. Settings → Preferences → Science words
 - Split keyboard: one half at each edge, so your thumbs reach every key while your hands hold the tablet, or the phone
   sideways. One tap on the bar splits it and another one joins it again. How wide the halves are: Settings → Appearance
 - And what Simple Keyboard had: number row, height, your own colours, swipe on space to move the

@@ -39,6 +39,9 @@ public final class Languages {
      */
     public static final List<String> WITH_CONTEXT = Collections.unmodifiableList(Arrays.asList("en", "pl", "uk"));
 
+    /** ...and words for {@link Science}. */
+    public static final List<String> WITH_SCIENCE = WITH_CONTEXT;
+
     /** ...and which of them also have a {@link GrammarModel}, for their many endings. */
     static final List<String> WITH_GRAMMAR = Collections.unmodifiableList(Arrays.asList("pl", "uk"));
 

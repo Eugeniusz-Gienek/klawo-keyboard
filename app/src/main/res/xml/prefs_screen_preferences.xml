@@ -83,6 +83,12 @@
         android:dependency="pref_show_suggestions"
         android:defaultValue="false" />
     <SwitchPreference
+        android:key="pref_science"
+        android:title="@string/klawo_pref_science"
+        android:summary="@string/klawo_pref_science_summary"
+        android:dependency="pref_show_suggestions"
+        android:defaultValue="false" />
+    <SwitchPreference
         android:key="pref_swear_words"
         android:title="@string/klawo_pref_swear_words"
         android:summary="@string/klawo_pref_swear_words_summary"

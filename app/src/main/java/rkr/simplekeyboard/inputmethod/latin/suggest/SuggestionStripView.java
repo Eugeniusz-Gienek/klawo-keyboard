@@ -31,13 +31,16 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
 
 /**
- * The bar above the keys: [private mode] [typed word] [best suggestion] [second suggestion].
+ * The bar above the keys: [private mode] [typed word] [best suggestion] [second suggestion], and two more on a wide
+ * screen if science words are on. Those are in another colour.
  * The middle one is bold when pressing space would apply it (autocorrect). A coloured
  * "if → of" is a hint: a real word that doesn't fit the sentence, one tap to change it.
  */
@@ -84,6 +87,7 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     private static final int SLOTS = 3;
+    private static final int MORE_SLOTS = 2;
     // in pixels, a tablet has bigger ones: klawo_dimens.xml
     private final float mTextSize;
     private final float mMinTextSize;
@@ -94,11 +98,13 @@ public final class SuggestionStripView extends LinearLayout {
     private final ImageView mSplitButton;
     private int mSplit; // how wide each half of the keyboard is, 0 if it's in one piece
     private final View mGap; // nothing to tap between the halves
-    private final TextView[] mSlots = new TextView[SLOTS];
-    private final View[] mDividers = new View[SLOTS - 1];
+    private final TextView[] mSlots = new TextView[SLOTS + MORE_SLOTS];
+    private final View[] mDividers = new View[SLOTS + MORE_SLOTS - 1];
     private Listener mListener;
     private int mTextColor = Color.WHITE;
     private int mHintColor = Color.WHITE;
+    private int mScienceColor = Color.WHITE;
+    private boolean mMore;
 
     public SuggestionStripView(final Context context, final AttributeSet attrs) {
         super(context, attrs);
@@ -120,7 +126,7 @@ public final class SuggestionStripView extends LinearLayout {
         mSplitButton.setVisibility(GONE);
         mGap = new View(context);
         mGap.setVisibility(GONE);
-        for (int i = 0; i < SLOTS; i++) {
+        for (int i = 0; i < mSlots.length; i++) {
             final TextView tv = new TextView(context);
             tv.setGravity(Gravity.CENTER);
             tv.setSingleLine(true);
@@ -135,7 +141,7 @@ public final class SuggestionStripView extends LinearLayout {
             }
             mSlots[i] = tv;
             addView(tv, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
-            if (i < SLOTS - 1) {
+            if (i < mDividers.length) {
                 final View divider = new View(context);
                 mDividers[i] = divider;
                 final LayoutParams lp = new LayoutParams((int) Math.max(1, res.getDisplayMetrics().density),
@@ -178,6 +184,7 @@ public final class SuggestionStripView extends LinearLayout {
         mTextColor = text;
         // amber, dark enough or light enough to read on this background
         mHintColor = ResourceUtils.isBrightColor(background) ? 0xFF9A4B00 : 0xFFFFB74D;
+        mScienceColor = ResourceUtils.isBrightColor(background) ? 0xFF00695C : 0xFF80CBC4; // the same in teal
         for (TextView tv : mSlots) tv.setTextColor(text);
         setPrivate(mPrivateOn);
         setCommands(mCommandsOn);
@@ -220,6 +227,22 @@ public final class SuggestionStripView extends LinearLayout {
         arrange();
     }
 
+    /** On a wide screen science words come on top of the others. */
+    public void setRoomForMore(final boolean more) {
+        if (more == mMore) return;
+        mMore = more;
+        clear();
+    }
+
+    private boolean showsMore() {
+        return mMore && mSplit == 0;
+    }
+
+    /** How many suggestions fit next to the typed word. */
+    public int room() {
+        return showsMore() ? SLOTS + MORE_SLOTS - 1 : SLOTS - 1;
+    }
+
     private int buttonsWidth() {
         int n = 0;
         for (View b : new View[] {mPrivate, mCommands, mSplitButton}) if (b.getVisibility() == VISIBLE) n++;
@@ -229,6 +252,12 @@ public final class SuggestionStripView extends LinearLayout {
     /** In one piece: what's visible shares the bar. Split: the first slot is left, the others are right. */
     private void arrange() {
         mGap.setVisibility(mSplit > 0 ? VISIBLE : GONE);
+        for (int i = SLOTS; i < mSlots.length; i++) {
+            setWidth(mSlots[i], 0);
+            if (showsMore()) continue;
+            mSlots[i].setVisibility(GONE);
+            mDividers[i - 1].setVisibility(GONE);
+        }
         final boolean third = mSlots[2].getVisibility() == VISIBLE;
         setWidth(mSlots[0], Math.max(mSplit / 3, mSplit - buttonsWidth()));
         setWidth(mSlots[1], third ? mSplit / 2 : mSplit);
@@ -261,7 +290,7 @@ public final class SuggestionStripView extends LinearLayout {
 
     /** Two words, and what they were typed as, are often too long for a third of the bar. */
     private void shrinkToFit(final TextView tv) {
-        shrinkToFit(tv, SLOTS);
+        shrinkToFit(tv, room() + 1);
     }
 
     private void shrinkToFit(final TextView tv, final int slots) {
@@ -274,51 +303,45 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     private void setDividersVisible(final boolean visible) {
-        for (int i = 0; i < mDividers.length; i++) showDivider(i, visible ? VISIBLE : INVISIBLE);
+        for (int i = 0; i < room(); i++) showDivider(i, visible ? VISIBLE : INVISIBLE);
     }
 
     /** Wide mode: only the middle slot, spanning the whole bar. */
     private void setWide(final boolean wide) {
         mSlots[0].setVisibility(wide ? GONE : VISIBLE);
         mSlots[2].setVisibility(wide ? GONE : VISIBLE);
-        for (int i = 0; i < mDividers.length; i++) showDivider(i, wide ? GONE : INVISIBLE);
+        for (int i = 0; i < mDividers.length; i++) showDivider(i, wide || i >= room() ? GONE : INVISIBLE);
+        for (int i = SLOTS; i < mSlots.length; i++) mSlots[i].setVisibility(wide || i > room() ? GONE : VISIBLE);
         arrange();
     }
 
     public void clear() {
         setWide(false);
-        for (int i = 0; i < SLOTS; i++) setSlot(i, null, false, null);
+        for (int i = 0; i < mSlots.length; i++) setSlot(i, null, false, null);
         setDividersVisible(false);
     }
 
     /**
      * @param typed       the word as typed (left)
-     * @param suggestions alternatives, best first (middle, right)
+     * @param suggestions alternatives, best first (middle, right, and further right if there's room)
+     * @param science     those of them in another colour
      * @param autoCorrect the word space would turn {@code typed} into, or null
      * @param offer       takes the place of the second suggestion, or null
      */
-    public void showSuggestions(final String typed, final List<String> suggestions, final String autoCorrect,
-            final Offer offer) {
+    public void showSuggestions(final String typed, final List<String> suggestions, final Set<String> science,
+            final String autoCorrect, final Offer offer) {
         setWide(false);
         setSlot(0, typed, false, v -> pick(typed, true));
-        String middle = autoCorrect;
-        String right = null;
-        for (String s : suggestions) {
-            if (s.equals(typed) || s.equals(middle)) continue;
-            if (middle == null) {
-                middle = s;
-            } else if (right == null) {
-                right = s;
-            }
+        final List<String> words = new ArrayList<>();
+        if (autoCorrect != null) words.add(autoCorrect);
+        for (String s : suggestions) if (!s.equals(typed) && !words.contains(s)) words.add(s);
+        if (offer != null) words.add(Math.min(1, words.size()), null);
+        for (int i = 1; i <= room(); i++) {
+            final String w = i <= words.size() ? words.get(i - 1) : null;
+            setSlot(i, w, i == 1 && autoCorrect != null, w == null ? null : v -> pick(w, false));
+            if (w != null && science.contains(w)) mSlots[i].setTextColor(mScienceColor);
         }
-        final String m = middle;
-        final String r = right;
-        setSlot(1, m, autoCorrect != null, m == null ? null : v -> pick(m, false));
-        if (offer != null) {
-            setOffer(2, offer.shortText, offer);
-        } else {
-            setSlot(2, r, false, r == null ? null : v -> pick(r, false));
-        }
+        if (offer != null) setOffer(2, offer.shortText, offer);
         for (TextView tv : mSlots) shrinkToFit(tv);
         setDividersVisible(true);
     }
@@ -334,7 +357,9 @@ public final class SuggestionStripView extends LinearLayout {
             });
             shrinkToFit(mSlots[slot]);
         }
+        for (int i = SLOTS; i <= room(); i++) setSlot(i, null, false, null);
         setDividersVisible(!commands.isEmpty());
+        for (int i = SLOTS - 1; i < room(); i++) showDivider(i, INVISIBLE);
     }
 
     /** Between words: [✓ keep it] [if → of]. */
@@ -349,7 +374,8 @@ public final class SuggestionStripView extends LinearLayout {
         setOffer(1, offer.text, offer);
         setSlot(2, null, false, null);
         // the third slot is empty, so let long words use its room
-        mSlots[2].setVisibility(GONE);
+        for (int i = 2; i < mSlots.length; i++) mSlots[i].setVisibility(GONE);
+        for (int i = 1; i < mDividers.length; i++) showDivider(i, GONE);
         showDivider(0, VISIBLE);
         arrange();
     }

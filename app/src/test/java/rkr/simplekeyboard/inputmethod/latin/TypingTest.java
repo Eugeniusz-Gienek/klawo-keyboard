@@ -26,6 +26,7 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 import rkr.simplekeyboard.inputmethod.R;
@@ -586,11 +587,11 @@ public class TypingTest {
     public void longPairsFitOnTheBar() {
         final SuggestionStripView bar = (SuggestionStripView) mBar;
         bar.layout(0, 0, 360, 48);
-        bar.showSuggestions("so", Arrays.asList("do"), null, null);
+        bar.showSuggestions("so", Arrays.asList("do"), Collections.<String>emptySet(), null, null);
         final float normal = slot("do").getTextSize();
-        bar.showSuggestions("najpierwpowinnismy", Arrays.asList("najpierw powinniśmy"), "najpierw powinniśmy", null);
+        bar.showSuggestions("najpierwpowinnismy", Arrays.asList("najpierw powinniśmy"), Collections.<String>emptySet(), "najpierw powinniśmy", null);
         assertTrue(slot("najpierw powinniśmy").getTextSize() < normal);
-        bar.showSuggestions("so", Arrays.asList("do"), null, null);
+        bar.showSuggestions("so", Arrays.asList("do"), Collections.<String>emptySet(), null, null);
         assertEquals(normal, slot("do").getTextSize(), 0f);
     }
 

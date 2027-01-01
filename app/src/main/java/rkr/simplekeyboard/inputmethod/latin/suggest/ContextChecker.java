@@ -836,7 +836,7 @@ public final class ContextChecker {
         // German nouns have a capital letter, too
         t.name = (typed.length() > 1 && isAllUpper(typed)) || (Character.isUpperCase(typed.charAt(0)) && !first
                 && !(inDictionary && "de".equals(mSuggester.getLanguage())));
-        final boolean personal = plain && mSuggester.isPersonal(t.text);
+        final boolean personal = plain && (mSuggester.isPersonal(t.text) || mSuggester.isScience(t.text));
         final boolean stretched = plain && !glued && !personal && mSuggester.isExpressive(t.text);
         // soooo good is just so good
         String word = inDictionary ? t.text : stretched ? mSuggester.unstretched(t.text) : null;

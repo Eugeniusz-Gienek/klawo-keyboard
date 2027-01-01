@@ -80,6 +80,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     // a hint stays on the bar while its word is one of the last few, then it goes away by itself
     private static final int HINT_WORDS = 5;
     private static final int HINT_TEXT = 240;
+    private static final float SURELY_SCIENCE = 28f;
+    private static final int WIDE_ENOUGH = 700; // dp, for two suggestions more
     // the last word of a sentence can get changed by its full stop: time enough to see that, and to take it back
     private static final long BACK_AT_LEAST = 4000;
     // longer hints don't fit in a third of the bar: show only what the word would become
@@ -260,6 +262,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         updateLearning();
         dictionaries().setUseWordCounts(settings.mWordCounts);
         dictionaries().setSwear(settings.mSwearWords);
+        dictionaries().setScience(settings.mScience, this::update);
         startCommands(settings, attrs);
         updateSplit();
         setLanguage(layoutLocale);
@@ -268,6 +271,10 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     /** The keyboard was split or joined, or the device is held another way: the bar does the same as the keys. */
     public void updateSplit() {
         final SettingsValues settings = Settings.getInstance().getCurrent();
+        if (mStrip != null) {
+            mStrip.setRoomForMore(settings != null && settings.mScience
+                    && mIme.getResources().getConfiguration().screenWidthDp >= WIDE_ENOUGH);
+        }
         final int half = settings == null ? 0 : SplitKeyboard.half(mIme.getResources(), settings, mIme.getMaxWidth());
         Aims.setSplit(mIme, half > 0);
         if (mStrip != null) mStrip.setSplit(half);
@@ -359,10 +366,35 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     private Suggester.Result suggest(final Suggester s, final String word) {
         final ContextChecker c = checker();
         final Touch[] touches = mTouches.of(lower(word));
-        if (c == null) return s.suggest(word, 3, null, touches);
+        final int many = mStrip == null ? 3 : mStrip.room() + 1;
+        final String all = mConnection.getTextBeforeCursor();
+        final int end = all.length() - word.length();
+        final String before = all.substring(Math.max(0, end - HINT_TEXT), end);
+        // a name that began with 2,4- is about nothing else
+        final float mood = isPartOfCompound(s, word) ? SURELY_SCIENCE : s.scienceIn(words(before));
+        return s.suggest(word, many, c == null ? null : c.contextAfter(before), touches, mood);
+    }
+
+    /** The words in this text, lowercase. */
+    private List<String> words(final String text) {
+        final List<String> out = new ArrayList<>();
+        for (int i = 0; i < text.length(); i++) {
+            final int start = i;
+            while (i < text.length() && isWordChar(text.charAt(i))) i++;
+            // the first one may be cut off
+            if (i > start && (start > 0 || text.length() < HINT_TEXT)) out.add(lower(text.substring(start, i)));
+        }
+        return out;
+    }
+
+    /** trinitrotoluene after 2,4,6-: ordinary words with a dash are left alone, but these can be completed. */
+    private boolean isPartOfCompound(final Suggester s, final String word) {
         final String before = mConnection.getTextBeforeCursor();
-        final int end = before.length() - word.length();
-        return s.suggest(word, 3, c.contextAfter(before.substring(Math.max(0, end - HINT_TEXT), end)), touches);
+        final int dash = before.length() - word.length() - 1;
+        if (s == null || dash < 1 || before.charAt(dash) != '-') return false;
+        int start = dash;
+        while (start > 0 && !Character.isWhitespace(before.charAt(start - 1)) && "([{/".indexOf(before.charAt(start - 1)) < 0) start--;
+        return s.isLocant(before.substring(start, dash));
     }
 
     private String lower(final String s) {
@@ -398,7 +430,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         if (start > 0) {
             final char prev = before.charAt(start - 1);
             // part of an address, a number, a path or a hashtag: leave it alone
-            if (Character.isDigit(prev) || NOT_A_WORD_START.indexOf(prev) >= 0) return "";
+            if (Character.isDigit(prev) || (NOT_A_WORD_START.indexOf(prev) >= 0
+                    && !(prev == '-' && isPartOfCompound(suggester(), before.substring(start))))) return "";
         }
         return before.substring(start);
     }
@@ -483,8 +516,9 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         mOfferedWord = null;
         final Suggester.Result r = suggest(s, word);
         final boolean autoAllowed = mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word)) && !isCommand(word)
-                && !isShouted(word) && !hasInnerCapital(word) && (word.equals("Ps") || !looksLikeName(word)) && !isUnit(word);
-        mStrip.showSuggestions(word, r.suggestions,
+                && !isShouted(word) && !hasInnerCapital(word) && (word.equals("Ps") || !looksLikeName(word)) && !isUnit(word)
+                && !isPartOfCompound(s, word);
+        mStrip.showSuggestions(word, r.suggestions, r.science,
                 autoAllowed && !isForeignWord(word, r.autoCorrection) && !isQuoted(word, r.autoCorrection)
                         ? r.autoCorrection : null, offer);
     }
@@ -1209,7 +1243,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
     /** May the keyboard change this word, the one before the cursor? Not a name, not a word you insisted on... */
     private boolean mayChange(final String word) {
         return mFieldAllowsAutoCorrect && !mKeptAsTyped.contains(lower(word)) && !isCommand(word) && !isShouted(word)
-                && !hasInnerCapital(word) && !looksLikeName(word) && !isUnit(word) && !isQuoted(word, word);
+                && !hasInnerCapital(word) && !looksLikeName(word) && !isUnit(word) && !isQuoted(word, word)
+                && !isPartOfCompound(suggester(), word);
     }
 
     // ------------------------------------------------------------------ a second look
@@ -1327,7 +1362,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         if (s == null) return null;
         final String word = currentWord();
         if (word.isEmpty() || mKeptAsTyped.contains(lower(word)) || isCommand(word) || isShouted(word) || hasInnerCapital(word)
-                || (looksLikeName(word) && !word.equals("Ps")) || isUnit(word)) {
+                || (looksLikeName(word) && !word.equals("Ps")) || isUnit(word) || isPartOfCompound(s, word)) {
             return null;
         }
         // ч. 2 is a part of something, and ч) is an item of a list

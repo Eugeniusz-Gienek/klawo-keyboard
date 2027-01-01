@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Mots comptés jusqu\'ici : %1$d</string>
     <string name="klawo_forget_word_counts_question">Oublier combien de fois vous avez utilisé chaque mot ? Votre dictionnaire personnel ne change pas.</string>
     <string name="klawo_forget">Oublier</string>
+    <string name="klawo_pref_science">Mots scientifiques</string>
+    <string name="klawo_pref_science_summary">Chimie, physique, biologie, etc. : proposés dans une autre couleur et jamais corrigés. Les noms comme dichlorométhane sont composés à partir de leurs éléments.</string>
     <string name="klawo_pref_swear_words">Suggérer des gros mots</string>
     <string name="klawo_pref_swear_words_summary">Désactivé : vous pouvez toujours les écrire, le clavier ne les propose simplement pas</string>
     <string name="klawo_swear_words_warning">Le clavier suggérera et complétera des gros mots dans toutes les langues et pourra corriger une faute de frappe vers l\'un d\'eux, y compris quand vous vous y attendez le moins, par exemple dans un message à votre chef. Les insultes haineuses ne sont jamais proposées.</string>

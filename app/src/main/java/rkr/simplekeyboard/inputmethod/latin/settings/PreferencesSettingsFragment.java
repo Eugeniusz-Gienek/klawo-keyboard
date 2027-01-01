@@ -134,6 +134,11 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
             hints.setSummary(getString(R.string.klawo_pref_context_hints_summary) + "\n"
                     + getString(R.string.klawo_so_far, names(all)));
         }
+        final Preference science = findPreference(Settings.PREF_SCIENCE);
+        if (science != null) {
+            science.setSummary(getString(R.string.klawo_pref_science_summary) + "\n"
+                    + getString(R.string.klawo_so_far, names(Languages.WITH_SCIENCE)));
+        }
         final Preference detection = findPreference(Settings.PREF_LANGUAGE_DETECTION);
         if (detection != null) { // a list shows its current value for "%s"
             detection.setSummary("%s\n" + getString(R.string.klawo_so_far, names(Languages.detectable(all))));

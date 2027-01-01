@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Policzone dotąd słowa: %1$d</string>
     <string name="klawo_forget_word_counts_question">Zapomnieć, jak często używasz poszczególnych słów? Twój słownik osobisty pozostanie bez zmian.</string>
     <string name="klawo_forget">Zapomnij</string>
+    <string name="klawo_pref_science">Słownictwo naukowe</string>
+    <string name="klawo_pref_science_summary">Chemia, fizyka, biologia i inne: klawiatura podpowiada takie słowa innym kolorem i nigdy ich nie poprawia. Nazwy takie jak dichlorometan składa z części.</string>
     <string name="klawo_pref_swear_words">Podpowiadaj wulgaryzmy</string>
     <string name="klawo_pref_swear_words_summary">Wyłączone: nadal możesz je pisać, klawiatura po prostu ich nie podpowiada</string>
     <string name="klawo_swear_words_warning">Klawiatura będzie podpowiadać i uzupełniać przekleństwa we wszystkich językach i poprawiać na nie literówki, także wtedy, gdy najmniej się tego spodziewasz, na przykład w wiadomości do szefa. Obraźliwych określeń grup ludzi nie podpowiada nigdy.</string>

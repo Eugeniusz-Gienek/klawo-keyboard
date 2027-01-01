@@ -82,6 +82,7 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String PREF_FORGET_WORD_COUNTS = "pref_forget_word_counts";
     // Off unless you ask for it.
     public static final String PREF_SWEAR_WORDS = "pref_swear_words";
+    public static final String PREF_SCIENCE = "pref_science";
     // who you are when you write about yourself (я зробив, zrobiłam): learned from what you write, or said here
     public static final String PREF_YOU = "pref_you";
     public static final String YOU_UNSAID = "unsaid";

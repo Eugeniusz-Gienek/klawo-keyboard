@@ -59,6 +59,7 @@ public class SettingsValues {
     public final String mSteadyTyping;
     public final boolean mWordCounts;
     public final boolean mSwearWords;
+    public final boolean mScience;
     public final String mYou;
     public final boolean mPrivate;
     public final String mCommands;
@@ -116,6 +117,7 @@ public class SettingsValues {
         mSteadyTyping = prefs.getString(Settings.PREF_STEADY_TYPING, Settings.STEADY_TYPING_CHARGING);
         mWordCounts = prefs.getBoolean(Settings.PREF_WORD_COUNTS, true);
         mSwearWords = prefs.getBoolean(Settings.PREF_SWEAR_WORDS, false);
+        mScience = prefs.getBoolean(Settings.PREF_SCIENCE, false);
         mYou = prefs.getString(Settings.PREF_YOU, Settings.YOU_UNSAID);
         mPrivate = prefs.getBoolean(Settings.PREF_PRIVATE, false);
         mCommands = prefs.getString(Settings.PREF_COMMANDS, Commands.LINUX);

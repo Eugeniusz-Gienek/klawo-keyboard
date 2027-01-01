@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Dosud spočítaná slova: %1$d</string>
     <string name="klawo_forget_word_counts_question">Zapomenout, jak často jste která slova použili? Váš osobní slovník se nezmění.</string>
     <string name="klawo_forget">Zapomenout</string>
+    <string name="klawo_pref_science">Vědecká slova</string>
+    <string name="klawo_pref_science_summary">Chemie, fyzika, biologie a další: klávesnice je navrhuje jinou barvou a nikdy je neopravuje. Názvy jako dichlormethan skládá z částí.</string>
     <string name="klawo_pref_swear_words">Navrhovat sprostá slova</string>
     <string name="klawo_pref_swear_words_summary">Vypnuto: psát je můžete dál, klávesnice je jen nenabízí</string>
     <string name="klawo_swear_words_warning">Klávesnice bude navrhovat a doplňovat sprostá slova ve všech jazycích a opravovat na ně překlepy, a to i ve chvíli, kdy to nejméně čekáte, třeba ve zprávě šéfovi. Nenávistná označení lidí nenavrhuje nikdy.</string>

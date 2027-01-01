@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Пораховано слів: %1$d</string>
     <string name="klawo_forget_word_counts_question">Забути, як часто ви вживали кожне слово? Ваш особистий словник не зміниться.</string>
     <string name="klawo_forget">Забути</string>
+    <string name="klawo_pref_science">Наукові слова</string>
+    <string name="klawo_pref_science_summary">Хімія, фізика, біологія та інше: клавіатура підказує такі слова іншим кольором і ніколи їх не виправляє. Назви на зразок «дихлорметан» вона складає з частин.</string>
     <string name="klawo_pref_swear_words">Підказувати лайливі слова</string>
     <string name="klawo_pref_swear_words_summary">Вимкнено: писати їх можна, просто клавіатура їх не пропонує</string>
     <string name="klawo_swear_words_warning">Клавіатура підказуватиме й доповнюватиме лайливі слова всіма мовами та виправлятиме на них одруки, зокрема тоді, коли ви найменше цього чекаєте, скажімо, у повідомленні керівникові. Образливі назви груп людей не пропонуються ніколи.</string>

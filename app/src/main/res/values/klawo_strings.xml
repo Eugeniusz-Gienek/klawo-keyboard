@@ -20,6 +20,8 @@
     <string name="klawo_forget_word_counts_summary">Words counted so far: %1$d</string>
     <string name="klawo_forget_word_counts_question">Forget how often you used which word? Your personal dictionary stays as it is.</string>
     <string name="klawo_forget">Forget</string>
+    <string name="klawo_pref_science">Science words</string>
+    <string name="klawo_pref_science_summary">Chemistry, physics, biology and more: suggested in another colour and never corrected. Names like dichloromethane are put together from their parts.</string>
     <string name="klawo_pref_swear_words">Suggest swear words</string>
     <string name="klawo_pref_swear_words_summary">Off: you can still type them, the keyboard just never offers them</string>
     <string name="klawo_swear_words_warning">The keyboard will then offer swear words in all languages, and may turn a typo into one. That can happen when you least expect it, say in a message to your boss. Hateful names for people are never offered.</string>

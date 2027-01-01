@@ -175,6 +175,39 @@ In other apps commands that autocorrect would change (`cp` → `up`, `htop` → 
 with that setting, if they are common ones. Four are more often slips of other words (`aws`, `qm`, `nl`, `bg`), they
 need to be used in a terminal first. The spell checker knows them as well.
 
+## Science words
+
+`Science.java`, `assets/science/`: 38,000 English words, and 243,000 Polish and 227,000 Ukrainian ones with all their forms, 1.3
+MB in the app. They are off by default and then not even in memory: for most people `poly` is a friend or a polygon. No
+list says of every word whether it's science, so a small classifier learns it from the ones that are marked in WordNet and
+SGJP, and the languages confirm each other: `polymerization`, `polimeryzacja`, `полімеризація` (`tools/science.py`). Compounds,
+minerals, medicines, diseases, units and so on also come from Wikidata (`tools/science_wikidata.py`). Of the words in those names
+the app then knows 87% in English, 85% in Polish and 92% in Ukrainian, without the science words it's 33, 43 and 72%.
+
+They compete with the ordinary words by how common they are, so without a reason they hardly ever come up: in everyday
+sentences, half of a word typed, there's one on the bar in 0.3 to 0.8% of all cases. A science word among the last 14
+words makes the next one about 7 times likelier, two make it over 40 times, and then one of the suggestions is always a science word if
+one begins like that. Only words that hardly anybody else uses count for that, and only those are in the other colour.
+
+Names of compounds are endless, so they are taken apart: groups like `di`, `chloro`, `methyl`, and at the end a word from the
+list that sounds like a compound. So `dichloromethane` and `chloronitrobenzene` are right although they're on no list, and
+`dichlorome` can be finished. After `2,4,6-`, `N,N-` or `cis-` words are completed as well, but never corrected there.
+
+Slips in science words of seven letters or more are corrected, however rare the word is. Measured with 68, 62 and 59
+words, 7 typos each (`ScienceBench.java`):
+
+| | English | Polish | Ukrainian |
+|---|---|---|---|
+| science words it knows, off → on | 65 → 91% | 44 → 73% | 92 → 97% |
+| typos in them autocorrected right, off → on | 16 → 85% | 8 → 68% | 5 → 67% |
+| typos in them made worse, off → on | 5 → 3% | 7 → 6% | 5 → 6% |
+| typos in ordinary words autocorrected right, off → on | 78.8 → 78.8% | 80.8 → 80.9% | 75.3 → 75.3% |
+
+The first row is from before anybody had looked at these words. The missing ones were added then, the rest is measured
+after that.
+
+On screens at least 700 dp wide there's room for four suggestions instead of two while science words are on.
+
 ## Touches
 
 `PointerTracker.java`, `SteadyTouch.java`, `PowerSource.java`. Electrical noise from a charger does three

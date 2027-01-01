@@ -12,13 +12,14 @@
   `SpaceBench.java` lost spaces, `LanguageBench.java` language detection,
   `UsageBench.java` what word counts are good for, `SecondLookBench.java` the second look at a word once the next
   one is there, `SureBench.java` when a real word may be changed by itself and `PastBench.java` the past tense
-  (він зробив, вона зробила). From the repository root:
+  (він зробив, вона зробила). `ScienceBench.java` measures what the science words (`../science.py`) do in ordinary
+  sentences and with science words. From the repository root:
 
 ```sh
 S=app/src/main/java/rkr/simplekeyboard/inputmethod/latin/suggest
 javac -d /tmp/bench $S/ContextModel.java $S/GrammarModel.java $S/ContextChecker.java $S/LanguageDetector.java \
     $S/Languages.java $S/WordCounts.java \
-    $S/Rude.java $S/Suggester.java $S/SpaceFinder.java $S/TrieDictionary.java $S/CostModel.java $S/UserDictionary.java \
+    $S/Rude.java $S/Science.java $S/Suggester.java $S/SpaceFinder.java $S/TrieDictionary.java $S/CostModel.java $S/UserDictionary.java \
     tools/context/*Bench.java
 java -cp /tmp/bench rkr.simplekeyboard.inputmethod.latin.suggest.ContextBench en \
     app/src/main/assets/dicts/en.dict.gz app/src/main/assets/context/en.ctx sentences.txt 12000 show

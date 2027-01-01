@@ -86,6 +86,8 @@ public final class DictionaryManager {
     private final Map<String, WordCounts> mWordCounts = new HashMap<>();
     private boolean mUseWordCounts;
     private boolean mSwear;
+    private boolean mScienceOn;
+    private final Map<String, TrieDictionary> mScience = new HashMap<>();
     private int mYou = -1;
     private final Map<String, Suggester> mSuggesters = new HashMap<>();
     private final Map<String, ContextModel> mContextModels = new HashMap<>();
@@ -98,6 +100,7 @@ public final class DictionaryManager {
     private DictionaryManager(final Context context) {
         mContext = context;
         mPrefs = PreferenceManagerCompat.getDeviceSharedPreferences(context);
+        mScienceOn = mPrefs.getBoolean(Settings.PREF_SCIENCE, false);
     }
 
     private boolean isUserUnlocked() {
@@ -149,6 +152,39 @@ public final class DictionaryManager {
         if (swear == mSwear) return;
         mSwear = swear;
         for (Suggester s : mSuggesters.values()) s.setSwear(swear);
+    }
+
+    /** Chemistry, physics and so on, too? They're only in memory if you want them. */
+    public synchronized void setScience(final boolean on, final Runnable onLoaded) {
+        if (on == mScienceOn) return;
+        mScienceOn = on;
+        if (!on) {
+            mScience.clear();
+            for (Suggester s : mSuggesters.values()) s.setScience(null);
+            return;
+        }
+        final List<String> loaded = new ArrayList<>(mDictionaries.keySet());
+        mLoader.execute(() -> {
+            for (String lang : loaded) loadScience(lang);
+            if (onLoaded != null) mMain.post(onLoaded);
+        });
+    }
+
+    private void loadScience(final String lang) {
+        synchronized (this) {
+            if (!mScienceOn || !Languages.WITH_SCIENCE.contains(lang) || mScience.containsKey(lang)) return;
+        }
+        try (InputStream in = openDictionary("science/" + lang)) {
+            final TrieDictionary d = TrieDictionary.read(in);
+            synchronized (this) {
+                if (!mScienceOn) return;
+                mScience.put(lang, d);
+                final Suggester s = mSuggesters.get(lang);
+                if (s != null) s.setScience(d);
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "Can't load the science words " + lang, e); // everything else still works
+        }
     }
 
     /** Who you are when you write about yourself: one of Settings.YOU_*. */
@@ -227,6 +263,7 @@ public final class DictionaryManager {
             s = new Suggester(lang, d, getUserDictionary(lang));
             if (mUseWordCounts) s.setWordCounts(getWordCounts(lang));
             s.setSwear(mSwear);
+            s.setScience(mScience.get(lang));
             s.setYou(mYou);
             mSuggesters.put(lang, s);
         }
@@ -326,12 +363,12 @@ public final class DictionaryManager {
      * The build un-gzips "*.gz" assets when packaging (the APK zip compresses them anyway), so
      * in the app the file is "dicts/xx.dict"; the ".gz" fallback covers builds that don't.
      */
-    private InputStream openDictionary(final String lang) throws IOException {
+    private InputStream openDictionary(final String name) throws IOException {
         try {
-            return new BufferedInputStream(mContext.getAssets().open("dicts/" + lang + ".dict"), 1 << 16);
+            return new BufferedInputStream(mContext.getAssets().open(name + ".dict"), 1 << 16);
         } catch (IOException e) {
             return new GZIPInputStream(new BufferedInputStream(
-                    mContext.getAssets().open("dicts/" + lang + ".dict.gz"), 1 << 16));
+                    mContext.getAssets().open(name + ".dict.gz"), 1 << 16));
         }
     }
 
@@ -341,11 +378,12 @@ public final class DictionaryManager {
             if (mDictionaries.containsKey(lang)) return getIfLoaded(lang);
         }
         TrieDictionary d = null;
-        try (InputStream in = openDictionary(lang)) {
+        try (InputStream in = openDictionary("dicts/" + lang)) {
             d = TrieDictionary.read(in);
         } catch (IOException e) {
             Log.e(TAG, "Can't load dictionary " + lang, e);
         }
+        loadScience(lang);
         final ContextModel m = openContextModel(lang);
         final GrammarModel g = m == null ? null : openGrammarModel(lang);
         synchronized (this) {
