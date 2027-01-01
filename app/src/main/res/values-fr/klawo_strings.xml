@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">Commandes activées : %s</string>
     <string name="klawo_commands_off">Commandes désactivées</string>
     <string name="klawo_commands_password">Peut-être un mot de passe : pas de suggestions</string>
+    <string name="klawo_split">Clavier divisé</string>
+    <string name="klawo_pref_split_sideways">Clavier divisé en mode paysage</string>
+    <string name="klawo_pref_split_upright">Clavier divisé en mode portrait</string>
+    <string name="klawo_pref_split_summary">Une moitié à chaque bord, pour que vos pouces atteignent toutes les touches. Le bouton de la barre fait la même chose.</string>
+    <string name="klawo_pref_split_width">Largeur des moitiés</string>
 </resources>

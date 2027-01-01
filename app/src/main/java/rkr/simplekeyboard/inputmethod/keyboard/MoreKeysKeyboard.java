@@ -352,8 +352,11 @@ public final class MoreKeysKeyboard extends Keyboard {
                     rowHeight = baseKeyPaddedHeight - mParams.mTopPadding;
                 }
             } else {
-                final float defaultKeyWidth = mParams.mDefaultKeyPaddedWidth
-                        - mParams.mHorizontalGap;
+                // on a split keyboard as wide as the keys there, so that the thumb gets to all of them
+                final float defaultKeyWidth = (keyboard.mId.mSplit > 0
+                        ? Math.min(mParams.mDefaultKeyPaddedWidth,
+                                keyboard.mMostCommonKeyWidth + keyboard.mHorizontalGap)
+                        : mParams.mDefaultKeyPaddedWidth) - mParams.mHorizontalGap;
                 final float padding = context.getResources().getDimension(
                         R.dimen.config_more_keys_keyboard_key_horizontal_padding)
                         + (key.hasLabelsInMoreKeys()

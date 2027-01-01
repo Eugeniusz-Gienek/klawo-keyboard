@@ -25,7 +25,7 @@ import android.os.SystemClock;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.latin.PowerSource;
 
-/** Keeps an {@link Aim} for wireless chargers and one for cables, each upright and sideways. */
+/** Keeps an {@link Aim} for wireless chargers and one for cables, each upright and sideways, in one piece and split. */
 public final class Aims {
     static final String PREFS = "pref_aim_";
 
@@ -34,6 +34,7 @@ public final class Aims {
     private static Aim sStand; // on battery: how the taps would land on the wireless charger, if that's known
     private static final Stance sStance = new Stance();
     private static boolean sChanged;
+    private static boolean sSplit;
 
     private Aims() {
     }
@@ -61,6 +62,13 @@ public final class Aims {
         sStance.now(SystemClock.uptimeMillis());
         sAim = sStand != null && sStance.isThere() ? sStand : null;
         return sAim;
+    }
+
+    /** Call PowerSource.update() afterwards. */
+    public static void setSplit(final Context context, final boolean split) {
+        if (split == sSplit) return;
+        save(context);
+        sSplit = split;
     }
 
     /** What's done to the taps right now, null for nothing. */
@@ -97,7 +105,7 @@ public final class Aims {
         final boolean sideways = context.getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         return PREFS + (plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS ? "wireless" : "cable")
-                + (sideways ? "_sideways" : "");
+                + (sideways ? "_sideways" : "") + (sSplit ? "_split" : "");
     }
 
     static Aim read(final Context context, final String key) {

@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">コマンドがオン: %s</string>
     <string name="klawo_commands_off">コマンドがオフ</string>
     <string name="klawo_commands_password">パスワードかもしれないため、候補なし</string>
+    <string name="klawo_split">分割キーボード</string>
+    <string name="klawo_pref_split_sideways">横向きのときに分割キーボードを使う</string>
+    <string name="klawo_pref_split_upright">縦向きのときに分割キーボードを使う</string>
+    <string name="klawo_pref_split_summary">左右の端に半分ずつ表示し、親指ですべてのキーに届くようにします。バーのボタンでも切り替えられます。</string>
+    <string name="klawo_pref_split_width">左右それぞれの幅</string>
 </resources>

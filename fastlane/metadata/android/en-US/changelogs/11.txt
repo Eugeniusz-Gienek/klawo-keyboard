@@ -1,0 +1,2 @@
+- Split keyboard: one half at each edge, so your thumbs reach every key while you hold a tablet or a phone sideways. There's a button for it on the bar
+- Settings → Appearance: how wide the halves are

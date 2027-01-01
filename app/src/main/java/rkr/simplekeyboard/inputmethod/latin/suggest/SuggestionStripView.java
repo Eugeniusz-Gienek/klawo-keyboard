@@ -21,6 +21,7 @@ import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -55,6 +56,9 @@ public final class SuggestionStripView extends LinearLayout {
         void onCommandsToggled();
 
         void onCommandPicked(String command);
+
+        /** The button that splits the keyboard, or joins it again, was tapped. */
+        void onSplitToggled();
     }
 
     /** Something the keyboard offers to do, in colour: [✓ if] [if → of], [✓ Polski] [→ English]. */
@@ -87,6 +91,9 @@ public final class SuggestionStripView extends LinearLayout {
     private boolean mPrivateOn;
     private final ImageView mCommands;
     private boolean mCommandsOn;
+    private final ImageView mSplitButton;
+    private int mSplit; // how wide each half of the keyboard is, 0 if it's in one piece
+    private final View mGap; // nothing to tap between the halves
     private final TextView[] mSlots = new TextView[SLOTS];
     private final View[] mDividers = new View[SLOTS - 1];
     private Listener mListener;
@@ -107,6 +114,12 @@ public final class SuggestionStripView extends LinearLayout {
             if (mListener != null) mListener.onCommandsToggled();
         });
         mCommands.setVisibility(GONE);
+        mSplitButton = button(R.drawable.ic_klawo_split, R.string.klawo_split, v -> {
+            if (mListener != null) mListener.onSplitToggled();
+        });
+        mSplitButton.setVisibility(GONE);
+        mGap = new View(context);
+        mGap.setVisibility(GONE);
         for (int i = 0; i < SLOTS; i++) {
             final TextView tv = new TextView(context);
             tv.setGravity(Gravity.CENTER);
@@ -129,6 +142,7 @@ public final class SuggestionStripView extends LinearLayout {
                         res.getDimensionPixelSize(R.dimen.klawo_strip_divider));
                 addView(divider, lp);
             }
+            if (i == 0) addView(mGap, new LayoutParams(0, 1, 1f));
         }
         clear();
     }
@@ -143,6 +157,7 @@ public final class SuggestionStripView extends LinearLayout {
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         b.setContentDescription(getContext().getString(description));
         b.setOnClickListener(onClick);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTooltipText(b.getContentDescription());
         final TypedValue round = new TypedValue();
         if (getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, round, true)
                 && round.resourceId != 0) {
@@ -166,6 +181,7 @@ public final class SuggestionStripView extends LinearLayout {
         for (TextView tv : mSlots) tv.setTextColor(text);
         setPrivate(mPrivateOn);
         setCommands(mCommandsOn);
+        light(mSplitButton, mSplit > 0);
         final int dividerColor = Color.argb(60, Color.red(text), Color.green(text), Color.blue(text));
         for (View d : mDividers) d.setBackgroundColor(dividerColor);
     }
@@ -190,9 +206,47 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     /** Only the buttons that do something here. */
-    public void showButtons(final boolean isPrivate, final boolean commands) {
+    public void showButtons(final boolean isPrivate, final boolean commands, final boolean split) {
         mPrivate.setVisibility(isPrivate ? VISIBLE : GONE);
         mCommands.setVisibility(commands ? VISIBLE : GONE);
+        mSplitButton.setVisibility(split ? VISIBLE : GONE);
+        arrange();
+    }
+
+    /** What's on the bar goes to the halves, too: nobody could reach the middle. */
+    public void setSplit(final int half) {
+        mSplit = half;
+        light(mSplitButton, half > 0);
+        arrange();
+    }
+
+    private int buttonsWidth() {
+        int n = 0;
+        for (View b : new View[] {mPrivate, mCommands, mSplitButton}) if (b.getVisibility() == VISIBLE) n++;
+        return n * getResources().getDimensionPixelSize(R.dimen.klawo_strip_button);
+    }
+
+    /** In one piece: what's visible shares the bar. Split: the first slot is left, the others are right. */
+    private void arrange() {
+        mGap.setVisibility(mSplit > 0 ? VISIBLE : GONE);
+        final boolean third = mSlots[2].getVisibility() == VISIBLE;
+        setWidth(mSlots[0], Math.max(mSplit / 3, mSplit - buttonsWidth()));
+        setWidth(mSlots[1], third ? mSplit / 2 : mSplit);
+        setWidth(mSlots[2], mSplit / 2);
+        if (mSplit > 0) mDividers[0].setVisibility(GONE);
+    }
+
+    private void setWidth(final View slot, final int width) {
+        final LayoutParams lp = (LayoutParams) slot.getLayoutParams();
+        final float weight = mSplit > 0 ? 0f : 1f;
+        if (lp.width == (mSplit > 0 ? width : 0) && lp.weight == weight) return;
+        lp.width = mSplit > 0 ? width : 0;
+        lp.weight = weight;
+        slot.setLayoutParams(lp);
+    }
+
+    private void showDivider(final int i, final int visibility) {
+        mDividers[i].setVisibility(mSplit > 0 && i == 0 ? GONE : visibility);
     }
 
     private void setSlot(final int i, final String text, final boolean bold, final View.OnClickListener click) {
@@ -211,9 +265,8 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     private void shrinkToFit(final TextView tv, final int slots) {
-        final float buttons = (mPrivate.getVisibility() == VISIBLE ? mPrivate.getWidth() : 0)
-                + (mCommands.getVisibility() == VISIBLE ? mPrivate.getWidth() : 0);
-        final float room = (getWidth() - buttons) / slots - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
+        final float all = mSplit > 0 ? tv.getLayoutParams().width : (getWidth() - buttonsWidth()) / (float) slots;
+        final float room = all - tv.getPaddingLeft() - tv.getPaddingRight() - 2;
         final float width = tv.getPaint().measureText(tv.getText().toString());
         if (room > 0 && width > room) {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(mMinTextSize, mTextSize * room / width));
@@ -221,14 +274,15 @@ public final class SuggestionStripView extends LinearLayout {
     }
 
     private void setDividersVisible(final boolean visible) {
-        for (View d : mDividers) d.setVisibility(visible ? VISIBLE : INVISIBLE);
+        for (int i = 0; i < mDividers.length; i++) showDivider(i, visible ? VISIBLE : INVISIBLE);
     }
 
     /** Wide mode: only the middle slot, spanning the whole bar. */
     private void setWide(final boolean wide) {
         mSlots[0].setVisibility(wide ? GONE : VISIBLE);
         mSlots[2].setVisibility(wide ? GONE : VISIBLE);
-        for (View d : mDividers) d.setVisibility(wide ? GONE : INVISIBLE);
+        for (int i = 0; i < mDividers.length; i++) showDivider(i, wide ? GONE : INVISIBLE);
+        arrange();
     }
 
     public void clear() {
@@ -296,7 +350,8 @@ public final class SuggestionStripView extends LinearLayout {
         setSlot(2, null, false, null);
         // the third slot is empty, so let long words use its room
         mSlots[2].setVisibility(GONE);
-        mDividers[0].setVisibility(VISIBLE);
+        showDivider(0, VISIBLE);
+        arrange();
     }
 
     private void setOffer(final int slot, final String text, final Offer offer) {

@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">指令已開啟：%s</string>
     <string name="klawo_commands_off">指令已關閉</string>
     <string name="klawo_commands_password">可能是密碼：不提供建議</string>
+    <string name="klawo_split">分離式鍵盤</string>
+    <string name="klawo_pref_split_sideways">橫向時使用分離式鍵盤</string>
+    <string name="klawo_pref_split_upright">直向時使用分離式鍵盤</string>
+    <string name="klawo_pref_split_summary">兩側邊緣各顯示一半，讓拇指能按到每個鍵。建議列上的按鈕也可切換。</string>
+    <string name="klawo_pref_split_width">兩半的寬度</string>
 </resources>

@@ -88,6 +88,10 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String YOU_HE = "he";
     public static final String YOU_SHE = "she";
     public static final String YOU_THEY = "they";
+    // one half of the keyboard at each edge; they are this much wider or narrower than usual
+    public static final String PREF_SPLIT_UPRIGHT = "pref_split_upright";
+    public static final String PREF_SPLIT_SIDEWAYS = "pref_split_sideways";
+    public static final String PREF_SPLIT_WIDTH = "pref_split_width";
     // the commands of which system the bar suggests in terminals: one of Commands.LINUX..., or off
     public static final String PREF_COMMANDS = "pref_commands";
     public static final String COMMANDS_OFF = "off";
@@ -329,6 +333,10 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static float readKeyboardHeight(final SharedPreferences prefs,
             final float defaultValue) {
         return prefs.getFloat(PREF_KEYBOARD_HEIGHT, defaultValue);
+    }
+
+    public static float readSplitWidth(final SharedPreferences prefs) {
+        return prefs.getFloat(PREF_SPLIT_WIDTH, 1f);
     }
 
     public static int readBottomOffsetPortrait(final SharedPreferences prefs) {

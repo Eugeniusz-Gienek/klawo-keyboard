@@ -106,6 +106,7 @@ public final class KeyboardLayoutSet {
         int mKeyboardBottomOffset;
         boolean mShowMoreKeys;
         boolean mShowNumberRow;
+        int mSplit;
         // Sparse array of KeyboardLayoutSet element parameters indexed by element's id.
         final SparseArray<ElementParams> mKeyboardLayoutSetElementIdToParamsMap =
                 new SparseArray<>();
@@ -253,6 +254,12 @@ public final class KeyboardLayoutSet {
 
         public Builder setShowNumberRow(final boolean enabled) {
             mParams.mShowNumberRow = enabled;
+            return this;
+        }
+
+        /** @param half how wide each half may be, 0 to leave the keyboard in one piece */
+        public Builder setSplit(final int half) {
+            mParams.mSplit = half;
             return this;
         }
 

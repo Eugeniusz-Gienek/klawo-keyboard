@@ -63,6 +63,7 @@ import rkr.simplekeyboard.inputmethod.keyboard.KeyboardId;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardSwitcher;
 import rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView;
 import rkr.simplekeyboard.inputmethod.keyboard.PointerTracker;
+import rkr.simplekeyboard.inputmethod.keyboard.SplitKeyboard;
 import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.define.DebugFlags;
 import rkr.simplekeyboard.inputmethod.latin.inputlogic.InputLogic;
@@ -805,6 +806,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         // User finished sliding input.
         mKeyboardSwitcher.onFinishSlidingInput(getCurrentAutoCapsState(),
                 getCurrentRecapitalizeState());
+    }
+
+    /** Splits the keyboard, or joins it again, for the way the device is held now. */
+    public void toggleSplit() {
+        final String setting = SplitKeyboard.preference(getResources().getConfiguration());
+        PreferenceManagerCompat.getDeviceSharedPreferences(this).edit()
+                .putBoolean(setting, !mSettings.getCurrent().mSplit).apply();
+        loadKeyboard();
+        mSuggestions.updateSplit();
+        PowerSource.update(this);
+        mSuggestions.update();
     }
 
     private void loadKeyboard() {

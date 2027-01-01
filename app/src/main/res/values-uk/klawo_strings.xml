@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">Команди ввімкнено: %s</string>
     <string name="klawo_commands_off">Команди вимкнено</string>
     <string name="klawo_commands_password">Можливо, це пароль: без підказок</string>
+    <string name="klawo_split">Розділена клавіатура</string>
+    <string name="klawo_pref_split_sideways">Розділена клавіатура в горизонтальному положенні</string>
+    <string name="klawo_pref_split_upright">Розділена клавіатура у вертикальному положенні</string>
+    <string name="klawo_pref_split_summary">По половині біля кожного краю, щоб великі пальці діставали до всіх клавіш. Те саме робить кнопка на панелі.</string>
+    <string name="klawo_pref_split_width">Ширина половинок</string>
 </resources>

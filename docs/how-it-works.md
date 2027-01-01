@@ -234,6 +234,18 @@ in English, 4.2 to 1.9% in Polish and 5.3 to 2.4% in Ukrainian, and words still 
 six given sentences and types them again with the old and the new rules, so the difference is only the rules.
 Mistakes count even if they were corrected right away. The keyboard learns the line above from it, too.
 
+## Split keyboard
+
+`SplitKeyboard.java`, `KeyboardSplitter.java`: there are no layouts of its own for that. The finished keyboard is cut in two, each
+half gets smaller until its widest row is 330 dp wide (times the setting, at most 45% of the screen) and moves to its edge.
+It's the same scale for all rows, so the keys stay where they are to each other. Rows with letters are cut where hands part,
+`t|y`, `g|h` and `b|n`, numbers between 5 and 6, all others as close to the middle as possible. The space bar reaches from one half to the
+other. Number and phone keyboards stay in one piece. Everything else, like autocorrect with the place of your touch, takes the
+keys from where they are now. Only the line for taps on a charger is another one, split and in one piece.
+
+It's possible if the keyboard is at least 600 dp wide and it's remembered for upright and sideways. What's on the bar goes to the
+halves too: the word you typed on the left, the suggestions on the right.
+
 ## Language files
 
 `LanguageFile.java`, `LanguageFiles.java`. The same models with a 32-byte header in front: `KLAWOLNG`,
@@ -361,8 +373,8 @@ comes from the password through PBKDF2-HMAC-SHA256, 600,000 rounds, random salt.
 changed file or a wrong password is refused instead of importing garbage.
 
 Next to the settings there's `#device` (the model) and `#tablet`. Where taps land beside their keys (`pref_aim_…`) is
-only imported on the same model, the keyboard's height and its distance from the bottom only from phone to phone or
-from tablet to tablet. Private mode isn't exported at all. A file can be imported more than once, and in both
+only imported on the same model, the keyboard's height, its distance from the bottom and how it's split only from phone to
+phone or from tablet to tablet. Private mode isn't exported at all. A file can be imported more than once, and in both
 directions: words are added, and of two counts the higher one stays.
 
 ## Updates from Simple Keyboard

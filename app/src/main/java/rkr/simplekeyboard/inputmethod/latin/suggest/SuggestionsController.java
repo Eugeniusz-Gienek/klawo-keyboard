@@ -40,6 +40,7 @@ import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.keyboard.Key;
 import rkr.simplekeyboard.inputmethod.keyboard.Keyboard;
 import rkr.simplekeyboard.inputmethod.keyboard.PointerTracker;
+import rkr.simplekeyboard.inputmethod.keyboard.SplitKeyboard;
 import rkr.simplekeyboard.inputmethod.latin.InputAttributes;
 import rkr.simplekeyboard.inputmethod.latin.LatinIME;
 import rkr.simplekeyboard.inputmethod.latin.PowerSource;
@@ -209,6 +210,7 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         applyColors();
         strip.setPrivate(mPrivate || mFieldIsPrivate);
         strip.setCommands(mCommandMode);
+        updateSplit();
         refreshVisibility();
     }
 
@@ -259,7 +261,22 @@ public final class SuggestionsController implements SuggestionStripView.Listener
         dictionaries().setUseWordCounts(settings.mWordCounts);
         dictionaries().setSwear(settings.mSwearWords);
         startCommands(settings, attrs);
+        updateSplit();
         setLanguage(layoutLocale);
+    }
+
+    /** The keyboard was split or joined, or the device is held another way: the bar does the same as the keys. */
+    public void updateSplit() {
+        final SettingsValues settings = Settings.getInstance().getCurrent();
+        final int half = settings == null ? 0 : SplitKeyboard.half(mIme.getResources(), settings, mIme.getMaxWidth());
+        Aims.setSplit(mIme, half > 0);
+        if (mStrip != null) mStrip.setSplit(half);
+    }
+
+    @Override
+    public void onSplitToggled() {
+        mTouches.clear();
+        mIme.toggleSplit();
     }
 
     private void updateLearning() {
@@ -325,7 +342,8 @@ public final class SuggestionsController implements SuggestionStripView.Listener
 
     private void refreshVisibility() {
         if (mStrip == null) return;
-        mStrip.showButtons(mLang != null || mCommandMode, mCommandButton);
+        mStrip.showButtons(mLang != null || mCommandMode, mCommandButton,
+                SplitKeyboard.isPossible(mIme.getResources().getConfiguration()));
         mStrip.setVisibility(mLang != null || mCommandButton ? View.VISIBLE : View.GONE);
     }
 

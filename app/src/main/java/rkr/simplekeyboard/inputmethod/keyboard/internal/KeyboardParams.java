@@ -131,6 +131,18 @@ public class KeyboardParams {
         }
     }
 
+    /** The same keys, at other places. */
+    void replaceKeys(final Iterable<Key> keys) {
+        mSortedKeys.clear();
+        mShiftKeys.clear();
+        mAltCodeKeysWhileTyping.clear();
+        mHeightHistogram.clear();
+        mWidthHistogram.clear();
+        mMaxHeightCount = 0;
+        mMaxWidthCount = 0;
+        for (Key key : keys) onAddKey(key);
+    }
+
     private int mMaxHeightCount = 0;
     private int mMaxWidthCount = 0;
     private final SparseIntArray mHeightHistogram = new SparseIntArray();

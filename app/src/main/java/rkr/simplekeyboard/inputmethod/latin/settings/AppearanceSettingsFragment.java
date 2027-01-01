@@ -20,12 +20,16 @@ package rkr.simplekeyboard.inputmethod.latin.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.preference.Preference;
 
+import java.util.function.Supplier;
+
 import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardTheme;
+import rkr.simplekeyboard.inputmethod.keyboard.SplitKeyboard;
 
 /**
  * "Appearance" settings sub screen.
@@ -36,7 +40,15 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
         super.onCreate(icicle);
         addPreferencesFromResource(R.xml.prefs_screen_appearance);
 
-        setupKeyboardHeightSettings();
+        setupPercentage(Settings.PREF_KEYBOARD_HEIGHT, () -> Settings.readKeyboardHeight(getSharedPreferences(), 1));
+        setupPercentage(Settings.PREF_SPLIT_WIDTH, () -> Settings.readSplitWidth(getSharedPreferences()));
+        // only where it's of any use: on tablets both ways, on phones sideways
+        final Configuration config = getResources().getConfiguration();
+        if (config.smallestScreenWidthDp < SplitKeyboard.MIN_WIDTH) removePreference(Settings.PREF_SPLIT_UPRIGHT);
+        if (Math.max(config.screenWidthDp, config.screenHeightDp) < SplitKeyboard.MIN_WIDTH) {
+            removePreference(Settings.PREF_SPLIT_SIDEWAYS);
+            removePreference(Settings.PREF_SPLIT_WIDTH);
+        }
         setupBottomOffsetPortraitSettings();
         setupKeyboardColorSettings();
     }
@@ -65,9 +77,8 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
         }
     }
 
-    private void setupKeyboardHeightSettings() {
-        final SeekBarDialogPreference pref = (SeekBarDialogPreference)findPreference(
-                Settings.PREF_KEYBOARD_HEIGHT);
+    private void setupPercentage(final String setting, final Supplier<Float> value) {
+        final SeekBarDialogPreference pref = (SeekBarDialogPreference) findPreference(setting);
         if (pref == null) {
             return;
         }
@@ -96,7 +107,7 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
 
             @Override
             public int readValue(final String key) {
-                return getPercentageFromValue(Settings.readKeyboardHeight(prefs, 1));
+                return getPercentageFromValue(value.get());
             }
 
             @Override

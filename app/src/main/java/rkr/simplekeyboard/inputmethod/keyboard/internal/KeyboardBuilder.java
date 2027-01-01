@@ -758,5 +758,9 @@ public class KeyboardBuilder<KP extends KeyboardParams> {
 
     private void endKeyboard() {
         mParams.removeRedundantMoreKeys();
+        // not the ones for numbers: those have big keys in the middle
+        if (mParams.mId.mSplit > 0 && mParams.mId.mElementId < KeyboardId.ELEMENT_PHONE) {
+            KeyboardSplitter.split(mParams, mParams.mId.mSplit);
+        }
     }
 }

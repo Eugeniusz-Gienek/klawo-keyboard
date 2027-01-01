@@ -157,4 +157,9 @@
     <string name="klawo_commands_on">Commands on: %s</string>
     <string name="klawo_commands_off">Commands off</string>
     <string name="klawo_commands_password">Maybe a password: no suggestions</string>
+    <string name="klawo_split">Split keyboard</string>
+    <string name="klawo_pref_split_sideways">Split keyboard when held sideways</string>
+    <string name="klawo_pref_split_upright">Split keyboard when held upright</string>
+    <string name="klawo_pref_split_summary">One half at each edge, so your thumbs reach every key. The button on the bar does the same.</string>
+    <string name="klawo_pref_split_width">Width of the halves</string>
 </resources>

@@ -32,6 +32,22 @@
         latin:minValue="@integer/config_min_keyboar_height"
         latin:maxValue="@integer/config_max_keyboar_height"
         latin:stepValue="@integer/config_keyboar_height_step" />
+    <SwitchPreference
+        android:key="pref_split_sideways"
+        android:title="@string/klawo_pref_split_sideways"
+        android:summary="@string/klawo_pref_split_summary"
+        android:defaultValue="false" />
+    <SwitchPreference
+        android:key="pref_split_upright"
+        android:title="@string/klawo_pref_split_upright"
+        android:summary="@string/klawo_pref_split_summary"
+        android:defaultValue="false" />
+    <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
+        android:key="pref_split_width"
+        android:title="@string/klawo_pref_split_width"
+        latin:minValue="@integer/config_min_split_width"
+        latin:maxValue="@integer/config_max_split_width"
+        latin:stepValue="@integer/config_split_width_step" />
     <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
         android:key="pref_bottom_offset_portrait"
         android:title="@string/prefs_bottom_offset_portrait_settings"

@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">कमांड चालू: %s</string>
     <string name="klawo_commands_off">कमांड बंद</string>
     <string name="klawo_commands_password">शायद पासवर्ड है: कोई सुझाव नहीं</string>
+    <string name="klawo_split">दो हिस्सों वाला कीबोर्ड</string>
+    <string name="klawo_pref_split_sideways">आड़ा पकड़ने पर दो हिस्सों वाला कीबोर्ड</string>
+    <string name="klawo_pref_split_upright">सीधा पकड़ने पर दो हिस्सों वाला कीबोर्ड</string>
+    <string name="klawo_pref_split_summary">हर किनारे पर एक हिस्सा, ताकि आपके अंगूठे हर बटन तक पहुँचें। बार का बटन भी यही करता है।</string>
+    <string name="klawo_pref_split_width">हिस्सों की चौड़ाई</string>
 </resources>

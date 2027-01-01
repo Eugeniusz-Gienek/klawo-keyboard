@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">Příkazy zapnuty: %s</string>
     <string name="klawo_commands_off">Příkazy vypnuty</string>
     <string name="klawo_commands_password">Možná heslo: bez návrhů</string>
+    <string name="klawo_split">Rozdělená klávesnice</string>
+    <string name="klawo_pref_split_sideways">Rozdělená klávesnice na šířku</string>
+    <string name="klawo_pref_split_upright">Rozdělená klávesnice na výšku</string>
+    <string name="klawo_pref_split_summary">U každého okraje jedna polovina, aby palce dosáhly na všechny klávesy. Totéž dělá tlačítko na liště.</string>
+    <string name="klawo_pref_split_width">Šířka polovin</string>
 </resources>

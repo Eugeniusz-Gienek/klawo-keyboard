@@ -49,6 +49,7 @@ public class BackupDeviceTest {
         final String aim = "80.0 1.5 30.0 2.5 0.5";
         mPrefs.edit().putString("pref_aim_wireless", aim).putFloat(Settings.PREF_KEYBOARD_HEIGHT, 1.25f)
                 .putInt(Settings.PREF_BOTTOM_OFFSET_PORTRAIT, 12).putBoolean(Settings.PREF_SWEAR_WORDS, true)
+                .putBoolean(Settings.PREF_SPLIT_SIDEWAYS, true).putFloat(Settings.PREF_SPLIT_WIDTH, 1.1f)
                 .putBoolean(Settings.PREF_PRIVATE, true).commit();
         final BackupActivity phone = Robolectric.buildActivity(BackupActivity.class).setup().get();
         final Backup file = phone.collect();
@@ -60,6 +61,8 @@ public class BackupDeviceTest {
         assertEquals(aim, mPrefs.getString("pref_aim_wireless", null));
         assertEquals(1.25f, mPrefs.getFloat(Settings.PREF_KEYBOARD_HEIGHT, 1f), 0f);
         assertEquals(12, mPrefs.getInt(Settings.PREF_BOTTOM_OFFSET_PORTRAIT, 0));
+        assertTrue(mPrefs.getBoolean(Settings.PREF_SPLIT_SIDEWAYS, false));
+        assertEquals(1.1f, mPrefs.getFloat(Settings.PREF_SPLIT_WIDTH, 1f), 0f);
         assertFalse(mPrefs.getBoolean(Settings.PREF_PRIVATE, false));
         for (String key : mPrefs.getAll().keySet()) assertFalse(key, key.startsWith("#"));
 
@@ -81,10 +84,12 @@ public class BackupDeviceTest {
             }
             mPrefs.edit().clear().commit();
             assertEquals(new TreeSet<>(Arrays.asList(R.string.klawo_import_left_out_touches, R.string.prefs_keyboard_height_settings,
-                    R.string.prefs_bottom_offset_portrait_settings)), tablet.apply(file, true, true, true));
+                    R.string.klawo_split, R.string.klawo_pref_split_width, R.string.prefs_bottom_offset_portrait_settings)), tablet.apply(file, true, true, true));
             assertFalse(mPrefs.contains("pref_aim_wireless"));
             assertFalse(mPrefs.contains(Settings.PREF_KEYBOARD_HEIGHT));
             assertFalse(mPrefs.contains(Settings.PREF_BOTTOM_OFFSET_PORTRAIT));
+            assertFalse(mPrefs.contains(Settings.PREF_SPLIT_SIDEWAYS));
+            assertFalse(mPrefs.contains(Settings.PREF_SPLIT_WIDTH));
             assertFalse(mPrefs.contains(Settings.PREF_PRIVATE));
             assertTrue(mPrefs.getBoolean(Settings.PREF_SWEAR_WORDS, false));
         }

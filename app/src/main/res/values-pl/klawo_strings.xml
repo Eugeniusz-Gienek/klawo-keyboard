@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">Polecenia włączone: %s</string>
     <string name="klawo_commands_off">Polecenia wyłączone</string>
     <string name="klawo_commands_password">To może być hasło: bez podpowiedzi</string>
+    <string name="klawo_split">Dzielona klawiatura</string>
+    <string name="klawo_pref_split_sideways">Dzielona klawiatura w poziomie</string>
+    <string name="klawo_pref_split_upright">Dzielona klawiatura w pionie</string>
+    <string name="klawo_pref_split_summary">Po jednej połowie przy każdej krawędzi, żeby kciuki sięgały do wszystkich klawiszy. To samo robi przycisk na pasku.</string>
+    <string name="klawo_pref_split_width">Szerokość połówek</string>
 </resources>

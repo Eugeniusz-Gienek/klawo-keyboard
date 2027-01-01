@@ -66,6 +66,8 @@ public final class KeyboardId {
     public final String mCustomActionLabel;
     public final boolean mShowMoreKeys;
     public final boolean mShowNumberRow;
+    /** How wide each half of a split keyboard may be, 0 if it's in one piece. */
+    public final int mSplit;
 
     private final int mHashCode;
 
@@ -84,6 +86,7 @@ public final class KeyboardId {
                 ? mEditorInfo.actionLabel.toString() : null;
         mShowMoreKeys = params.mShowMoreKeys;
         mShowNumberRow = params.mShowNumberRow;
+        mSplit = params.mSplit;
 
         mHashCode = computeHashCode(this);
     }
@@ -106,7 +109,8 @@ public final class KeyboardId {
                 id.mSubtype,
                 id.mThemeId,
                 id.mShowMoreKeys,
-                id.mShowNumberRow
+                id.mShowNumberRow,
+                id.mSplit
         });
     }
 
@@ -129,7 +133,8 @@ public final class KeyboardId {
                 && other.mSubtype.equals(mSubtype)
                 && other.mThemeId == mThemeId
                 && other.mShowMoreKeys == mShowMoreKeys
-                && other.mShowNumberRow == mShowNumberRow;
+                && other.mShowNumberRow == mShowNumberRow
+                && other.mSplit == mSplit;
     }
 
     private static boolean isAlphabetKeyboard(final int elementId) {

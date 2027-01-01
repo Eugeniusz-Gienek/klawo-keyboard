@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">Comandos activados: %s</string>
     <string name="klawo_commands_off">Comandos desactivados</string>
     <string name="klawo_commands_password">Quizá una contraseña: sin sugerencias</string>
+    <string name="klawo_split">Teclado dividido</string>
+    <string name="klawo_pref_split_sideways">Teclado dividido en horizontal</string>
+    <string name="klawo_pref_split_upright">Teclado dividido en vertical</string>
+    <string name="klawo_pref_split_summary">Una mitad en cada borde, para que los pulgares lleguen a todas las teclas. El botón de la barra hace lo mismo.</string>
+    <string name="klawo_pref_split_width">Anchura de las mitades</string>
 </resources>

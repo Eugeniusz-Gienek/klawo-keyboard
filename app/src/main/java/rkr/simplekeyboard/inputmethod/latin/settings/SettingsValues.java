@@ -25,6 +25,7 @@ import android.content.res.Resources;
 import android.view.inputmethod.EditorInfo;
 
 import rkr.simplekeyboard.inputmethod.R;
+import rkr.simplekeyboard.inputmethod.keyboard.SplitKeyboard;
 import rkr.simplekeyboard.inputmethod.latin.InputAttributes;
 import rkr.simplekeyboard.inputmethod.latin.suggest.Commands;
 
@@ -62,6 +63,9 @@ public class SettingsValues {
     public final boolean mPrivate;
     public final String mCommands;
     public final boolean mCommandsInText;
+    /** For the way the device is held now. */
+    public final boolean mSplit;
+    public final float mSplitWidth;
 
     // From the input box
     public final InputAttributes mInputAttributes;
@@ -116,6 +120,8 @@ public class SettingsValues {
         mPrivate = prefs.getBoolean(Settings.PREF_PRIVATE, false);
         mCommands = prefs.getString(Settings.PREF_COMMANDS, Commands.LINUX);
         mCommandsInText = prefs.getBoolean(Settings.PREF_COMMANDS_IN_TEXT, false);
+        mSplit = prefs.getBoolean(SplitKeyboard.preference(res.getConfiguration()), false);
+        mSplitWidth = Settings.readSplitWidth(prefs);
     }
 
     public boolean isWordSeparator(final int code) {

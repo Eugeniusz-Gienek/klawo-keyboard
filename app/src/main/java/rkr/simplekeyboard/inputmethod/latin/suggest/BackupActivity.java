@@ -182,6 +182,8 @@ public final class BackupActivity extends FileActivity {
         }
         if (isTablet() == Boolean.TRUE.equals(settings.get(TABLET))) return 0;
         if (key.equals(Settings.PREF_KEYBOARD_HEIGHT)) return R.string.prefs_keyboard_height_settings;
+        if (key.equals(Settings.PREF_SPLIT_UPRIGHT) || key.equals(Settings.PREF_SPLIT_SIDEWAYS)) return R.string.klawo_split;
+        if (key.equals(Settings.PREF_SPLIT_WIDTH)) return R.string.klawo_pref_split_width;
         if (key.equals(Settings.PREF_BOTTOM_OFFSET_PORTRAIT)) return R.string.prefs_bottom_offset_portrait_settings;
         return 0;
     }

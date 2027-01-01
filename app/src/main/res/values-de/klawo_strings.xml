@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">Befehle an: %s</string>
     <string name="klawo_commands_off">Befehle aus</string>
     <string name="klawo_commands_password">Vielleicht ein Passwort: keine Vorschläge</string>
+    <string name="klawo_split">Geteilte Tastatur</string>
+    <string name="klawo_pref_split_sideways">Geteilte Tastatur im Querformat</string>
+    <string name="klawo_pref_split_upright">Geteilte Tastatur im Hochformat</string>
+    <string name="klawo_pref_split_summary">An jedem Rand eine Hälfte, damit deine Daumen jede Taste erreichen. Die Taste in der Leiste macht dasselbe.</string>
+    <string name="klawo_pref_split_width">Breite der Hälften</string>
 </resources>

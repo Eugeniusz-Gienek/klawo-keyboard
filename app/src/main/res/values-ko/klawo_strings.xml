@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">명령어 켜짐: %s</string>
     <string name="klawo_commands_off">명령어 꺼짐</string>
     <string name="klawo_commands_password">비밀번호일 수 있음: 추천 없음</string>
+    <string name="klawo_split">분할 키보드</string>
+    <string name="klawo_pref_split_sideways">가로로 들 때 분할 키보드</string>
+    <string name="klawo_pref_split_upright">세로로 들 때 분할 키보드</string>
+    <string name="klawo_pref_split_summary">양쪽 가장자리에 반씩 표시해 엄지로 모든 키에 닿을 수 있습니다. 추천 막대의 버튼으로도 바꿀 수 있습니다.</string>
+    <string name="klawo_pref_split_width">양쪽의 너비</string>
 </resources>

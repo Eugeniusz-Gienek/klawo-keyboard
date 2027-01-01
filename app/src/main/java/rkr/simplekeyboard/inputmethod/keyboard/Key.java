@@ -395,6 +395,29 @@ public class Key implements Comparable<Key> {
         mPressed = key.mPressed;
     }
 
+    /** The same key at another place in its row. */
+    public Key(final Key key, final float left, final float right, final float hitLeft, final float hitRight) {
+        mCode = key.mCode;
+        mLabel = key.mLabel;
+        mHintLabel = key.mHintLabel;
+        mLabelFlags = key.mLabelFlags;
+        mIconId = key.mIconId;
+        mX = Math.round(left);
+        mY = key.mY;
+        mWidth = Math.round(right) - mX;
+        mHeight = key.mHeight;
+        mDefinedWidth = right - left;
+        mDefinedHeight = key.mDefinedHeight;
+        mHitbox.set(Math.round(hitLeft), key.mHitbox.top, Math.round(hitRight), key.mHitbox.bottom);
+        mMoreKeys = key.mMoreKeys;
+        mMoreKeysColumnAndFlags = key.mMoreKeysColumnAndFlags;
+        mBackgroundType = key.mBackgroundType;
+        mActionFlags = key.mActionFlags;
+        mKeyVisualAttributes = key.mKeyVisualAttributes;
+        mOptionalAttributes = key.mOptionalAttributes;
+        mHashCode = computeHashCode(this);
+    }
+
     public static Key removeRedundantMoreKeys(final Key key,
             final MoreKeySpec.LettersOnBaseLayout lettersOnBaseLayout) {
         final MoreKeySpec[] moreKeys = key.getMoreKeys();
@@ -446,6 +469,8 @@ public class Key implements Comparable<Key> {
                 && o.mY == mY
                 && o.mWidth == mWidth
                 && o.mHeight == mHeight
+                // keyboards share their keys, and on a split one the same key can have more room around it
+                && o.mHitbox.equals(mHitbox)
                 && o.mCode == mCode
                 && TextUtils.equals(o.mLabel, mLabel)
                 && TextUtils.equals(o.mHintLabel, mHintLabel)

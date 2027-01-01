@@ -153,4 +153,9 @@
     <string name="klawo_commands_on">命令已开启：%s</string>
     <string name="klawo_commands_off">命令已关闭</string>
     <string name="klawo_commands_password">可能是密码：不提供建议</string>
+    <string name="klawo_split">分体键盘</string>
+    <string name="klawo_pref_split_sideways">横向时使用分体键盘</string>
+    <string name="klawo_pref_split_upright">纵向时使用分体键盘</string>
+    <string name="klawo_pref_split_summary">两侧边缘各显示一半，让拇指能按到每个键。建议栏上的按钮也可切换。</string>
+    <string name="klawo_pref_split_width">两半的宽度</string>
 </resources>
